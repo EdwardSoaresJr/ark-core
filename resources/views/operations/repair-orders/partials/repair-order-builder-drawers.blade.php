@@ -59,6 +59,10 @@
                 'category' => $line->labor_category_key,
                 'override_reason' => $line->labor_override_reason,
                 'rate_reason' => $line->labor_rate_override_reason,
+                'guide_hours' => $line->operation_id && $line->labor_billed_hours !== null
+                    ? number_format((float) $line->labor_billed_hours, 2, '.', '')
+                    : null,
+                'customer_description' => $line->customer_description,
                 'labor_amount' => $totals->format((int) round(((float) $line->quantity) * (int) $line->unit_price_cents)),
                 'total' => $totals->format((int) $line->total_cents),
             ])->values(),
@@ -424,8 +428,10 @@
                 </div>
                 <button type="button" class="btn btn-sm" x-on:click="close()" aria-label="Close edit labor">Close</button>
             </div>
+            <div class="ark-ro-builder-drawer__tabs" data-ro-builder-labor-tabs>
+                <span class="badge bg-azure-lt">Labor details</span>
+            </div>
             <p class="text-secondary">Guide time, billed hours, and entered hours stay separate. Apply a guide value only from the existing labor guide.</p>
-            <p class="mb-3">Assigned technician: {{ $repairOrder->assignedTechnician?->name ?? 'Unassigned' }}</p>
             <template x-if="currentConcern() && currentConcern().labor.length">
                 <div class="mb-3">
                     <label class="form-label" for="ro-builder-labor-line">Labor line</label>
@@ -457,6 +463,41 @@
                             <label class="form-label">Labor rate</label>
                             <input name="unit_price" class="form-control" x-bind:value="currentLabor().rate">
                         </div>
+                    </div>
+                    <p class="small mb-2" data-ro-builder-labor-guide>
+                        <span x-show="currentLabor().guide_hours">Guide time <span x-text="currentLabor().guide_hours"></span> h</span>
+                        <span x-show="!currentLabor().guide_hours">Guide time not recorded</span>
+                    </p>
+                    @if ($canEdit && ($technicians ?? collect())->isNotEmpty() && ! $repairOrder->isTerminal())
+                        <form method="post" action="{{ route('operations.repair-orders.technician-assignment.update', $repairOrder) }}" class="mb-2" data-ro-builder-labor-technician-form>
+                            @csrf
+                            @method('PATCH')
+                            <input type="hidden" name="opened_estimate_version" value="{{ $estimateVersion }}">
+                            <label class="form-label" for="ro-builder-labor-technician">Assigned technician</label>
+                            <div class="d-flex gap-2">
+                                <select id="ro-builder-labor-technician" name="assigned_technician_id" class="form-select" data-ro-builder-labor-technician>
+                                    @if ($repairOrder->allowsTechnicianClear())
+                                        <option value="" @selected($repairOrder->assigned_technician_id === null)>Unassigned</option>
+                                    @endif
+                                    @foreach ($technicians as $technician)
+                                        <option value="{{ $technician->id }}" @selected((int) $repairOrder->assigned_technician_id === (int) $technician->id)>{{ $technician->name }}</option>
+                                    @endforeach
+                                </select>
+                                <button type="submit" class="btn">Save technician</button>
+                            </div>
+                        </form>
+                        <p class="small text-secondary mb-2">Split labor is not recorded.</p>
+                    @else
+                        <p class="mb-2" data-ro-builder-labor-technician>Assigned technician: {{ $repairOrder->assignedTechnician?->name ?? 'Unassigned' }}</p>
+                    @endif
+                    <label class="form-label">Customer-facing description</label>
+                    <p class="mb-2" data-ro-builder-labor-customer-description>
+                        <span x-show="currentLabor().customer_description" x-text="currentLabor().customer_description"></span>
+                        <span x-show="!currentLabor().customer_description">Customer-facing description not recorded</span>
+                    </p>
+                    <label class="form-label">Internal notes</label>
+                    <p class="mb-2" data-ro-builder-labor-internal-notes>Internal notes not recorded</p>
+                    <div class="row g-2 mb-2">
                         <div class="col-6">
                             <label class="form-label">Entered hours</label>
                             <input name="labor_entered_hours" class="form-control" x-bind:value="currentLabor().entered">
@@ -473,7 +514,6 @@
                     </div>
                     <label class="form-label">Hours override reason</label>
                     <input name="labor_override_reason" class="form-control mb-2" x-bind:value="currentLabor().override_reason">
-                    <p class="small text-secondary">Guide time is not recorded on this line.</p>
                     <div class="d-flex justify-content-between align-items-baseline gap-3 mb-3">
                         <div class="small text-secondary"><span x-text="currentLabor().quantity"></span> h × $<span x-text="currentLabor().rate"></span></div>
                         <div class="fw-semibold">Labor total <span x-text="currentLabor().labor_amount"></span></div>

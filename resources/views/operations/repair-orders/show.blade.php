@@ -711,6 +711,7 @@
                 'totals' => $totals,
                 'estimateVersion' => $estimateVersion,
                 'isTerminal' => $isTerminal,
+                'technicians' => $technicians ?? collect(),
             ])
         @endif
 
