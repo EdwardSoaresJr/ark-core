@@ -2344,7 +2344,9 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
 .ark-ro-finding__back,
 .ark-ro-finding__title,
 .ark-ro-review__back,
-.ark-ro-review__title {
+.ark-ro-review__title,
+.ark-ro-advisor__back,
+.ark-ro-advisor__title {
     display: none;
 }
 
@@ -2447,8 +2449,38 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
 @media (max-width: 767.98px) {
     body:has([data-recommendation-finding]) .ark-page-context,
     body:has([data-recommendation-review]) .ark-page-context,
-    body:has([data-recommendation-advisor]) .ark-page-context__actions {
+    body:has([data-recommendation-advisor]) .ark-page-context {
         display: none;
+    }
+
+    .ark-ro-advisor__back {
+        display: inline-flex;
+        margin-bottom: 0.1rem;
+        color: var(--ark-primary, #00747c);
+        font-weight: 650;
+        text-decoration: none;
+    }
+
+    .ark-ro-advisor__title {
+        display: block;
+        margin: 0 0 0.1rem;
+        font-size: 1.2rem;
+    }
+
+    [data-recommendation-advisor] p {
+        margin-bottom: 0.12rem;
+    }
+
+    [data-recommendation-advisor] .card {
+        margin-bottom: 0.32rem !important;
+    }
+
+    [data-recommendation-advisor] .ark-ro-advisor__choice {
+        padding: 0.45rem 0.65rem;
+    }
+
+    [data-recommendation-advisor] .ark-ro-advisor__choices {
+        gap: 0.35rem;
     }
 
     .ark-ro-review__back {

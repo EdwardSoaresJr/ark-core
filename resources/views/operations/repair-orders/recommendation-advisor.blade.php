@@ -14,6 +14,8 @@
         </x-slot:actions>
 
         <div class="ark-ro-flow ark-ro-advisor" data-recommendation-advisor>
+            <a href="{{ route('operations.work.queue', ['queue' => 'tasks']) }}" class="ark-ro-advisor__back" data-advisor-back>Needs attention</a>
+            <h2 class="ark-ro-advisor__title">Advisor review</h2>
             <p class="text-secondary">{{ $repairOrder->customer?->name }}@if ($vehicleLabel !== '') · {{ $vehicleLabel }}@endif</p>
             <p class="text-secondary" data-advisor-visit>RO #{{ $repairOrder->repair_order_id }} · {{ $mileage ? number_format($mileage).' mi' : 'Mileage not recorded' }}</p>
 

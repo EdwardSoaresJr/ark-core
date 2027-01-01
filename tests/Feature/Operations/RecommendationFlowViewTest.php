@@ -109,6 +109,8 @@ test('recommendation flow screens reuse existing records without contacting the 
 
     expect($advisorHtml)
         ->toContain('data-recommendation-advisor')
+        ->toContain('data-advisor-back')
+        ->toContain('Needs attention')
         ->toContain('Advisor review')
         ->toContain('data-advisor-visit')
         ->toContain('Mileage not recorded')
