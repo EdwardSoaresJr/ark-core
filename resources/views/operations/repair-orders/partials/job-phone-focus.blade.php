@@ -58,9 +58,26 @@
                 <div class="list-group-item">Job progress: {{ $progressLabel }}</div>
                 <div class="list-group-item">{{ $inspectionCoverage['posture_label'] ?? 'Inspection' }}</div>
                 <div class="list-group-item">{{ $recordedFindingCount }} recorded {{ $recordedFindingCount === 1 ? 'finding' : 'findings' }}</div>
-                <a class="list-group-item list-group-item-action" href="{{ $jobUrl }}#recommendation" data-job-complete-recommendation>Add recommendation</a>
+                <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.jobs.recommendations.add', [$repairOrder, $concern]) }}" data-job-complete-recommendation>Add recommendation</a>
+                <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.verification', $repairOrder) }}">Repair verification</a>
             </div>
         </section>
+
+        @if (($recommendationWorkspace['recommendations'] ?? collect())->isNotEmpty())
+            <section class="card mb-3" data-job-complete-review-status>
+                <div class="card-header">
+                    <h3 class="card-title">Finding review status</h3>
+                </div>
+                <div class="list-group list-group-flush">
+                    @foreach ($recommendationWorkspace['recommendations'] as $completeRecommendation)
+                        <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.recommendations.review', [$repairOrder, $completeRecommendation['id'], 'concern_id' => $concern->id]) }}">
+                            {{ $completeRecommendation['title'] }}
+                            · {{ $completeRecommendation['was_presented'] ? 'Sent for finding review' : 'Not sent yet' }}
+                        </a>
+                    @endforeach
+                </div>
+            </section>
+        @endif
 
         <p class="text-secondary">RO #{{ $repairOrder->repair_order_id }} will stay open.</p>
         @if (! $repairOrder->isTerminal() && (auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::RepairOrdersManage->value) || auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::ProductionAccess->value)) && $concern->productionStatus() !== \App\Ark\Operations\RepairOrders\ScopeProductionStatus::Completed)

@@ -220,6 +220,7 @@ use App\Ark\Operations\Recommendations\CreateRepairOrderRecommendationController
 use App\Ark\Operations\Recommendations\DismissRecommendationController;
 use App\Ark\Operations\Recommendations\PresentRecommendationController;
 use App\Ark\Operations\Recommendations\RecordRecommendationDecisionController;
+use App\Ark\Operations\Recommendations\RepairOrderRecommendationFlowController;
 use App\Ark\Operations\Recommendations\ResolveRecommendationController;
 use App\Ark\Operations\Recommendations\SetRecommendationFollowUpController;
 use App\Ark\Operations\RepairOrders\AcknowledgeUnknownPartCostController;
@@ -1483,6 +1484,42 @@ SurfaceRouting::appRoutes(function (): void {
         Route::get('/app/repair-orders/{repairOrder}/jobs/{concern}', RepairOrderJobShowController::class)
             ->middleware('permission:'.ArkCapability::RepairOrdersView->value)
             ->name('operations.repair-orders.jobs.show');
+
+        Route::get('/app/repair-orders/{repairOrder}/jobs/{concern}/recommendations', [RepairOrderRecommendationFlowController::class, 'add'])
+            ->middleware('permission:'.ArkCapability::RepairOrdersView->value)
+            ->name('operations.repair-orders.jobs.recommendations.add');
+
+        Route::get('/app/repair-orders/{repairOrder}/jobs/{concern}/findings/{item}', [RepairOrderRecommendationFlowController::class, 'finding'])
+            ->middleware('permission:'.ArkCapability::RepairOrdersView->value)
+            ->name('operations.repair-orders.jobs.findings.show');
+
+        Route::get('/app/repair-orders/{repairOrder}/jobs/{concern}/approved', [RepairOrderRecommendationFlowController::class, 'approved'])
+            ->middleware('permission:'.ArkCapability::RepairOrdersView->value)
+            ->name('operations.repair-orders.jobs.approved');
+
+        Route::get('/app/repair-orders/{repairOrder}/recommendations/{recommendation}/review', [RepairOrderRecommendationFlowController::class, 'review'])
+            ->middleware('permission:'.ArkCapability::RepairOrdersView->value)
+            ->name('operations.repair-orders.recommendations.review');
+
+        Route::get('/app/repair-orders/{repairOrder}/recommendations/{recommendation}/finding-review', [RepairOrderRecommendationFlowController::class, 'advisor'])
+            ->middleware('permission:'.ArkCapability::RepairOrdersView->value)
+            ->name('operations.repair-orders.recommendations.finding-review');
+
+        Route::get('/app/repair-orders/{repairOrder}/recommendations/{recommendation}/add-on', [RepairOrderRecommendationFlowController::class, 'addon'])
+            ->middleware('permission:'.ArkCapability::RepairOrdersView->value)
+            ->name('operations.repair-orders.recommendations.addon');
+
+        Route::get('/app/repair-orders/{repairOrder}/recommendations/{recommendation}/follow-up', [RepairOrderRecommendationFlowController::class, 'followUp'])
+            ->middleware('permission:'.ArkCapability::RepairOrdersView->value)
+            ->name('operations.repair-orders.recommendations.follow-up.show');
+
+        Route::get('/app/repair-orders/{repairOrder}/customer-preview', [RepairOrderRecommendationFlowController::class, 'customerPreview'])
+            ->middleware('permission:'.ArkCapability::RepairOrdersView->value)
+            ->name('operations.repair-orders.customer-preview');
+
+        Route::get('/app/repair-orders/{repairOrder}/verification', [RepairOrderRecommendationFlowController::class, 'verification'])
+            ->middleware('permission:'.ArkCapability::RepairOrdersView->value)
+            ->name('operations.repair-orders.verification');
 
         Route::get('/app/repair-orders/{repairOrder}/release', RepairOrderReleaseShowController::class)
             ->middleware('permission:'.ArkCapability::RepairOrdersView->value)

@@ -26,11 +26,21 @@ final class CreateInspectionRecommendationController
             'advisor_note' => ['nullable', 'string', 'max:4000'],
             'safety_related' => ['sometimes', 'boolean'],
             'due_kind' => ['nullable', Rule::enum(RecommendationDueKind::class)],
-            'return_to' => ['nullable', 'in:job'],
+            'urgency' => ['nullable', Rule::enum(RecommendationUrgency::class)],
+            'return_to' => ['nullable', 'in:job,flow'],
             'concern_id' => ['nullable', 'integer'],
         ]);
 
         $recommendation = $action->handle($item, $repairOrder, $validated);
+
+        if (($validated['return_to'] ?? null) === 'flow') {
+            return RepairOrderRecommendationReturn::afterRecord(
+                $repairOrder,
+                $recommendation,
+                RepairOrderRecommendationReturn::concern($request, $repairOrder),
+                'Recommendation recorded: '.$recommendation->title,
+            );
+        }
 
         if (($validated['return_to'] ?? null) === 'job' && filled($validated['concern_id'] ?? null)) {
             $concern = $repairOrder->concerns()->whereKey((int) $validated['concern_id'])->first();

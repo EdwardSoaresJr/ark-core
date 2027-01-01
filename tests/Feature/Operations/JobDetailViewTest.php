@@ -45,5 +45,7 @@ test('job detail keeps existing controls and opens a focused complete view', fun
         ->toContain('Verification')
         ->toContain('will stay open')
         ->toContain('Confirm completion')
-        ->toContain('data-job-complete-form');
+        ->toContain('data-job-complete-form')
+        ->toContain('Add recommendation')
+        ->toContain('/recommendations');
 });

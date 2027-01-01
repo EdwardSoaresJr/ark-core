@@ -70,13 +70,14 @@ test('a valid estimate token renders recommended work and hides draft work', fun
         ->assertNotFound();
 });
 
-test('portal authorization submit button reflects default all-approved selection', function () {
+test('portal authorization starts with no default selection', function () {
     portalAuthorizationRepairOrder();
 
     $this->get(route('portal.estimates.show', ['token' => portalAuthorizationPlainToken()]))
         ->assertOk()
         ->assertSee('Choose what to approve', false)
-        ->assertSee('Approve all services', false)
+        ->assertSee('Submit my choices', false)
+        ->assertDontSee('Approve all services', false)
         ->assertDontSee('Submit authorization');
 });
 

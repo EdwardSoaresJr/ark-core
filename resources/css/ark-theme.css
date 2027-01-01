@@ -1630,11 +1630,23 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
 
     .ark-ro-phone-jobs {
         display: block;
+        padding-bottom: 7.5rem;
     }
 }
 
 .ark-ro-phone-jobs {
     display: none;
+}
+
+@media (max-width: 767.98px) {
+    .ark-ro-phone-jobs {
+        display: block;
+        padding-bottom: 7.5rem;
+    }
+}
+
+.ark-ro-flow {
+    padding-bottom: 7.5rem;
 }
 
 .ark-ro-job-focus {
@@ -1688,7 +1700,7 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
 @media (max-width: 767.98px) {
     .ark-ro-job-focus {
         display: block;
-        padding-bottom: 5.5rem;
+        padding-bottom: 7.5rem;
     }
 
     .ark-ro-job > :not(.ark-ro-job-focus) {
@@ -1706,6 +1718,7 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
 
 [data-job-complete-view] .ark-ro-job-focus {
     display: block;
+    padding-bottom: 7.5rem;
 }
 
 [data-job-complete-view] > :not(.ark-ro-job-focus) {

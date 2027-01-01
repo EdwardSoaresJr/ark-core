@@ -1,0 +1,140 @@
+<?php
+
+use App\Ark\Operations\Recommendations\Recommendation;
+use App\Ark\Runtime\Authorization\ArkRole;
+use App\Models\User;
+use Database\Seeders\ArkAuthorizationSeeder;
+use Database\Seeders\RepairOrderStatusCatalogSeeder;
+
+beforeEach(function (): void {
+    $this->seed(ArkAuthorizationSeeder::class);
+    $this->seed(RepairOrderStatusCatalogSeeder::class);
+});
+
+test('recommendation flow screens reuse existing records without contacting the customer', function (): void {
+    $advisor = User::factory()->create(['name' => 'Lane Advisor'])->assignRole(ArkRole::Advisor->value);
+    $repairOrder = repairOrderForEstimateWorkspace();
+    $concern = concernForEstimateWorkspace($repairOrder);
+
+    $this->actingAs($advisor)
+        ->post(route('operations.repair-orders.recommendations.store', $repairOrder), [
+            'title' => 'Front wiper blades',
+            'customer_description' => 'Replace worn front wiper blades.',
+            'advisor_note' => 'Internal only',
+            'return_to' => 'flow',
+            'concern_id' => $concern->id,
+        ])
+        ->assertRedirect();
+
+    $recommendation = Recommendation::query()->where('title', 'Front wiper blades')->first();
+    expect($recommendation)->not->toBeNull();
+
+    $addHtml = $this->actingAs($advisor)
+        ->get(route('operations.repair-orders.jobs.recommendations.add', [$repairOrder, $concern]))
+        ->assertOk()
+        ->getContent();
+
+    expect($addHtml)
+        ->toContain('data-recommendation-add')
+        ->toContain('Add recommendation')
+        ->toContain('Front wiper blades')
+        ->toContain('Back to completion');
+
+    $reviewHtml = $this->actingAs($advisor)
+        ->get(route('operations.repair-orders.recommendations.review', [$repairOrder, $recommendation, 'concern_id' => $concern->id]))
+        ->assertOk()
+        ->getContent();
+
+    expect($reviewHtml)
+        ->toContain('data-recommendation-review')
+        ->toContain('Review recommendation')
+        ->toContain('Send to advisor')
+        ->toContain('does not contact the customer')
+        ->toContain('Internal note: Internal only');
+
+    $advisorHtml = $this->actingAs($advisor)
+        ->get(route('operations.repair-orders.recommendations.finding-review', [$repairOrder, $recommendation]))
+        ->assertOk()
+        ->getContent();
+
+    expect($advisorHtml)
+        ->toContain('data-recommendation-advisor')
+        ->toContain('Finding review')
+        ->toContain('Build estimate')
+        ->toContain('Keep on file')
+        ->toContain('does not record a customer decision')
+        ->not->toContain('Advisor Review')
+        ->not->toContain('Send to Technician');
+
+    $this->actingAs($advisor)
+        ->post(route('operations.repair-orders.recommendations.add-to-estimate', [$repairOrder, $recommendation]), [
+            'return_to' => 'flow',
+            'concern_id' => $concern->id,
+        ])
+        ->assertRedirect();
+
+    $addonHtml = $this->actingAs($advisor)
+        ->get(route('operations.repair-orders.recommendations.addon', [$repairOrder, $recommendation]))
+        ->assertOk()
+        ->getContent();
+
+    expect($addonHtml)
+        ->toContain('data-recommendation-addon')
+        ->toContain('Estimate add-on')
+        ->toContain('Approved subtotal')
+        ->toContain('Proposed subtotal')
+        ->toContain('Customer preview');
+
+    $previewHtml = $this->actingAs($advisor)
+        ->get(route('operations.repair-orders.customer-preview', $repairOrder))
+        ->assertOk()
+        ->getContent();
+
+    expect($previewHtml)
+        ->toContain('data-customer-preview')
+        ->toContain('Customer preview')
+        ->toContain('Return to edit')
+        ->toContain('Private notes, cost, and margin stay off this screen')
+        ->not->toContain('Internal only');
+
+    $approvedHtml = $this->actingAs($advisor)
+        ->get(route('operations.repair-orders.jobs.approved', [$repairOrder, $concern]))
+        ->assertOk()
+        ->getContent();
+
+    expect($approvedHtml)
+        ->toContain('data-job-approved')
+        ->toContain('Work approved')
+        ->toContain('does not start labor');
+
+    $followHtml = $this->actingAs($advisor)
+        ->get(route('operations.repair-orders.recommendations.follow-up.show', [$repairOrder, $recommendation]))
+        ->assertOk()
+        ->getContent();
+
+    expect($followHtml)
+        ->toContain('data-recommendation-follow-up')
+        ->toContain('Deferred follow-up')
+        ->toContain('does not send a message')
+        ->toContain('No automatic delivery');
+
+    $verifyHtml = $this->actingAs($advisor)
+        ->get(route('operations.repair-orders.verification', $repairOrder))
+        ->assertOk()
+        ->getContent();
+
+    expect($verifyHtml)
+        ->toContain('data-repair-verification')
+        ->toContain('Repair verification')
+        ->toContain('Original inspection evidence');
+
+    $roHtml = $this->actingAs($advisor)
+        ->get(route('operations.repair-orders.show', $repairOrder))
+        ->assertOk()
+        ->getContent();
+
+    expect($roHtml)
+        ->toContain('data-ro-phone-jobs')
+        ->toContain('View job')
+        ->toContain('Repair verification');
+});

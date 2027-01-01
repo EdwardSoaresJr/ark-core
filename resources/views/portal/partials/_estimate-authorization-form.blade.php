@@ -152,7 +152,7 @@
         </div>
 
         <div>
-            <label for="notes" class="block text-sm font-semibold text-slate-800">Notes <span class="font-normal text-slate-500">(optional)</span></label>
+            <label for="notes" class="block text-sm font-semibold text-slate-800">Ask a question <span class="font-normal text-slate-500">(optional)</span></label>
             <textarea
                 id="notes"
                 name="notes"
@@ -209,7 +209,7 @@
             x-text="submitButtonLabel()"
             @disabled($previewOnly)
         >
-            Approve all services
+            Submit my choices
         </button>
         @if ($previewOnly)
             <p class="mt-2 text-center text-xs leading-5 text-slate-600">Staff preview: the customer approves from their own link.</p>
