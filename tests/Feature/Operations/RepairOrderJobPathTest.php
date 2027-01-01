@@ -407,7 +407,9 @@ it('saves billing class and tax treatment from the job through the existing pric
         ->assertSee('Quality control')
         ->assertSee('Pickup checklist')
         ->assertSee('Confirm vehicle release')
-        ->assertSee('Open payment workspace');
+        ->assertSee('Open payment workspace')
+        ->assertSee('Not confirmed')
+        ->assertSee('Mileage not recorded');
 
 
     $this->patch(route('operations.repair-orders.concerns.billing-posture', [$repairOrder, $concern]), [

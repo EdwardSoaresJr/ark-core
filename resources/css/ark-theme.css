@@ -2288,6 +2288,14 @@ body:has([data-inspection-dock]) [data-inspection-finding-fab] {
     margin: 0;
 }
 
+@media (max-width: 767.98px) {
+    .ark-vehicle-release [data-release-confirm] .btn-primary {
+        position: sticky;
+        bottom: 4.75rem;
+        z-index: 3;
+    }
+}
+
 .ark-ro-builder-drawer {
     position: fixed;
     inset: 0;
