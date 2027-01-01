@@ -53,14 +53,24 @@
                                     <div class="subheader {{ $toneText }}">Shop Task</div>
                                 @endif
                                 <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2">
-                                    <div class="fw-medium">{{ $row['notes'] }}</div>
-                                    @if (filled($row['due_time_label'] ?? null) && empty($row['is_complete']))
-                                        <span class="badge bg-orange-lt">Due {{ $row['due_time_label'] }}</span>
+                                    <div class="fw-bold">{{ $row['notes'] }}</div>
+                                    @if (empty($row['is_complete']) && (filled($row['schedule_label'] ?? null) || filled($row['due_time_label'] ?? null)))
+                                        <span class="badge bg-orange-lt">{{ filled($row['schedule_label'] ?? null) ? $row['schedule_label'] : 'Due '.$row['due_time_label'] }}@if (filled($row['schedule_label'] ?? null) && filled($row['due_time_label'] ?? null)) · {{ $row['due_time_label'] }}@endif</span>
                                     @endif
                                 </div>
                                 @if ($onAttentionQueue)
+                                    <div class="small text-secondary mt-1">
+                                        @if (filled($row['customer_name'] ?? null))
+                                            {{ $row['customer_name'] }}
+                                        @endif
+                                        @if (filled($row['vehicle_label'] ?? null))
+                                            · {{ $row['vehicle_label'] }}
+                                        @endif
+                                    </div>
+                                    <div class="small text-secondary">Assigned to {{ $row['assigned_to_label'] }} · {{ $row['context_label'] ?? 'Shop' }}</div>
                                     </a>
                                 @endif
+                                @unless ($onAttentionQueue)
                                 <div class="small text-secondary">
                                     @if (filled($row['customer_name'] ?? null))
                                         {{ $row['customer_name'] }}
@@ -81,6 +91,7 @@
                                     @endif
                                     Assigned to {{ $row['assigned_to_label'] }} · {{ $row['context_label'] }}
                                 </div>
+                                @endunless
                             </div>
                             <div class="col-12 col-md-auto">
                                 <div class="btn-list">

@@ -3,7 +3,9 @@
     'variant' => 'task',
     'empty' => ($attentionTab ?? 'open') === 'completed'
         ? 'No completed shop tasks.'
-        : (($attentionScope ?? 'shop') === 'mine' ? 'No tasks assigned to you.' : 'No shop tasks scheduled.'),
+        : (($attentionTab ?? 'open') === 'snoozed'
+            ? 'No snoozed shop tasks.'
+            : (($attentionScope ?? 'shop') === 'mine' ? 'No tasks assigned to you.' : 'No shop tasks scheduled.')),
     'attentionScope' => $attentionScope ?? 'shop',
     'attentionSelectedId' => $attentionSelectedId ?? null,
 ])
@@ -12,7 +14,7 @@
     <div class="card-body border-top d-flex flex-wrap align-items-center gap-2" data-work-schedule>
         <div class="me-auto">
             <div class="subheader">Schedule</div>
-            <div class="small text-secondary">Next seven days of appointments.</div>
+            <div class="small text-secondary">Next seven days of appointments. Opening a task does not contact the customer.</div>
         </div>
         <div class="btn-list">
             <a href="{{ route('operations.appointments.index') }}" class="btn btn-sm">Full Schedule</a>

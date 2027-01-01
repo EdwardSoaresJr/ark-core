@@ -54,6 +54,9 @@
                 </div>
             </dl>
             <p class="small text-secondary mt-3 mb-0">Opening this task does not contact the customer.</p>
+            @if (! empty($selected['is_snoozed']) && filled($selected['snoozed_until_label'] ?? null))
+                <p class="small mt-2 mb-0">Snoozed until {{ $selected['snoozed_until_label'] }}.</p>
+            @endif
             <div class="btn-list mt-3">
                 @if (! empty($selected['estimate_url']))
                     <a href="{{ $selected['estimate_url'] }}" class="btn btn-outline-secondary" data-attention-view-estimate>View estimate</a>
@@ -65,6 +68,35 @@
                     <a href="{{ $selected['customer_url'] }}" class="btn btn-outline-secondary">Open customer</a>
                 @endif
                 @if (empty($selected['is_complete']))
+                    <form method="POST" action="{{ $selected['snooze_url'] }}" class="d-flex gap-2 align-items-center">
+                        @csrf
+                        @method('PATCH')
+                        <input type="hidden" name="redirect" value="{{ url()->current() }}">
+                        @if (! empty($selected['is_snoozed']))
+                            <input type="hidden" name="until" value="clear">
+                            <button type="submit" class="btn btn-outline-secondary">Unsnooze</button>
+                        @else
+                            <label class="visually-hidden" for="attention-snooze-until">Snooze</label>
+                            <select id="attention-snooze-until" name="until" class="form-select form-select-sm">
+                                <option value="1h">Snooze 1 hour</option>
+                                <option value="tomorrow">Snooze until tomorrow</option>
+                            </select>
+                            <button type="submit" class="btn btn-outline-secondary">Snooze</button>
+                        @endif
+                    </form>
+                    <form method="POST" action="{{ $selected['assign_url'] }}" class="d-flex gap-2 align-items-center">
+                        @csrf
+                        @method('PATCH')
+                        <input type="hidden" name="redirect" value="{{ url()->current() }}">
+                        <label class="visually-hidden" for="attention-assign-user">Assign</label>
+                        <select id="attention-assign-user" name="{{ ($selected['kind'] ?? '') === 'follow_up' ? 'assigned_to_user_id' : 'assigned_user_id' }}" class="form-select form-select-sm">
+                            <option value="">Unassigned</option>
+                            @foreach (($attention_assignees ?? []) as $assignee)
+                                <option value="{{ $assignee->id }}" @selected((int) ($selected['assigned_user_id'] ?? 0) === (int) $assignee->id)>{{ $assignee->name }}</option>
+                            @endforeach
+                        </select>
+                        <button type="submit" class="btn btn-outline-secondary">Assign</button>
+                    </form>
                     <form method="POST" action="{{ $selected['complete_url'] }}">
                         @csrf
                         @method('PATCH')

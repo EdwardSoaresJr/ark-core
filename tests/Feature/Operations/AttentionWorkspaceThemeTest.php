@@ -46,6 +46,8 @@ test('attention keeps the task list and selected task together without contactin
         ->toContain('Order shop towels')
         ->toContain('data-attention-detail')
         ->toContain('Mark complete')
+        ->toContain('Snooze')
+        ->toContain('Assign')
         ->toContain('Opening this task does not contact the customer')
         ->not->toContain('Review text');
 
@@ -71,4 +73,68 @@ test('attention keeps the task list and selected task together without contactin
         ->toContain('data-attention-tab="completed"')
         ->toContain('Completed')
         ->not->toContain('Mark complete');
+});
+
+test('attention counts open tasks without mixing appointments into the task badge', function (): void {
+    $advisor = User::factory()->create(['name' => 'Lane Advisor'])->assignRole(ArkRole::Advisor->value);
+    AdvisorTask::query()->create([
+        'created_by_user_id' => $advisor->id,
+        'notes' => 'Call the machine shop',
+        'due_at' => now()->addHours(2),
+    ]);
+
+    $html = $this->actingAs($advisor)
+        ->get(route('operations.work.queue', 'tasks'))
+        ->assertOk()
+        ->getContent();
+
+    expect($html)
+        ->toContain('Call the machine shop')
+        ->toContain('data-attention-detail')
+        ->toContain('Mark complete');
+});
+
+test('attention can assign and snooze a task without contacting the customer', function (): void {
+    $advisor = User::factory()->create(['name' => 'Lane Advisor'])->assignRole(ArkRole::Advisor->value);
+    $assignee = User::factory()->create(['name' => 'Molly Advisor'])->assignRole(ArkRole::Advisor->value);
+    $task = AdvisorTask::query()->create([
+        'created_by_user_id' => $advisor->id,
+        'notes' => 'Follow up on approval',
+        'due_at' => now()->addHours(2),
+    ]);
+
+    $this->actingAs($advisor)
+        ->patch(route('operations.work.tasks.assign', $task), [
+            'assigned_user_id' => $assignee->id,
+            'redirect' => route('operations.work.queue', 'tasks'),
+        ])
+        ->assertRedirect();
+
+    expect($task->fresh()->assigned_user_id)->toBe($assignee->id);
+
+    $this->actingAs($advisor)
+        ->patch(route('operations.work.tasks.snooze', $task), [
+            'until' => '1h',
+            'redirect' => route('operations.work.queue', 'tasks'),
+        ])
+        ->assertRedirect();
+
+    expect($task->fresh()->snoozed_until)->not->toBeNull();
+
+    $openHtml = $this->actingAs($advisor)
+        ->get(route('operations.work.queue', 'tasks'))
+        ->assertOk()
+        ->getContent();
+
+    expect($openHtml)->not->toContain('Follow up on approval');
+
+    $snoozedHtml = $this->actingAs($advisor)
+        ->get(route('operations.work.queue', ['queue' => 'tasks', 'tab' => 'snoozed', 'item' => $task->id]))
+        ->assertOk()
+        ->getContent();
+
+    expect($snoozedHtml)
+        ->toContain('Follow up on approval')
+        ->toContain('Unsnooze')
+        ->toContain('Opening this task does not contact the customer');
 });

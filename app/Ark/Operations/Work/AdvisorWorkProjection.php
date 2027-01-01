@@ -78,12 +78,70 @@ final class AdvisorWorkProjection
     {
         $items = AdvisorTask::query()
             ->whereNotNull('completed_at')
-            ->with(['creator', 'customer', 'repairOrder.customer', 'repairOrder.vehicle', 'vehicle'])
+            ->with(['creator', 'assignedUser', 'customer', 'repairOrder.customer', 'repairOrder.vehicle', 'vehicle'])
             ->orderByDesc('completed_at')
             ->limit(50)
             ->get();
 
         return $this->groupItems($this->sortItemsForViewer($items, $viewer?->id), 'task', $viewer?->id);
+    }
+
+    /**
+     * @return array{
+     *     overdue: list<array<string, mixed>>,
+     *     today: list<array<string, mixed>>,
+     *     tomorrow: list<array<string, mixed>>,
+     *     upcoming: list<array<string, mixed>>,
+     *     total_count: int,
+     * }
+     */
+    public function snoozedTasksForShop(?User $viewer = null): array
+    {
+        $items = $this->sortItemsForViewer(
+            AdvisorTask::query()
+                ->whereNull('completed_at')
+                ->where('snoozed_until', '>', now())
+                ->with(['creator', 'assignedUser', 'customer', 'repairOrder.customer', 'repairOrder.vehicle', 'vehicle'])
+                ->orderBy('snoozed_until')
+                ->get(),
+            $viewer?->id,
+        );
+
+        return $this->groupItems($items, 'task', $viewer?->id);
+    }
+
+    /**
+     * @return array{
+     *     overdue: list<array<string, mixed>>,
+     *     today: list<array<string, mixed>>,
+     *     tomorrow: list<array<string, mixed>>,
+     *     upcoming: list<array<string, mixed>>,
+     *     total_count: int,
+     *     overdue_count: int,
+     *     overdue_opportunity_cents: int,
+     *     overdue_opportunity_label: ?string,
+     * }
+     */
+    public function snoozedFollowUpsForShop(?User $viewer = null): array
+    {
+        $items = $this->sortItemsForViewer(
+            AdvisorFollowUp::query()
+                ->whereNull('completed_at')
+                ->where('snoozed_until', '>', now())
+                ->with(['creator', 'assignee', 'customer', 'repairOrder.customer', 'repairOrder.vehicle', 'repairOrder.lines.concern', 'vehicle'])
+                ->orderBy('snoozed_until')
+                ->get(),
+            $viewer?->id,
+        );
+
+        $grouped = $this->groupItems($items, 'follow_up', $viewer?->id);
+
+        return [
+            ...$grouped,
+            'overdue_count' => count($grouped['overdue']),
+            'overdue_opportunity_cents' => 0,
+            'overdue_opportunity_label' => null,
+        ];
     }
 
     /**
@@ -159,7 +217,10 @@ final class AdvisorWorkProjection
     {
         return AdvisorFollowUp::query()
             ->whereNull('completed_at')
-            ->with(['creator', 'customer', 'repairOrder.customer', 'repairOrder.vehicle', 'repairOrder.lines.concern', 'vehicle'])
+            ->where(function ($query): void {
+                $query->whereNull('snoozed_until')->orWhere('snoozed_until', '<=', now());
+            })
+            ->with(['creator', 'assignee', 'customer', 'repairOrder.customer', 'repairOrder.vehicle', 'repairOrder.lines.concern', 'vehicle'])
             ->orderBy('due_at');
     }
 
@@ -170,7 +231,10 @@ final class AdvisorWorkProjection
     {
         return AdvisorTask::query()
             ->whereNull('completed_at')
-            ->with(['creator', 'customer', 'repairOrder.customer', 'repairOrder.vehicle', 'vehicle'])
+            ->where(function ($query): void {
+                $query->whereNull('snoozed_until')->orWhere('snoozed_until', '<=', now());
+            })
+            ->with(['creator', 'assignedUser', 'customer', 'repairOrder.customer', 'repairOrder.vehicle', 'vehicle'])
             ->orderBy('due_at');
     }
 
@@ -293,8 +357,13 @@ final class AdvisorWorkProjection
         $dollarsAtRiskCents = $kind === 'follow_up' && $repairOrder !== null
             ? $this->opportunityCentsFor($repairOrder)
             : 0;
-        $assignedToLabel = $item->creator?->name ?? 'Shop';
-        $isMine = $viewerUserId !== null && (int) $item->created_by_user_id === $viewerUserId;
+        $assignee = $kind === 'follow_up' ? $item->assignee : $item->assignedUser;
+        $assignedUserId = $kind === 'follow_up' ? $item->assigned_to_user_id : $item->assigned_user_id;
+        $assignedToLabel = $assignee?->name ?? $item->creator?->name ?? 'Shop';
+        $isMine = $viewerUserId !== null && (
+            (int) $item->created_by_user_id === $viewerUserId
+            || (int) $assignedUserId === $viewerUserId
+        );
         $scheduleBucket = $this->bucket($item->due_at);
         $displayTimezone = config('app.display_timezone');
 
@@ -305,8 +374,17 @@ final class AdvisorWorkProjection
             'customer_name' => $customerName,
             'vehicle_label' => $vehicleLabel !== '' ? $vehicleLabel : null,
             'assigned_to_label' => $assignedToLabel,
+            'assigned_user_id' => $assignedUserId,
             'is_mine' => $isMine,
+            'is_snoozed' => $item->snoozed_until !== null && $item->snoozed_until->isFuture(),
+            'snoozed_until_label' => $item->snoozed_until?->timezone($displayTimezone)->format('M j, g:i A'),
             'created_by_user_id' => $item->created_by_user_id,
+            'assign_url' => $kind === 'follow_up'
+                ? route('operations.work.follow-ups.assign', $item)
+                : route('operations.work.tasks.assign', $item),
+            'snooze_url' => $kind === 'follow_up'
+                ? route('operations.work.follow-ups.snooze', $item)
+                : route('operations.work.tasks.snooze', $item),
             'dollars_at_risk_label' => $dollarsAtRiskCents > 0
                 ? '$'.number_format($dollarsAtRiskCents / 100, 0)
                 : null,

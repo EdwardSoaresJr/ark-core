@@ -2432,6 +2432,14 @@ body:has([data-inspection-dock]) [data-inspection-finding-fab] {
     box-shadow: inset 3px 0 0 var(--ark-primary);
 }
 
+.ark-attention [data-attention-list] .list-group-item {
+    padding: 0.8rem 0.9rem;
+}
+
+.ark-attention [data-work-schedule] {
+    background: #f8fafc;
+}
+
 .ark-attention-item__open {
     display: block;
     color: inherit;
