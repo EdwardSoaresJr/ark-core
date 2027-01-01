@@ -1790,6 +1790,73 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
         padding-top: 0.55rem;
         padding-bottom: 0.55rem;
     }
+}
+
+.ark-visit-diagnosis__back {
+    display: none;
+}
+
+@media (max-width: 767.98px) {
+    body:has([data-visit-diagnosis]) .ark-page-context {
+        margin-bottom: 0.15rem;
+    }
+
+    body:has([data-visit-diagnosis]) .ark-page-context__actions {
+        display: none;
+    }
+
+    .ark-visit-diagnosis__back {
+        display: inline-flex;
+        color: var(--tblr-primary, #0f766e);
+        font-weight: 650;
+        text-decoration: none;
+    }
+
+    [data-visit-diagnosis] {
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+        padding-bottom: 8.5rem;
+    }
+
+    [data-visit-diagnosis] .card,
+    [data-visit-diagnosis] .btn-list,
+    [data-visit-diagnosis] > p {
+        margin-bottom: 0 !important;
+    }
+
+    [data-visit-diagnosis] .card-header,
+    [data-visit-diagnosis] .card-body,
+    [data-visit-diagnosis] .list-group-item {
+        padding-top: 0.35rem;
+        padding-bottom: 0.35rem;
+    }
+
+    [data-visit-diagnosis] .btn-sm {
+        padding-top: 0.2rem;
+        padding-bottom: 0.2rem;
+    }
+
+    [data-visit-diagnosis] .mb-2 {
+        margin-bottom: 0.3rem !important;
+    }
+
+    [data-visit-diagnosis-note] {
+        font-size: 0.8rem;
+        margin-bottom: 0 !important;
+    }
+
+    [data-visit-diagnosis] .ark-ro-diagnosis-actions {
+        position: fixed;
+        right: 0;
+        bottom: var(--ark-phone-bar-offset, 3.65rem);
+        left: 0;
+        z-index: 1000;
+        gap: 0.35rem;
+        padding: 0.35rem 0.75rem 0.4rem;
+        background: var(--ark-canvas, #eaf2fc);
+        box-shadow: 0 -10px 18px rgb(234 242 252 / 0.96);
+    }
 
     [data-job-approved] > p {
         margin-bottom: 0.45rem;

@@ -140,6 +140,7 @@ test('visit diagnosis, supplement, approval, payment, and complete reuse existin
 
     expect($diagnosis)
         ->toContain('data-visit-diagnosis')
+        ->toContain('Repair order')
         ->toContain('Add recommendation')
         ->toContain('Complete diagnosis')
         ->toContain('Time not recorded')
