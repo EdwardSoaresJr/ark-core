@@ -1735,6 +1735,21 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
 }
 
 @media (max-width: 767.98px) {
+    [data-recommendation-add] #recommendation-canned:not([data-recommendation-canned-open]),
+    [data-recommendation-add] #recommendation-custom,
+    [data-recommendation-add] #recommendation-deferred,
+    [data-recommendation-add] [data-recommendation-existing] {
+        display: none;
+    }
+
+    [data-recommendation-add]:has(#recommendation-canned:target) #recommendation-canned,
+    [data-recommendation-add]:has(#recommendation-custom:target) #recommendation-custom,
+    [data-recommendation-add]:has(#recommendation-deferred:target) #recommendation-deferred {
+        display: block;
+    }
+}
+
+@media (max-width: 767.98px) {
     .ark-ro-approved-actions,
     .ark-ro-diagnosis-actions,
     .ark-ro-verification-actions {

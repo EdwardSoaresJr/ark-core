@@ -69,7 +69,7 @@
                 <a href="{{ $completeUrl }}" class="btn w-100" data-recommendation-back-complete>Back to completion</a>
             </div>
             @if ($canEdit)
-                <section class="card mb-3" id="recommendation-canned" data-recommendation-canned>
+                <section class="card mb-3" id="recommendation-canned" data-recommendation-canned @if (is_array($cannedPreview)) data-recommendation-canned-open @endif>
                     <div class="card-header">
                         <h2 class="card-title">Canned job</h2>
                     </div>
@@ -106,7 +106,7 @@
                     @endif
                 </section>
 
-                <section class="card mb-3" data-recommendation-custom>
+                <section class="card mb-3" id="recommendation-custom" data-recommendation-custom>
                     <div class="card-header">
                         <h2 class="card-title">New recommendation</h2>
                     </div>
