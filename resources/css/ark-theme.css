@@ -2833,11 +2833,23 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
         padding-bottom: 8.75rem;
     }
 
+    [data-job-complete-view] .ark-ro-job-focus__identity {
+        margin-bottom: 0.12rem;
+    }
+
+    [data-job-complete-view] .ark-ro-job-focus p {
+        margin-bottom: 0.1rem;
+    }
+
+    [data-job-complete-view] .ark-ro-job-focus .card {
+        margin-bottom: 0.28rem !important;
+    }
+
     [data-job-complete-view] .ark-ro-job-focus .card-header,
     [data-job-complete-view] .ark-ro-job-focus .card-body,
     [data-job-complete-view] .ark-ro-job-focus .list-group-item {
-        padding-top: 0.35rem;
-        padding-bottom: 0.35rem;
+        padding-top: 0.28rem;
+        padding-bottom: 0.28rem;
     }
 
     [data-job-complete-view] .ark-ro-job-focus .alert {
