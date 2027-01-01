@@ -10,6 +10,10 @@
         ? \Illuminate\Support\Carbon::createFromFormat('H:i', (string) $w['open_time'])->format('g:i A')
         : '9:00 AM';
     $firstBayLabel = $bayLanes->first()['label'] ?? 'Bay 1';
+    $openBayLane = $bayLanes->first(fn (array $lane): bool => collect($lane['cards'] ?? [])->isEmpty());
+    $nextOpeningLabel = $openBayLane
+        ? 'Next opening · '.($openBayLane['label'] ?? $firstBayLabel).' at '.$openLabel
+        : null;
     $usesBays = \App\Ark\Operations\Settings\ShopSettings::current()->serviceOperationMode()->usesBays();
     $usesTrucks = \App\Ark\Operations\Settings\ShopSettings::current()->serviceOperationMode()->usesTrucks();
     $scaleStart = 9 * 60;
@@ -72,6 +76,12 @@
                             <a href="{{ $card['show_url'] }}" class="d-block mt-1">
                                 {{ $card['vehicle_label'] ?? 'Vehicle' }} · {{ $card['concern'] }}
                             </a>
+                            <div class="d-flex justify-content-between gap-2 mt-1">
+                                <span class="small text-secondary">{{ filled($card['technician_label'] ?? null) ? $card['technician_label'] : 'Unassigned' }}</span>
+                                @if (filled($card['workstation_id'] ?? null))
+                                    <span class="badge bg-green-lt">Assigned</span>
+                                @endif
+                            </div>
                             <div class="ark-schedule-phone__bar" aria-hidden="true"><span style="{{ $barStyle($card) }}"></span></div>
                         @empty
                             <div class="small text-secondary mt-1">No appointment</div>
@@ -81,8 +91,8 @@
                     <div class="list-group-item text-secondary">No bay appointments on this day.</div>
                 @endforelse
             </div>
-            @if ($bayCards->isEmpty() && $bayLanes->isNotEmpty())
-                <div class="card-body py-2 small" data-schedule-phone-next-opening>Next opening · {{ $firstBayLabel }} at {{ $openLabel }}</div>
+            @if (filled($nextOpeningLabel))
+                <div class="card-body py-2 small" data-schedule-phone-next-opening>{{ $nextOpeningLabel }}</div>
             @endif
         </section>
     @endif

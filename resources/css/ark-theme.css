@@ -1850,7 +1850,8 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
     }
 
     [data-ark-schedule] .ark-schedule-split,
-    [data-ark-schedule] .ark-schedule-header {
+    [data-ark-schedule] .ark-schedule-header,
+    [data-ark-schedule] [data-schedule-lenses] {
         display: none;
     }
 }

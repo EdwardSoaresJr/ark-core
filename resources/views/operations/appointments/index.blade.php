@@ -58,11 +58,13 @@
             ])
 
             @if (session('status'))
-                <div class="alert alert-success" role="status" data-schedule-assigned>
-                    <div>{{ session('status') }}</div>
-                    @if (filled(session('assignment_summary')))
-                        <div>{{ session('assignment_summary') }}</div>
-                    @endif
+                <div class="alert alert-success d-flex justify-content-between gap-3" role="status" data-schedule-assigned>
+                    <div>
+                        <div class="fw-semibold">{{ session('status') }}</div>
+                        @if (filled(session('assignment_summary')))
+                            <div>{{ session('assignment_summary') }}</div>
+                        @endif
+                    </div>
                 </div>
             @endif
             @if (session('schedule_warnings'))

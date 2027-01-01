@@ -189,7 +189,8 @@ test('schedule day defaults to bay columns and keeps the agenda chip', function 
         ->assertSee('data-schedule-lane', false)
         ->assertSee('data-schedule-phone', false)
         ->assertSee('Shop bays', false)
-        ->assertSee('Bays', false);
+        ->assertSee('Bays', false)
+        ->assertSee('Next opening', false);
 
     $workspace = app(SchedulingWorkspaceProjection::class)
         ->resolve(Carbon::parse('2026-06-10'), 'day', 'workstation', null, true);
