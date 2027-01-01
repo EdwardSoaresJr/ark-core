@@ -83,8 +83,11 @@ test('recommendation flow screens reuse existing records without contacting the 
     expect($reviewHtml)
         ->toContain('data-recommendation-review')
         ->toContain('Review recommendation')
+        ->toContain('Finding')
+        ->toContain('Recommended work')
         ->toContain('Send to advisor')
         ->toContain('does not contact the customer')
+        ->toContain('No work is authorized')
         ->toContain('Internal note: Internal only');
 
     $advisorHtml = $this->actingAs($advisor)
