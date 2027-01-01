@@ -18,6 +18,7 @@
             <div class="ark-inspection-workflow__identity">
                 <div data-inspection-workflow-vehicle>{{ $vehicleTitle }}</div>
                 <div data-inspection-workflow-customer>{{ $customerTitle }} · {{ $mileageLabel }}</div>
+                <div data-inspection-workflow-bay>{{ $repairOrder->shopBoardBayLabel() ?: 'Bay not recorded' }}</div>
             </div>
         </div>
         <div class="ark-inspection-workflow__actions">

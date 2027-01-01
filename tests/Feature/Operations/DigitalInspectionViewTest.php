@@ -27,6 +27,8 @@ test('the inspection page shows the digital inspection workflow without dropping
         ->toContain('data-inspection-workflow-vehicle')
         ->toContain('2014 Subaru Outback')
         ->toContain('Discipline Customer')
+        ->toContain('data-inspection-workflow-bay')
+        ->toContain('Bay not recorded')
         ->toContain('data-inspection-list-filter')
         ->toContain('data-inspection-filter="all"')
         ->toContain('data-inspection-filter="remaining"')
