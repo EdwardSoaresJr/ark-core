@@ -10,11 +10,27 @@
                 <div>
                     <p class="subheader mb-1">{{ ($selected['kind'] ?? '') === 'follow_up' ? 'Follow-up' : 'Shop Task' }}</p>
                     <h2 class="ark-attention-detail__title">{{ $selected['notes'] }}</h2>
+                    <p class="text-secondary mb-0">
+                        @if (filled($selected['customer_name'] ?? null))
+                            {{ $selected['customer_name'] }}
+                        @endif
+                        @if (filled($selected['context_label'] ?? null))
+                            · {{ $selected['context_label'] }}
+                        @endif
+                    </p>
                 </div>
-                @if (filled($selected['due_at_label'] ?? null))
+                @if (! empty($selected['is_complete']))
+                    <span class="badge bg-green-lt">Completed</span>
+                @elseif (filled($selected['due_at_label'] ?? null))
                     <span class="badge bg-orange-lt">Due {{ $selected['due_at_label'] }}</span>
                 @endif
             </div>
+            @if (filled($selected['vehicle_label'] ?? null))
+                <div class="ark-attention-detail__vehicle">
+                    <div class="fw-semibold">{{ $selected['vehicle_label'] }}</div>
+                    <div class="small text-secondary">{{ $selected['context_label'] ?? 'Shop' }}</div>
+                </div>
+            @endif
             <dl class="ark-attention-detail__facts">
                 @if (filled($selected['customer_name'] ?? null))
                     <div>
@@ -39,18 +55,23 @@
             </dl>
             <p class="small text-secondary mt-3 mb-0">Opening this task does not contact the customer.</p>
             <div class="btn-list mt-3">
+                @if (! empty($selected['estimate_url']))
+                    <a href="{{ $selected['estimate_url'] }}" class="btn btn-outline-secondary" data-attention-view-estimate>View estimate</a>
+                @endif
                 @if (! empty($selected['repair_order_url']))
                     <a href="{{ $selected['repair_order_url'] }}" class="btn btn-outline-secondary">Open repair order</a>
                 @endif
                 @if (! empty($selected['customer_url']))
                     <a href="{{ $selected['customer_url'] }}" class="btn btn-outline-secondary">Open customer</a>
                 @endif
-                <form method="POST" action="{{ $selected['complete_url'] }}">
-                    @csrf
-                    @method('PATCH')
-                    <input type="hidden" name="redirect" value="{{ url()->current() }}">
-                    <button type="submit" class="btn btn-primary">Mark complete</button>
-                </form>
+                @if (empty($selected['is_complete']))
+                    <form method="POST" action="{{ $selected['complete_url'] }}">
+                        @csrf
+                        @method('PATCH')
+                        <input type="hidden" name="redirect" value="{{ url()->current() }}">
+                        <button type="submit" class="btn btn-primary">Mark complete</button>
+                    </form>
+                @endif
             </div>
         </div>
     @endif

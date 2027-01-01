@@ -38,6 +38,10 @@ test('attention keeps the task list and selected task together without contactin
         ->toContain('Advisor task center')
         ->toContain('My tasks')
         ->toContain('All shop')
+        ->toContain('data-attention-tabs')
+        ->toContain('Open')
+        ->toContain('Snoozed')
+        ->toContain('Completed')
         ->toContain('Follow up on approval')
         ->toContain('Order shop towels')
         ->toContain('data-attention-detail')
@@ -54,4 +58,17 @@ test('attention keeps the task list and selected task together without contactin
         ->toContain('Follow up on approval')
         ->toContain('data-attention-scope="mine"')
         ->not->toContain('Order shop towels');
+
+    $mine->forceFill(['completed_at' => now()])->save();
+
+    $completedHtml = $this->actingAs($advisor)
+        ->get(route('operations.work.queue', ['queue' => 'tasks', 'tab' => 'completed', 'item' => $mine->id]))
+        ->assertOk()
+        ->getContent();
+
+    expect($completedHtml)
+        ->toContain('Follow up on approval')
+        ->toContain('data-attention-tab="completed"')
+        ->toContain('Completed')
+        ->not->toContain('Mark complete');
 });

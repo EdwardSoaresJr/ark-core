@@ -66,6 +66,27 @@ final class AdvisorWorkProjection
     }
 
     /**
+     * @return array{
+     *     overdue: list<array<string, mixed>>,
+     *     today: list<array<string, mixed>>,
+     *     tomorrow: list<array<string, mixed>>,
+     *     upcoming: list<array<string, mixed>>,
+     *     total_count: int,
+     * }
+     */
+    public function completedTasksForShop(?User $viewer = null): array
+    {
+        $items = AdvisorTask::query()
+            ->whereNotNull('completed_at')
+            ->with(['creator', 'customer', 'repairOrder.customer', 'repairOrder.vehicle', 'vehicle'])
+            ->orderByDesc('completed_at')
+            ->limit(50)
+            ->get();
+
+        return $this->groupItems($this->sortItemsForViewer($items, $viewer?->id), 'task', $viewer?->id);
+    }
+
+    /**
      * @return list<array<string, mixed>>
      */
     public function openFollowUpsForCustomer(Customer $customer, ?User $viewer = null): array
@@ -263,6 +284,10 @@ final class AdvisorWorkProjection
         }
 
         $customerName = $customer !== null ? $customer->name : null;
+        $vehicle = $item->vehicle ?? $repairOrder?->vehicle;
+        $vehicleLabel = $vehicle !== null
+            ? trim(collect([$vehicle->year, $vehicle->make, $vehicle->model])->filter()->implode(' '))
+            : null;
 
         $context = $this->contextLabel($item, $customer, $repairOrder);
         $dollarsAtRiskCents = $kind === 'follow_up' && $repairOrder !== null
@@ -278,6 +303,7 @@ final class AdvisorWorkProjection
             'kind' => $kind,
             'notes' => $item->notes,
             'customer_name' => $customerName,
+            'vehicle_label' => $vehicleLabel !== '' ? $vehicleLabel : null,
             'assigned_to_label' => $assignedToLabel,
             'is_mine' => $isMine,
             'created_by_user_id' => $item->created_by_user_id,
@@ -292,6 +318,10 @@ final class AdvisorWorkProjection
             'context_label' => $context,
             'customer_url' => $customer !== null ? route('operations.customers.show', $customer) : null,
             'repair_order_url' => $repairOrder !== null ? route('operations.repair-orders.show', $repairOrder) : null,
+            'estimate_url' => $repairOrder !== null
+                ? route('operations.repair-orders.show', ['repairOrder' => $repairOrder, 'view' => 'builder'])
+                : null,
+            'is_complete' => $item->completed_at !== null,
             'complete_url' => $kind === 'follow_up'
                 ? route('operations.work.follow-ups.complete', $item)
                 : route('operations.work.tasks.complete', $item),

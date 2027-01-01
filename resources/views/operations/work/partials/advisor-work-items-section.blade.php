@@ -30,6 +30,7 @@
                         $onAttentionQueue = request()->routeIs('operations.work.queue');
                         $itemQuery = array_filter([
                             'scope' => ($attentionScope ?? 'shop') === 'mine' ? 'mine' : null,
+                            'tab' => in_array(request()->query('tab'), ['snoozed', 'completed'], true) ? request()->query('tab') : null,
                             'item' => $row['id'] ?? null,
                         ]);
                         $itemUrl = url()->current().($itemQuery === [] ? '' : '?'.http_build_query($itemQuery));
@@ -51,11 +52,23 @@
                                 @elseif (! $isFollowUp)
                                     <div class="subheader {{ $toneText }}">Shop Task</div>
                                 @endif
-                                <div class="fw-medium">{{ $row['notes'] }}</div>
+                                <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2">
+                                    <div class="fw-medium">{{ $row['notes'] }}</div>
+                                    @if (filled($row['due_time_label'] ?? null) && empty($row['is_complete']))
+                                        <span class="badge bg-orange-lt">Due {{ $row['due_time_label'] }}</span>
+                                    @endif
+                                </div>
                                 @if ($onAttentionQueue)
                                     </a>
                                 @endif
                                 <div class="small text-secondary">
+                                    @if (filled($row['customer_name'] ?? null))
+                                        {{ $row['customer_name'] }}
+                                        @if (filled($row['vehicle_label'] ?? null))
+                                            · {{ $row['vehicle_label'] }}
+                                        @endif
+                                        ·
+                                    @endif
                                     @if (! empty($row['is_mine']))
                                         <span class="fw-medium text-body">Yours</span> ·
                                     @endif
