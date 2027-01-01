@@ -83,8 +83,11 @@
                             @else
                                 VIN n/a
                             @endif
+                            ·
                             @if ($vehicleMileage)
-                                · {{ number_format((int) $vehicleMileage) }} mi
+                                {{ number_format((int) $vehicleMileage) }} mi
+                            @else
+                                Mileage not recorded
                             @endif
                             @if ($vehicle->color)
                                 · {{ $vehicle->color }}

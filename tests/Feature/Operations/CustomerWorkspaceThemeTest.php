@@ -60,5 +60,6 @@ test('customer profile keeps contact actions, vehicles, and recent activity toge
         ->toContain('data-customer-vehicle-link="'.$vehicle->id.'"')
         ->toContain(route('operations.vehicles.show', $vehicle))
         ->toContain('Recent activity')
-        ->toContain('2019 Toyota RAV4');
+        ->toContain('2019 Toyota RAV4')
+        ->toContain('Mileage not recorded');
 });

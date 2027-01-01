@@ -4705,6 +4705,43 @@ body:has([data-ark-customer]) .ark-page-context__heading {
     display: none;
 }
 
+@media (min-width: 992px) {
+    [data-ark-customer] .ark-customer-header {
+        gap: 0.4rem;
+        margin-bottom: 0.45rem;
+    }
+
+    [data-ark-customer] .ark-customer-header__title {
+        font-size: 1.35rem;
+    }
+
+    [data-ark-customer] .ark-customer-split {
+        --bs-gutter-y: 0.55rem;
+        --bs-gutter-x: 0.7rem;
+    }
+
+    [data-ark-customer] .ark-customer-identity__avatar {
+        width: 2.25rem;
+        height: 2.25rem;
+    }
+
+    [data-ark-customer] [data-customer-summary] .card-body,
+    [data-ark-customer] #open-repair-orders .card-header,
+    [data-ark-customer] #open-repair-orders .list-group-item,
+    [data-ark-customer] .card-header,
+    [data-ark-customer] .card-body,
+    [data-ark-customer] .card-footer,
+    [data-ark-customer] [data-customer-recent-activity] .card-header,
+    [data-ark-customer] [data-customer-recent-activity] .list-group-item {
+        padding-top: 0.45rem;
+        padding-bottom: 0.45rem;
+    }
+
+    [data-ark-customer] .ark-card-grid {
+        gap: 0.55rem;
+    }
+}
+
 .ark-vehicle-header {
     display: flex;
     flex-wrap: wrap;
