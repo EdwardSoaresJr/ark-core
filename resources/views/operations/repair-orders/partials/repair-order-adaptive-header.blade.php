@@ -117,12 +117,12 @@
 
         <button type="button" class="ark-ro-adaptive-header__vehicle" data-ro-workspace-vehicle data-ro-header-section="vehicle" @click="openSection('vehicle')" title="{{ $vehicleBits }}">
             <span class="fw-semibold">{{ $vehicleBits !== '' ? $vehicleBits : 'Vehicle not recorded' }}</span>
-            <span class="small text-secondary d-block">
-                {{ collect([
-                    filled($plate) ? $plate : 'Plate not recorded',
-                    $mileage ?: 'Mileage not recorded',
-                    $bayLabel ?: 'Bay not recorded',
-                ])->implode(' · ') }}
+            <span class="small text-secondary ark-ro-adaptive-header__vehicle-meta">
+                <span>{{ filled($plate) ? $plate : 'Plate not recorded' }}</span>
+                <span aria-hidden="true"> · </span>
+                <span>{{ $mileage ?: 'Mileage not recorded' }}</span>
+                <span aria-hidden="true"> · </span>
+                <span>{{ $bayLabel ?: 'Bay not recorded' }}</span>
             </span>
         </button>
         <div class="ark-ro-adaptive-header__vin" data-ro-header-vin>

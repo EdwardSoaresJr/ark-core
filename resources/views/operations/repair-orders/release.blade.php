@@ -36,7 +36,7 @@
                 <div class="alert alert-success" role="status">{{ session('status') }}</div>
             @endif
 
-            <div class="card mb-3" data-release-identity>
+            <div class="card mb-3 visually-hidden" data-release-identity>
                 <div class="card-body d-flex justify-content-between align-items-center gap-3">
                     <div>
                         <div class="fw-semibold">{{ $repairOrder->customer?->name ?? 'Customer' }}</div>
@@ -166,5 +166,8 @@
                 </div>
             </div>
         </div>
+        @include('operations.repair-orders.partials.repair-order-persistent-footer', [
+            'repairOrder' => $repairOrder,
+        ])
     </x-tabler.page>
 </x-operations.app>

@@ -225,6 +225,9 @@
                     </div>
                 </section>
             </div>
+            @include('operations.repair-orders.partials.repair-order-persistent-footer', [
+                'repairOrder' => $repairOrder,
+            ])
         </x-tabler.page>
     </x-operations.app>
 @endif

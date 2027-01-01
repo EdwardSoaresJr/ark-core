@@ -214,7 +214,7 @@ test('the dock summary reads RO number, VIN, customer, vehicle with the VIN as t
         ->and($spelled[16])->toBe('2 — Two');
 });
 
-test('the dock summary shows a non-clickable VIN unavailable state when the vehicle has no VIN', function () {
+test('the dock summary shows a non-clickable VIN not recorded state when the vehicle has no VIN', function () {
     $this->seed(ArkAuthorizationSeeder::class);
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
     $repairOrder = repairOrderForEstimateWorkspace();
@@ -228,7 +228,7 @@ test('the dock summary shows a non-clickable VIN unavailable state when the vehi
     $missing = $xpath->query('.//*[@data-ro-dock-vin-missing]', $summary);
 
     expect($missing->length)->toBe(1)
-        ->and(trim($missing->item(0)->textContent))->toBe('VIN unavailable')
+        ->and(trim($missing->item(0)->textContent))->toBe('VIN not recorded')
         ->and($missing->item(0)->nodeName)->toBe('span')
         ->and($xpath->query('.//button[not(ancestor::template)]', $summary)->length)->toBe(0)
         ->and($xpath->query('//*[@data-vin-copy]')->length)->toBe(0)
