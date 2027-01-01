@@ -21,6 +21,20 @@
         <p class="text-secondary">{{ $repairOrder->customer?->name }}@if ($vehicleLabel !== '') · {{ $vehicleLabel }}@endif</p>
         <p class="text-secondary">{{ $repairOrder->assignedTechnician?->name ?: 'Unassigned' }}</p>
 
+        @php
+            $completeRecommendations = $recommendationWorkspace['recommendations'] ?? collect();
+            $presentedRecommendation = $completeRecommendations->first(fn ($row) => ! empty($row['was_presented']));
+        @endphp
+        @if ($presentedRecommendation)
+            <div class="alert alert-success" data-job-complete-sent>
+                Recommendation sent to {{ $repairOrder->serviceAdvisorName() ?: 'the advisor' }}
+            </div>
+        @elseif ($completeRecommendations->isNotEmpty())
+            <div class="alert alert-info" data-job-complete-unsent>
+                Recommendation not sent yet.
+            </div>
+        @endif
+
         <section class="card mb-3" data-job-complete-work>
             <div class="card-header">
                 <h3 class="card-title">Work performed</h3>
@@ -67,18 +81,24 @@
             </div>
         </section>
 
-        @if (($recommendationWorkspace['recommendations'] ?? collect())->isNotEmpty())
+        @if ($completeRecommendations->isNotEmpty())
             <section class="card mb-3" data-job-complete-review-status>
                 <div class="card-header">
-                    <h3 class="card-title">Finding review status</h3>
+                    <h3 class="card-title">Recommendations</h3>
                 </div>
                 <div class="list-group list-group-flush">
-                    @foreach ($recommendationWorkspace['recommendations'] as $completeRecommendation)
+                    @foreach ($completeRecommendations as $completeRecommendation)
                         <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.recommendations.review', [$repairOrder, $completeRecommendation['id'], 'concern_id' => $concern->id]) }}">
-                            {{ $completeRecommendation['title'] }}
-                            · {{ $completeRecommendation['was_presented'] ? 'Sent for finding review' : 'Not sent yet' }}
+                            <div class="fw-medium">{{ $completeRecommendation['title'] }}</div>
+                            <div class="small text-secondary">
+                                {{ $completeRecommendation['was_presented'] ? 'Advisor review' : 'Not sent yet' }}
+                                @if (filled($completeRecommendation['follow_up_owner_name'] ?? null))
+                                    · Assigned to {{ $completeRecommendation['follow_up_owner_name'] }}
+                                @endif
+                            </div>
                         </a>
                     @endforeach
+                    <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.jobs.recommendations.add', [$repairOrder, $concern]) }}" data-job-complete-add-another>Add another</a>
                 </div>
             </section>
         @endif
