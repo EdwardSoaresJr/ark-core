@@ -245,3 +245,23 @@ test('visit diagnosis, supplement, approval, payment, and complete reuse existin
         ->toContain('Collect payment')
         ->toContain($concern->summary);
 });
+
+test('hybrid phone schedule reports an empty day without claiming appointments are assigned', function (): void {
+    $advisor = User::factory()->create(['name' => 'Lane Advisor'])->assignRole(ArkRole::Advisor->value);
+    Workstation::query()->create([
+        'shop_settings_id' => ShopSettings::current()->id,
+        'name' => 'Bay 1',
+        'is_active' => true,
+        'accepts_scheduled_work' => true,
+    ]);
+
+    $html = $this->actingAs($advisor)
+        ->get(route('operations.appointments.index', ['day' => '2026-09-15', 'view' => 'day']))
+        ->assertOk()
+        ->getContent();
+
+    expect($html)
+        ->toContain('data-schedule-phone-day')
+        ->toContain('No appointments on this day')
+        ->not->toContain('All appointments assigned');
+});

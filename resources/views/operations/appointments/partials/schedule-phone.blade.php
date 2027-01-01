@@ -153,7 +153,13 @@
                     </div>
                 </div>
             @empty
-                <div class="list-group-item text-secondary" data-schedule-phone-all-assigned>All appointments assigned</div>
+                <div class="list-group-item text-secondary" data-schedule-phone-all-assigned>
+                    @if ($phoneCards->isEmpty())
+                        No appointments on this day
+                    @else
+                        All appointments assigned
+                    @endif
+                </div>
             @endforelse
         </div>
     </section>
