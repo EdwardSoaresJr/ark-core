@@ -36,8 +36,7 @@
                 </div>
             </section>
             <p class="text-secondary">Payment and repair-order closure stay separate. Confirm keys on the release screen. A payment entry alone never releases a vehicle.</p>
-            <a href="{{ route('operations.appointments.index') }}" class="btn btn-primary w-100 mb-3">Back to schedule</a>
-            <div class="btn-list">
+            <div class="btn-list mb-2" data-visit-complete-receipt>
                 @if ($issuedInvoice)
                     <a href="{{ route('operations.repair-orders.estimate-documents.pdf.show', [$repairOrder, $issuedInvoice]) }}" class="btn">View receipt</a>
                 @else
@@ -45,6 +44,9 @@
                 @endif
                 <span class="text-secondary">Send receipt not recorded</span>
                 <a href="{{ route('operations.repair-orders.release.show', $repairOrder) }}" class="btn">Vehicle release</a>
+            </div>
+            <div class="ark-visit-complete__actions" data-visit-complete-actions>
+                <a href="{{ route('operations.appointments.index') }}" class="btn btn-primary w-100">Back to schedule</a>
             </div>
         </div>
     </x-tabler.page>
