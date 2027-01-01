@@ -91,6 +91,7 @@ test('recommendation flow screens reuse existing records without contacting the 
 
     expect($reviewHtml)
         ->toContain('data-recommendation-review')
+        ->toContain('data-review-back')
         ->toContain('data-review-visit')
         ->toContain('Mileage not recorded')
         ->toContain('Review recommendation')

@@ -20,6 +20,8 @@
         </x-slot:actions>
 
         <div class="ark-ro-flow ark-ro-review" data-recommendation-review>
+            <a href="{{ $editUrl }}" class="ark-ro-review__back" data-review-back>{{ $finding ? 'Edit finding' : 'Back' }}</a>
+            <h2 class="ark-ro-review__title">Review recommendation</h2>
             <p class="text-secondary">{{ $repairOrder->customer?->name }}@if ($vehicleLabel !== '') · {{ $vehicleLabel }}@endif</p>
             <p class="text-secondary" data-review-visit>RO #{{ $repairOrder->repair_order_id }} · {{ $mileage ? number_format($mileage).' mi' : 'Mileage not recorded' }}</p>
 

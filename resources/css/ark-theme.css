@@ -2342,7 +2342,9 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
 }
 
 .ark-ro-finding__back,
-.ark-ro-finding__title {
+.ark-ro-finding__title,
+.ark-ro-review__back,
+.ark-ro-review__title {
     display: none;
 }
 
@@ -2444,9 +2446,31 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
 
 @media (max-width: 767.98px) {
     body:has([data-recommendation-finding]) .ark-page-context,
-    body:has([data-recommendation-review]) .ark-page-context__actions,
+    body:has([data-recommendation-review]) .ark-page-context,
     body:has([data-recommendation-advisor]) .ark-page-context__actions {
         display: none;
+    }
+
+    .ark-ro-review__back {
+        display: inline-flex;
+        margin-bottom: 0.1rem;
+        color: var(--ark-primary, #00747c);
+        font-weight: 650;
+        text-decoration: none;
+    }
+
+    .ark-ro-review__title {
+        display: block;
+        margin: 0 0 0.1rem;
+        font-size: 1.2rem;
+    }
+
+    [data-recommendation-review] p {
+        margin-bottom: 0.12rem;
+    }
+
+    [data-recommendation-review] .card {
+        margin-bottom: 0.32rem !important;
     }
 
     .ark-ro-finding__back {
@@ -2459,27 +2483,32 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
 
     .ark-ro-finding__title {
         display: block;
-        margin: 0 0 0.1rem;
-        font-size: 1.2rem;
+        margin: 0 0 0.05rem;
+        font-size: 1.12rem;
     }
 
     [data-recommendation-finding] {
-        padding-bottom: 8.5rem;
+        padding-bottom: 8.75rem;
     }
 
     [data-recommendation-finding] p {
-        margin-bottom: 0.12rem;
+        margin-bottom: 0.04rem;
+        line-height: 1.25;
     }
 
     [data-recommendation-finding] .card {
-        margin-bottom: 0.32rem !important;
+        margin-bottom: 0.22rem !important;
+    }
+
+    [data-recommendation-finding] .mt-2 {
+        margin-top: 0.2rem !important;
     }
 
     .ark-ro-finding__actions {
         position: sticky;
         bottom: var(--ark-phone-bar-offset, 3.65rem);
         z-index: 3;
-        padding: 0.3rem 0 0.2rem;
+        padding: 0.22rem 0 0.16rem;
         background: var(--ark-canvas, #eaf2fc);
     }
 
@@ -2490,7 +2519,11 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
     }
 
     [data-recommendation-finding] .card-header,
-    [data-recommendation-finding] .card-body,
+    [data-recommendation-finding] .card-body {
+        padding-top: 0.28rem;
+        padding-bottom: 0.28rem;
+    }
+
     [data-recommendation-review] .card-header,
     [data-recommendation-review] .card-body,
     [data-recommendation-advisor] .card-header,
@@ -2500,30 +2533,35 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
     }
 
     [data-recommendation-finding] .ark-ro-finding__chip {
-        padding: 0.22rem 0.5rem;
-        font-size: 0.8rem;
+        padding: 0.16rem 0.4rem;
+        font-size: 0.75rem;
     }
 
     [data-recommendation-finding] .ark-ro-finding__priority {
-        gap: 0.28rem;
+        gap: 0.18rem;
     }
 
     [data-recommendation-finding] .form-label {
-        margin-bottom: 0.12rem;
-        font-size: 0.8rem;
+        margin-bottom: 0.08rem;
+        font-size: 0.78rem;
     }
 
     [data-recommendation-finding] .form-control {
-        min-height: 2rem;
-        padding: 0.25rem 0.45rem;
+        min-height: 1.75rem;
+        padding: 0.18rem 0.4rem;
     }
 
     [data-recommendation-finding] textarea.form-control {
-        min-height: 2.6rem;
+        min-height: 1.85rem;
     }
 
     [data-recommendation-finding] .mb-3 {
-        margin-bottom: 0.4rem !important;
+        margin-bottom: 0.22rem !important;
+    }
+
+    [data-recommendation-finding] [data-finding-observation] .text-secondary {
+        font-size: 0.78rem;
+        line-height: 1.25;
     }
 
     [data-recommendation-finding] .ark-ro-finding__capture {
