@@ -22,7 +22,7 @@
             <section class="card mb-2" data-verification-identity-card>
                 <div class="card-body">
                     <div class="fw-semibold">RO #{{ $repairOrder->repair_order_id }}@if ($vehicleLabel !== '') · {{ $vehicleLabel }}@endif</div>
-                    <div class="text-secondary">{{ $repairOrder->customer?->name }} · {{ $laneLabel }}</div>
+                    <div class="text-secondary">{{ $repairOrder->customer?->name }} · {{ $laneLabel }} · {{ $technician }}</div>
                     <div class="text-secondary" data-verification-identity>{{ $bayLabel ?: 'Bay not recorded' }} · {{ $technician }}</div>
                 </div>
             </section>
@@ -121,7 +121,7 @@
                 {{ $verifiedCount }} {{ $verifiedCount === 1 ? 'job' : 'jobs' }} verified · {{ $readyForReview ? 'Ready for final review' : 'Not ready for final review' }}
             </div>
 
-            <section class="card mb-3">
+            <section class="card mb-3" data-verification-evidence>
                 <div class="card-header">
                     <h2 class="card-title">Original inspection evidence</h2>
                 </div>
