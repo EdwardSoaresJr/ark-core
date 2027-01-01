@@ -25,6 +25,8 @@ test('the phone repair order keeps existing worksheet records and job actions', 
         ->toContain('data-ro-phone-inspection')
         ->toContain('data-ro-phone-approved-subtotal')
         ->toContain('View job')
+        ->toContain('Mileage not recorded')
+        ->toContain('Bay not recorded')
         ->toContain('Approved subtotal')
         ->toContain('View totals')
         ->toContain('Inspection')

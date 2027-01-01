@@ -1664,6 +1664,60 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
     [data-ark-ro-workspace]:not([data-ro-builder]) .ark-ro-workspace-header__title-phone {
         display: inline;
     }
+
+    [data-ark-ro-workspace]:not([data-ro-builder]) .ark-ro-workspace-header {
+        gap: 0.35rem;
+        margin-bottom: 0.45rem;
+        padding: 0.45rem 0.6rem;
+    }
+
+    [data-ark-ro-workspace]:not([data-ro-builder]) .ark-ro-workspace-header__identity {
+        grid-template-columns: 1fr;
+        gap: 0.35rem;
+    }
+
+    [data-ark-ro-workspace]:not([data-ro-builder]) .ark-ro-workspace-header__people {
+        grid-template-columns: 1fr 1fr;
+        padding-top: 0.3rem;
+        padding-bottom: 0.3rem;
+    }
+
+    [data-ark-ro-workspace]:not([data-ro-builder]) .ark-ro-workspace-header__people > div:first-child,
+    [data-ark-ro-workspace]:not([data-ro-builder]) [data-ro-workspace-phone] {
+        display: none;
+    }
+
+    [data-ark-ro-workspace]:not([data-ro-builder]) .ark-ro-workspace-header__title-row .btn {
+        padding: 0.15rem 0.45rem;
+        font-size: 0.75rem;
+    }
+
+    [data-ark-ro-workspace]:not([data-ro-builder]) .ark-ro-workspace-tabs .card-header {
+        padding: 0.2rem 0.35rem 0;
+    }
+
+    [data-ark-ro-workspace]:not([data-ro-builder]) .ark-ro-workspace-tabs .nav-tabs {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+    }
+
+    [data-ark-ro-workspace]:not([data-ro-builder]) .ark-ro-workspace-tabs .nav-link {
+        padding: 0.35rem 0.45rem;
+        font-size: 0.8rem;
+        white-space: nowrap;
+    }
+
+    [data-ark-ro-workspace]:not([data-ro-builder]) .ark-ro-phone-jobs .card {
+        margin-bottom: 0.5rem;
+    }
+
+    [data-ark-ro-workspace]:not([data-ro-builder]) .ark-ro-phone-jobs .card-body {
+        padding: 0.6rem 0.7rem;
+    }
+
+    body:has([data-ark-ro-workspace]:not([data-ro-builder])) .ark-page-context {
+        display: none;
+    }
 }
 
 .ark-ro-flow {

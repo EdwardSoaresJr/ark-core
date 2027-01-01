@@ -25,7 +25,7 @@
             ? route('operations.repair-orders.partstech.prepare', $repairOrder)
             : '';
         $canImportPartstechQuote = $partsTechLauncher->usesRemoteCartPreparation(auth()->user());
-        $repairOrder->loadMissing('customer');
+        $repairOrder->loadMissing(['customer', 'assignedTechnician', 'appointments.workstation', 'concerns.lines']);
         $partstechShopSettings = App\Ark\Operations\Settings\ShopSettings::current();
         $defaultPartsMatrixKey = $partstechShopSettings->defaultPartsMatrix()['key'];
         $partstechCatalogUrl = $partsTechLauncher->launchUrl($repairOrder);
@@ -894,6 +894,7 @@
                                 @php
                                     $phoneConcernApproved = $phoneConcern->disposition === \App\Ark\Operations\RepairOrders\RepairOrderConcernDisposition::Approved;
                                     $phoneConcernStatus = $phoneConcern->productionStatus();
+                                    $phoneConcernLine = $phoneConcern->lines->first()?->description;
                                 @endphp
                                 <article class="card mb-3" data-view-job="{{ $phoneConcern->id }}">
                                     <div class="card-body">
@@ -901,7 +902,10 @@
                                             <h2 class="card-title mb-1">{{ $phoneConcern->summary }}</h2>
                                             <span class="badge {{ $phoneConcernApproved ? 'bg-green-lt' : 'bg-secondary-lt' }}">{{ $phoneConcern->disposition?->label() ?? 'Draft' }}</span>
                                         </div>
-                                        <p class="text-secondary mb-2">{{ $phoneConcernStatus->label() }}</p>
+                                        @if (filled($phoneConcernLine))
+                                            <p class="mb-1">{{ $phoneConcernLine }}</p>
+                                        @endif
+                                        <p class="text-secondary mb-2">{{ $repairOrder->assignedTechnician?->name ?: 'Unassigned' }} · {{ $phoneConcernStatus->label() }}</p>
                                         <div class="d-flex justify-content-between gap-3">
                                             <span>Job subtotal</span>
                                             <strong>{{ $totals->format($totals->concernSubtotalCents($phoneConcern->id)) }}</strong>
@@ -919,7 +923,7 @@
                                                     @csrf
                                                     @method('PATCH')
                                                     <input type="hidden" name="opened_estimate_version" value="{{ $estimateVersion }}">
-                                                    <button type="submit" name="production_status" value="in_progress" class="btn btn-primary">Start work</button>
+                                                    <button type="submit" name="production_status" value="in_progress" class="btn btn-primary">Start job</button>
                                                 </form>
                                             @endif
                                             @if (! $repairOrder->isTerminal() && $phoneConcernApproved && $phoneConcernStatus === \App\Ark\Operations\RepairOrders\ScopeProductionStatus::InProgress && $phoneCanProduce)
