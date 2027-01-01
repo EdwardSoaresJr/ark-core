@@ -15,7 +15,7 @@
 
         <div class="ark-ro-flow ark-ro-advisor" data-recommendation-advisor>
             <p class="text-secondary">{{ $repairOrder->customer?->name }}@if ($vehicleLabel !== '') · {{ $vehicleLabel }}@endif</p>
-            <p class="text-secondary">RO #{{ $repairOrder->repair_order_id }}@if ($mileage) · {{ number_format($mileage) }} mi @endif</p>
+            <p class="text-secondary" data-advisor-visit>RO #{{ $repairOrder->repair_order_id }} · {{ $mileage ? number_format($mileage).' mi' : 'Mileage not recorded' }}</p>
 
             <section class="card mb-3" data-advisor-finding>
                 <div class="card-header">

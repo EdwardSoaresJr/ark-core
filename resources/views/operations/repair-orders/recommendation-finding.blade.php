@@ -3,6 +3,7 @@
     $addUrl = route('operations.repair-orders.jobs.recommendations.add', [$repairOrder, $concern]);
     $inspectionUrl = route('operations.repair-orders.inspection.show', [$repairOrder, 'return_to' => 'job', 'concern_id' => $concern->id]);
     $selectedUrgency = old('urgency', $urgencies[0]->value ?? 'now');
+    $mileage = $repairOrder->resolvedMileageIn();
 @endphp
 <x-operations.app :title="$finding['label'].' · RO #'.$repairOrder->repair_order_id" ui="tabler">
     <x-tabler.page layout="focused" :title="$finding['label']" :pretitle="'RO #'.$repairOrder->repair_order_id">
@@ -12,7 +13,7 @@
 
         <div class="ark-ro-flow ark-ro-finding" data-recommendation-finding>
             <p class="text-secondary">{{ $repairOrder->customer?->name }}@if ($vehicleLabel !== '') · {{ $vehicleLabel }}@endif</p>
-            <p class="text-secondary">RO #{{ $repairOrder->repair_order_id }}</p>
+            <p class="text-secondary" data-finding-visit>RO #{{ $repairOrder->repair_order_id }} · {{ $mileage ? number_format($mileage).' mi' : 'Mileage not recorded' }}</p>
 
             <section class="card mb-3" data-finding-linked-inspection>
                 <div class="card-header">
