@@ -38,11 +38,27 @@
         <aside class="ark-ro-builder-drawer__panel" role="dialog" aria-labelledby="ro-builder-send-title">
             <div class="ark-ro-builder-drawer__header">
                 <div>
-                    <div class="small text-secondary">RO #{{ $repairOrder->repair_order_id }} · {{ $customerName }}</div>
+                    <a href="{{ $previewUrl }}" class="small" data-ro-builder-send-preview>Preview</a>
+                    <div class="small text-secondary">{{ $shopName }}</div>
                     <h2 class="h2 mb-0" id="ro-builder-send-title">Send estimate</h2>
-                    <div class="text-secondary">{{ $vehicleTitle }}</div>
+                    <div class="text-secondary">RO #{{ $repairOrder->repair_order_id }} · {{ $vehicleTitle }}</div>
                 </div>
                 <button type="button" class="btn btn-sm" x-on:click="close()" aria-label="Close send estimate">Close</button>
+            </div>
+
+            <div class="card mb-3" data-send-estimate-to>
+                <div class="card-header">
+                    <h3 class="card-title">To</h3>
+                </div>
+                <div class="card-body">
+                    <div class="fw-semibold">{{ $customerName }}</div>
+                    <div class="btn-group mt-2" role="group" aria-label="Send channel">
+                        <button type="button" class="btn" :class="via === 'text' ? 'btn-primary' : ''" x-on:click="via = 'text'" @disabled(! filled($customerPhone))>Text</button>
+                        <button type="button" class="btn" :class="via === 'email' ? 'btn-primary' : ''" x-on:click="via = 'email'" @disabled(! filled($customerEmail))>Email</button>
+                    </div>
+                    <div class="small text-secondary mt-2" x-show="via === 'text'">{{ filled($customerPhone) ? $customerPhone : 'No phone recorded' }}</div>
+                    <div class="small text-secondary mt-2" x-show="via === 'email'" x-cloak>{{ filled($customerEmail) ? $customerEmail : 'No email recorded' }}</div>
+                </div>
             </div>
 
             <div class="card mb-3">
@@ -72,18 +88,8 @@
                         <span>Total</span>
                         <span class="ark-money">{{ $totals->format($totals->totalCents()) }}</span>
                     </div>
-                    <a href="{{ $previewUrl }}" class="btn btn-sm mt-3" target="_blank" rel="noopener noreferrer" data-ro-builder-send-preview>Full preview</a>
+                    <a href="{{ $previewUrl }}" class="btn btn-sm mt-3" target="_blank" rel="noopener noreferrer">Full preview</a>
                 </div>
-            </div>
-
-            <div class="mb-3">
-                <div class="form-label">Send via</div>
-                <div class="btn-group" role="group" aria-label="Send channel">
-                    <button type="button" class="btn" :class="via === 'text' ? 'btn-primary' : ''" x-on:click="via = 'text'" @disabled(! filled($customerPhone))>Text</button>
-                    <button type="button" class="btn" :class="via === 'email' ? 'btn-primary' : ''" x-on:click="via = 'email'" @disabled(! filled($customerEmail))>Email</button>
-                </div>
-                <div class="small text-secondary mt-2" x-show="via === 'text'">{{ filled($customerPhone) ? $customerPhone : 'No phone recorded' }}</div>
-                <div class="small text-secondary mt-2" x-show="via === 'email'" x-cloak>{{ filled($customerEmail) ? $customerEmail : 'No email recorded' }}</div>
             </div>
 
             <div class="mb-3">
@@ -98,10 +104,22 @@
                     <option>No deposit requested</option>
                 </select>
             </div>
-            <div class="mb-3">
-                <label class="form-label" for="ro-builder-send-message">Message</label>
-                <textarea id="ro-builder-send-message" class="form-control" rows="3" x-model="message"></textarea>
-                <div class="small text-secondary mt-1">Secure review link included. Internal notes stay private.</div>
+            <div class="card mb-3" data-send-estimate-message>
+                <div class="card-header">
+                    <h3 class="card-title">Message</h3>
+                </div>
+                <div class="card-body">
+                    <label class="visually-hidden" for="ro-builder-send-message">Message</label>
+                    <textarea id="ro-builder-send-message" class="form-control" rows="3" x-model="message"></textarea>
+                    <a href="{{ $previewUrl }}" class="d-flex justify-content-between align-items-center mt-3">
+                        <span>
+                            <span class="fw-medium d-block">Secure estimate link</span>
+                            <span class="small text-secondary">{{ $totals->format($totals->totalCents()) }}</span>
+                        </span>
+                        <span aria-hidden="true">›</span>
+                    </a>
+                    <div class="small text-secondary mt-2">Secure review link included. Internal notes stay private.</div>
+                </div>
             </div>
 
             @unless ($canShare)

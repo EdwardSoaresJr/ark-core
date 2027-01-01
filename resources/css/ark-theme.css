@@ -2124,6 +2124,17 @@ body:has([data-inspection-dock]) [data-inspection-finding-fab] {
     margin-bottom: 0;
 }
 
+@media (max-width: 767.98px) {
+    [data-ro-builder-send-panel] .ark-ro-builder-drawer__panel {
+        width: 100%;
+        padding-bottom: 7.5rem;
+    }
+
+    [data-ro-builder-send-panel] .ark-ro-builder-drawer__footer .btn {
+        flex: 1 1 auto;
+    }
+}
+
 .ark-ro-builder-drawer__tabs {
     display: flex;
     flex-wrap: wrap;
