@@ -93,6 +93,7 @@
                                 </div>
                                 @endunless
                             </div>
+                            @unless ($onAttentionQueue)
                             <div class="col-12 col-md-auto">
                                 <div class="btn-list">
                                     @if (! empty($row['customer_url']))
@@ -109,6 +110,7 @@
                                     </form>
                                 </div>
                             </div>
+                            @endunless
                         </div>
                     </div>
                 @endforeach
