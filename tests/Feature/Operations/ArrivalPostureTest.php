@@ -43,7 +43,6 @@ function arrivalPostureRepairOrder(RepairOrderStatus $status = RepairOrderStatus
         'customer_id' => $customer->id,
         'vehicle_id' => $vehicle->id,
         'status' => $status,
-        'repair_order_id' => random_int(9400, 9499),
         'concern_summary' => 'Noise',
     ]);
 
