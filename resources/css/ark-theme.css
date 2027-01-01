@@ -1712,13 +1712,36 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
     }
 
     [data-ark-ro-workspace]:not([data-ro-builder]) .ark-ro-phone-jobs .card-body {
-        padding: 0.6rem 0.7rem;
+        padding: 0.5rem 0.65rem;
     }
 
     [data-ark-ro-workspace]:not([data-ro-builder]) [data-ro-phone-labor],
     [data-ark-ro-workspace]:not([data-ro-builder]) [data-ro-phone-parts] {
         font-size: 0.85rem;
+        margin-bottom: 0.1rem;
+    }
+
+    [data-ark-ro-workspace]:not([data-ro-builder]) .ark-ro-phone-jobs .card-title {
         margin-bottom: 0.15rem;
+        font-size: 0.95rem;
+    }
+
+    [data-ark-ro-workspace]:not([data-ro-builder]) .ark-ro-phone-jobs p {
+        margin-bottom: 0.2rem;
+    }
+
+    [data-ark-ro-workspace]:not([data-ro-builder]) .ark-ro-phone-jobs .btn-list {
+        margin-top: 0.4rem;
+        gap: 0.35rem;
+    }
+
+    [data-ark-ro-workspace]:not([data-ro-builder]) .ark-ro-phone-jobs .btn {
+        padding: 0.25rem 0.5rem;
+        font-size: 0.8rem;
+    }
+
+    [data-ark-ro-workspace]:not([data-ro-builder]) [data-ro-open-release] {
+        display: none;
     }
 
     body:has([data-ark-ro-workspace]:not([data-ro-builder])) .ark-page-context {
