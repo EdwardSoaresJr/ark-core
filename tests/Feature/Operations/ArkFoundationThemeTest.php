@@ -63,6 +63,9 @@ test('the shared foundation theme applies mockup tokens beyond the dashboard', f
         ->toContain('[data-ro-phone-inspection-counts]')
         ->toContain('[data-ark-ro-workspace]:not([data-ro-builder]) .ark-ro-phone-jobs .card {')
         ->toContain('margin-bottom: 0.28rem !important;')
+        ->toContain('[data-ark-ro-workspace]:not([data-ro-builder]) .ark-ro-workspace-tabs .nav-link {')
+        ->toContain('.ark-ro-job:not([data-job-complete-view]) > .ark-ro-job-phone-complete {')
+        ->toContain('background-color: var(--ark-primary, #00747c);')
         ->not->toContain('[data-ro-open-release] {
         display: none;');
 });

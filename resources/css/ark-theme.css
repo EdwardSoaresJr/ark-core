@@ -1725,8 +1725,8 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
     }
 
     [data-ark-ro-workspace]:not([data-ro-builder]) .ark-ro-workspace-tabs .nav-link {
-        padding: 0.28rem 0.4rem;
-        font-size: 0.78rem;
+        padding: 0.22rem 0.18rem;
+        font-size: 0.68rem;
         white-space: nowrap;
     }
 
@@ -2548,12 +2548,14 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
 @media (max-width: 767.98px) {
     .ark-ro-job-focus {
         display: block;
-        padding-bottom: 7.5rem;
+        padding-bottom: 5.5rem;
     }
 
     .ark-ro-job:not([data-job-complete-view]) {
         display: flex;
         flex-direction: column;
+        gap: 0.35rem;
+        padding-bottom: 7.5rem;
     }
 
     .ark-ro-job > :not(.ark-ro-job-focus) {
@@ -2569,30 +2571,69 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
     }
 
     .ark-ro-job:not([data-job-complete-view]) [data-job-phone-notes] {
-        display: none;
+        display: block;
+        margin-bottom: 0.35rem !important;
     }
 
     .ark-ro-job:not([data-job-complete-view]) > [data-job-notes] {
-        position: static;
-        width: auto;
-        height: auto;
-        overflow: visible;
-        clip: auto;
-        order: 2;
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
     }
 
     .ark-ro-job:not([data-job-complete-view]) > .ark-ro-job-phone-complete {
-        position: static;
+        position: sticky;
+        bottom: var(--ark-phone-bar-offset, 3.65rem);
+        z-index: 3;
         width: 100%;
         height: auto;
         overflow: visible;
         clip: auto;
         order: 3;
-        margin-bottom: 7.5rem;
+        margin-bottom: 0.35rem;
+        justify-content: center;
+        align-items: center;
+        background-color: var(--ark-primary, #00747c);
+        border-color: var(--ark-primary, #00747c);
+        color: #fff;
+    }
+
+    .ark-ro-job-focus__identity {
+        margin-bottom: 0.2rem;
+    }
+
+    .ark-ro-job-focus__title {
+        font-size: 1.2rem;
+    }
+
+    .ark-ro-job-focus__meta,
+    .ark-ro-job-focus p {
+        margin-bottom: 0.15rem;
+    }
+
+    .ark-ro-job-focus .card {
+        margin-bottom: 0.35rem !important;
+    }
+
+    .ark-ro-job-focus .card-header,
+    .ark-ro-job-focus .card-body,
+    .ark-ro-job-focus .list-group-item {
+        padding-top: 0.35rem;
+        padding-bottom: 0.35rem;
+    }
+
+    .ark-ro-job-focus .card-body p {
+        margin-bottom: 0.25rem;
     }
 
     body:has([data-ro-job]) .ark-page-context__heading {
         display: none;
+    }
+
+    body:has([data-ro-job]) .ark-page-context {
+        margin-bottom: 0.15rem;
     }
 }
 

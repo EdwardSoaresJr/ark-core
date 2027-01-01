@@ -48,5 +48,7 @@ test('the phone repair order keeps existing worksheet records and job actions', 
         ->toContain('Repair order #'.$repairOrder->repair_order_id)
         ->toContain('RO #'.$repairOrder->repair_order_id)
         ->toContain('data-ro-open-release')
-        ->toContain('Vehicle release');
+        ->toContain('Vehicle release')
+        ->toContain('Communications')
+        ->toContain('data-workspace-tab="comms"');
 });
