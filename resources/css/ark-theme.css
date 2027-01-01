@@ -1740,10 +1740,6 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
         font-size: 0.8rem;
     }
 
-    [data-ark-ro-workspace]:not([data-ro-builder]) [data-ro-open-release] {
-        display: none;
-    }
-
     body:has([data-ark-ro-workspace]:not([data-ro-builder])) .ark-page-context {
         display: none;
     }

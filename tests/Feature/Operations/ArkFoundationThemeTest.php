@@ -42,7 +42,9 @@ test('the shared foundation theme applies mockup tokens beyond the dashboard', f
         ->toContain('[data-ark-foundation] .form-control,')
         ->toContain('[data-ark-foundation] .ark-loading {')
         ->toContain('[data-ark-foundation] .ark-field {')
-        ->toContain('body:has(.ark-shop-dashboard) #stancl-setup-prompt {');
+        ->toContain('body:has(.ark-shop-dashboard) #stancl-setup-prompt {')
+        ->not->toContain('[data-ro-open-release] {
+        display: none;');
 });
 
 test('foundation loading, field, and empty-state components keep labels and validation text', function (): void {

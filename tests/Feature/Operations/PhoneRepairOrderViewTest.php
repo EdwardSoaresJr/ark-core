@@ -43,5 +43,7 @@ test('the phone repair order keeps existing worksheet records and job actions', 
         ->toContain('data-identity-band')
         ->toContain('id="worksheet-concerns"')
         ->toContain('Repair order #'.$repairOrder->repair_order_id)
-        ->toContain('RO #'.$repairOrder->repair_order_id);
+        ->toContain('RO #'.$repairOrder->repair_order_id)
+        ->toContain('data-ro-open-release')
+        ->toContain('Vehicle release');
 });
