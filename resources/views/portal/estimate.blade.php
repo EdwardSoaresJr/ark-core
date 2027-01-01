@@ -422,7 +422,7 @@
                                     'serviceNumber' => $index + 1,
                                     'suppressPendingLabel' => $canAuthorize,
                                     'evidenceByConcern' => $evidenceByConcern ?? [],
-                                    'showLineDetails' => $canAuthorize,
+                                    'showLineDetails' => false,
                                 ])
                             @endforeach
                         </div>

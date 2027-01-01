@@ -429,6 +429,7 @@ test('appointment detail renders on tabler with its forms on their routes', func
     $document->loadHTML($this->actingAs($advisor)
         ->get(route('operations.appointments.show', ['appointment' => $appointment, 'edit' => 1]))
         ->assertOk()
+        ->assertSee($appointment->displayName())
         ->getContent());
     libxml_clear_errors();
     $xpath = new DOMXPath($document);
@@ -439,7 +440,7 @@ test('appointment detail renders on tabler with its forms on their routes', func
     $editor = $xpath->query('//details[@data-appointment-editor]')->item(0);
     $timeFields = $xpath->query('.//*[@data-appointment-time-fields]', $editor)->item(0);
 
-    expect(trim($xpath->query('//*[contains(@class, "page-title")]')->item(0)->textContent))->toBe($appointment->displayName())
+    expect(trim($xpath->query('//*[contains(@class, "page-title")]')->item(0)->textContent))->toBe('Appointment details')
         ->and($summary)->toBeInstanceOf(DOMElement::class)
         ->and($xpath->query($legacyAncestor, $summary)->length)->toBe(0)
         ->and($summary->textContent)->toContain('Brake squeal at low speed')
