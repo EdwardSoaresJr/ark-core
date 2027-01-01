@@ -303,6 +303,7 @@
                         </select>
                     </div>
                 </template>
+                <p class="text-secondary" x-show="currentConcern() && currentConcern().parts.length === 0">No parts on this job yet.</p>
                 <template x-if="currentPart()">
                     <form method="post" x-bind:action="'{{ url('/app/repair-orders/'.$repairOrder->id.'/lines') }}/' + currentPart().id" data-ro-builder-part-update>
                         @csrf
@@ -334,7 +335,20 @@
                             </div>
                         </div>
                         @if ($canSeeFinancials)
-                            <p class="small text-secondary">Margin <span x-text="currentPart().margin === null ? 'Unknown' : currentPart().margin + '%'"></span>. Missing cost stays unknown.</p>
+                            <div class="row g-2 mb-2">
+                                <div class="col-4">
+                                    <div class="small text-secondary">Line cost</div>
+                                    <div class="fw-semibold" x-text="currentPart().unknown_cost ? 'Unknown' : currentPart().cost"></div>
+                                </div>
+                                <div class="col-4">
+                                    <div class="small text-secondary">Gross profit</div>
+                                    <div class="fw-semibold" x-text="currentPart().margin === null ? 'Unknown' : currentPart().margin + '%'"></div>
+                                </div>
+                                <div class="col-4">
+                                    <div class="small text-secondary">Line total</div>
+                                    <div class="fw-semibold" x-text="currentPart().total"></div>
+                                </div>
+                            </div>
                         @endif
                         <p class="small text-secondary">Updating this line will not place an order.</p>
                         <div class="ark-ro-builder-drawer__footer">
@@ -352,16 +366,29 @@
                     <input type="hidden" name="pricing_mode" value="manual">
                     <input type="hidden" name="return_to" value="builder">
                     <div class="fw-semibold mb-2">Add part</div>
-                    <input name="description" class="form-control mb-2" placeholder="Part description" required>
+                    <label class="form-label" for="ro-builder-part-add-description">Description</label>
+                    <input id="ro-builder-part-add-description" name="description" class="form-control mb-2" placeholder="Part description" required>
                     <div class="row g-2 mb-2">
-                        <div class="col-4"><input name="quantity" class="form-control" value="1" required></div>
+                        <div class="col-4">
+                            <label class="form-label" for="ro-builder-part-add-quantity">Quantity</label>
+                            <input id="ro-builder-part-add-quantity" name="quantity" class="form-control" value="1" required>
+                        </div>
                         @if ($canSeeFinancials)
-                            <div class="col-4"><input name="part_cost" class="form-control" placeholder="Cost"></div>
+                            <div class="col-4">
+                                <label class="form-label" for="ro-builder-part-add-cost">Unit cost</label>
+                                <input id="ro-builder-part-add-cost" name="part_cost" class="form-control" placeholder="Cost">
+                            </div>
                         @endif
-                        <div class="col-4"><input name="unit_price" class="form-control" placeholder="Sell"></div>
+                        <div class="col-4">
+                            <label class="form-label" for="ro-builder-part-add-price">Unit price</label>
+                            <input id="ro-builder-part-add-price" name="unit_price" class="form-control" placeholder="Sell">
+                        </div>
                     </div>
                     <p class="small text-secondary">Updating this line will not place an order.</p>
-                    <button type="submit" class="btn btn-primary">Add part</button>
+                    <div class="ark-ro-builder-drawer__footer">
+                        <button type="button" class="btn" x-on:click="close()">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Add part</button>
+                    </div>
                 </form>
             </div>
         </aside>

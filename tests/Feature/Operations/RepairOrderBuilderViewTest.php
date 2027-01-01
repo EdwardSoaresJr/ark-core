@@ -73,6 +73,8 @@ test('the repair order workspace opens the estimate builder without dropping exi
         ->toContain('Inspection findings')
         ->toContain('Select parts')
         ->toContain('Updating this line will not place an order.')
+        ->toContain('Unit cost')
+        ->toContain('Unit price')
         ->toContain('Edit labor')
         ->toContain('Pricing and discounts')
         ->toContain('Order profitability')
