@@ -46,6 +46,8 @@ test('the repair order workspace keeps customer, vehicle, due time, and assignme
         ->toContain('data-ro-workspace-technician')
         ->toContain('Unassigned')
         ->toContain('data-identity-band')
+        ->toContain('data-identity-band-summary')
+        ->toContain('Show details')
         ->toContain('data-identity-present="customer"')
         ->toContain('data-identity-present="vehicle"')
         ->toContain('data-identity-present="visit"')
@@ -59,6 +61,7 @@ test('the repair order workspace keeps customer, vehicle, due time, and assignme
         ->toContain('Authorization history')
         ->toContain('Assigned technician')
         ->toContain('Customer concern')
+        ->toContain('Technician notes')
         ->toContain('Call')
         ->toContain('Message');
 });

@@ -1073,6 +1073,27 @@
                             @endif
                         @endforelse
                         </div>
+                        @php
+                            $workspaceNoteLines = $repairOrder->lines->filter(
+                                fn ($line) => $line->type === \App\Ark\Operations\RepairOrders\RepairOrderLineType::Note
+                            );
+                        @endphp
+                        <section class="card mt-3" data-ro-technician-notes>
+                            <div class="card-header">
+                                <h2 class="card-title">Technician notes</h2>
+                                <div class="card-actions">{{ $workspaceNoteLines->count() }}</div>
+                            </div>
+                            <div class="list-group list-group-flush">
+                                @forelse ($workspaceNoteLines as $noteLine)
+                                    <div class="list-group-item" data-ro-technician-note="{{ $noteLine->id }}">
+                                        <div>{{ $noteLine->description }}</div>
+                                        <div class="small text-secondary">{{ $noteLine->is_private ? 'Private note' : 'Customer-visible note' }}</div>
+                                    </div>
+                                @empty
+                                    <div class="list-group-item text-secondary">No technician notes on this repair order.</div>
+                                @endforelse
+                            </div>
+                        </section>
                 </div>
                 </x-operations.repair-order-workspace-tabs>
             </div>
@@ -1103,20 +1124,19 @@
                     :lines-needing-authorization="$linesNeedingAuthorization ?? collect()"
                     :tax-jurisdiction-interactive="$taxJurisdictionInteractive"
                 >
-                    @if ($financial['showFinancialRail'])
-                        @include('operations.repair-orders.partials.financial-payment-strip', [
-                            'repairOrder' => $repairOrder,
-                            'financial' => $financial,
-                            'estimateVersion' => $estimateVersion,
-                        ])
-                    @else
+                    @unless ($financial['showFinancialRail'])
                         <p class="small text-secondary mb-0">
                             {{ session('status') ? session('status').' Totals refreshed.' : ($repairOrder->lines->isNotEmpty() ? 'Review concerns and line totals before approval.' : 'Add at least one estimate line before approval review.') }}
                         </p>
-                    @endif
+                    @endunless
 
                     @if ($financial['showFinancialRail'])
                         <x-slot:closeout>
+                            @include('operations.repair-orders.partials.financial-payment-strip', [
+                                'repairOrder' => $repairOrder,
+                                'financial' => $financial,
+                                'estimateVersion' => $estimateVersion,
+                            ])
                             @include('operations.repair-orders.partials.financial-rail')
                         </x-slot:closeout>
                     @endif

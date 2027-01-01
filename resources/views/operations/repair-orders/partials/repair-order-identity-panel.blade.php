@@ -57,6 +57,18 @@
 
 {{-- Worksheet continuity replaces this card by its id. --}}
 <div class="card mb-3" id="ro-identity-band" data-identity-band>
+    <div class="card-body py-2 d-flex flex-wrap align-items-center justify-content-between gap-2" data-identity-band-summary>
+        <span class="small text-secondary">Customer, vehicle, visit, and service history stay available here.</span>
+        <button
+            type="button"
+            class="btn btn-sm"
+            data-bs-toggle="collapse"
+            data-bs-target="#ro-identity-details"
+            aria-expanded="false"
+            aria-controls="ro-identity-details"
+        >Show details</button>
+    </div>
+    <div class="collapse" id="ro-identity-details">
     <div class="row g-0 ark-identity-panel">
         <section class="col-12 col-md-6 col-lg-3 px-2 py-1 px-md-3 py-md-2 min-w-0" data-identity-present="customer" aria-labelledby="ro-identity-customer-heading">
             <h3 class="subheader mb-0" id="ro-identity-customer-heading">Customer</h3>
@@ -334,4 +346,5 @@
         ])
     @endif
     @include('operations.scoped-notes.partials.pinned-alerts', ['repairOrder' => $repairOrder])
+    </div>
 </div>
