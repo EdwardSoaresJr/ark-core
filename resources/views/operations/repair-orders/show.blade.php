@@ -1018,6 +1018,17 @@
                     @endif
                 </x-operations.estimate-totals-panel>
 
+                @include('operations.repair-orders.partials.repair-order-workspace-authorization-history', [
+                    'repairOrder' => $repairOrder,
+                    'totals' => $totals,
+                ])
+
+                @include('operations.repair-orders.partials.repair-order-workspace-assigned-technician', [
+                    'repairOrder' => $repairOrder,
+                    'technicians' => $technicians ?? collect(),
+                    'estimateVersion' => $estimateVersion,
+                ])
+
                 @include('operations.repair-orders.partials.tax-jurisdiction-modal', [
                     'repairOrder' => $repairOrder,
                     'estimateVersion' => $estimateVersion,

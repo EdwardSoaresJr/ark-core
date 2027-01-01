@@ -25,7 +25,7 @@
         'installed' => 0,
     ];
     $workspaceTabs = $workspaceMode === 'review'
-        ? ['builder', 'inspect', 'recommendations', 'comms', 'history']
+        ? ['builder', 'inspect', 'parts', 'recommendations', 'comms', 'history']
         : ['builder'];
     $lazyTabs = array_values(array_filter(
         $workspaceTabs,
@@ -34,8 +34,9 @@
     $workspaceDefaultTab = 'builder';
     $showTabNav = count($workspaceTabs) > 1;
     $tabLabels = [
-        'builder' => $workspaceMode === 'builder' ? 'Builder' : 'Estimate',
+        'builder' => $workspaceMode === 'builder' ? 'Builder' : 'Work',
         'inspect' => 'Inspection',
+        'parts' => 'Parts',
         'recommendations' => 'Recommendations',
         'comms' => 'Communications',
         'history' => 'History',
@@ -96,6 +97,9 @@
                             :aria-selected="tab === @js($workspaceTab)"
                         >
                             {{ $tabLabels[$workspaceTab] }}
+                            @if ($workspaceTab === 'builder' && $workspaceMode !== 'builder')
+                                <span class="visually-hidden">Estimate</span>
+                            @endif
                             @if ($workspaceTab === 'inspect' && $inspectionPosture)
                                 {{-- Worksheet continuity replaces this signal by its id. --}}
                                 <span

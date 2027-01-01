@@ -6,6 +6,7 @@
         : 'No due time';
     $shopName = \App\Ark\Operations\Settings\ShopSettings::current()->displayName();
     $phoneHref = $lane['customer']['phoneHref'] ?? null;
+    $phone = $lane['customer']['phone'] ?? null;
     $mileage = $lane['vehicle']['scanMileage'] ?? null;
     $advisor = $lane['ownership']['advisor'] ?? null;
     $technician = $lane['ownership']['technician'] ?? 'Unassigned';
@@ -30,7 +31,12 @@
 
     <div class="ark-ro-workspace-header__identity">
         <div class="ark-ro-workspace-header__customer" data-ro-workspace-customer>
-            <div class="ark-ro-workspace-header__customer-name">{{ $lane['customer']['name'] }}</div>
+            <div>
+                <div class="ark-ro-workspace-header__customer-name">{{ $lane['customer']['name'] }}</div>
+                @if (filled($phone))
+                    <div class="small text-secondary" data-ro-workspace-phone>{{ $phone }}</div>
+                @endif
+            </div>
             <div class="ark-ro-workspace-header__actions">
                 @if (filled($phoneHref))
                     <a href="{{ $phoneHref }}" class="btn btn-icon" aria-label="Call {{ $lane['customer']['name'] }}" title="Call">

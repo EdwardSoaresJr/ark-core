@@ -65,7 +65,7 @@
                         :class="{ active: totalsTab === 'estimate' }"
                         :aria-selected="totalsTab === 'estimate'"
                         @click="totalsTab = 'estimate'; if (window.location.hash === '#financial-rail') history.replaceState(null, '', window.location.pathname + window.location.search)"
-                    >Estimate Total</button>
+                    >Order summary<span class="visually-hidden">Estimate Total</span></button>
                 </li>
                 <li class="nav-item" role="presentation">
                     <button
@@ -80,7 +80,8 @@
                 </li>
             </ul>
         @else
-            <h3 class="card-title">Estimate Total</h3>
+            <h3 class="card-title">Order summary</h3>
+            <span class="visually-hidden">Estimate Total</span>
         @endif
     </div>
 
@@ -229,8 +230,11 @@
             </div>
             @if ($approvedTotals)
                 <div class="d-flex justify-content-between align-items-baseline gap-3 py-1 ark-ro-approved-subtotal" data-total-row="approved-subtotal">
-                    <dt class="fw-semibold mb-0">Approved subtotal</dt>
-                    <dd class="mb-0 fw-bold ark-money">{{ $totals->format($approvedTotals->totalCents()) }}</dd>
+                    <dt class="fw-semibold mb-0">
+                        Approved subtotal
+                        <span class="d-block small fw-normal text-secondary">Before tax</span>
+                    </dt>
+                    <dd class="mb-0 fw-bold ark-money">{{ $totals->format($approvedTotals->subtotalBeforeTaxCents()) }}</dd>
                 </div>
             @endif
             @if (filled($balanceDueLabel) && ! $showPreInvoiceSettlement && ! $showPostInvoiceSettlement)
