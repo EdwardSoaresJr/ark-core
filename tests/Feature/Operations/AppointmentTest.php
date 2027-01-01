@@ -178,18 +178,21 @@ test('schedule search can create a customer and continue without a vehicle', fun
     $response->assertRedirect(route('operations.schedule', ['customer' => $customer->id]));
 });
 
-test('schedule day defaults to agenda lanes', function () {
+test('schedule day defaults to bay columns and keeps the agenda chip', function () {
     $advisor = actingAsLearnCurrentAdvisor();
+    appointmentTestBay();
 
     $this->actingAs($advisor)
         ->get(route('operations.appointments.index', ['day' => '2026-06-10', 'view' => 'day']))
         ->assertOk()
-        ->assertSee('Agenda', false);
+        ->assertSee('Bay 1', false)
+        ->assertSee('data-schedule-lane', false);
 
     $workspace = app(SchedulingWorkspaceProjection::class)
-        ->resolve(Carbon::parse('2026-06-10'), 'day');
+        ->resolve(Carbon::parse('2026-06-10'), 'day', 'workstation', null, true);
 
-    expect($workspace['lanes'])->toBe('agenda');
+    expect($workspace['lanes'])->toBe('workstation')
+        ->and(collect($workspace['lane_rows'])->pluck('label')->all())->toContain('Bay 1');
 });
 
 test('advisor can schedule an appointment with day time and suggested length', function () {

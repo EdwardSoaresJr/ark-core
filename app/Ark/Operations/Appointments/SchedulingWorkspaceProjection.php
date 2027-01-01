@@ -32,7 +32,7 @@ final class SchedulingWorkspaceProjection
         string|WeekAllocate|null $allocate = null,
     ): array {
         $board = ScheduleBoardView::parse($view);
-        $lanes = 'agenda';
+        $lanes = in_array($lanes, ['agenda', 'workstation', 'technician'], true) ? $lanes : 'agenda';
         $selectedLens = $lens instanceof DayLens ? $lens : DayLens::parse(is_string($lens) ? $lens : null);
         $weekAllocate = $allocate instanceof WeekAllocate
             ? $allocate
@@ -124,7 +124,7 @@ final class SchedulingWorkspaceProjection
         $laneBundle = $isDay
             ? $this->laneRows($lanes, $visibleDayCards, 'day', $showEmptyLanes)
             : ['rows' => [], 'show_empty_lanes' => false, 'empty_lanes_hidden' => 0];
-        if ($isDay && isset($laneBundle['rows'][0])) {
+        if ($isDay && $lanes === 'agenda' && isset($laneBundle['rows'][0])) {
             $laneBundle['rows'][0]['label'] = (string) ($selectedChip['label'] ?? 'Agenda');
         }
         $gridMinutes = max(60, (int) $open->diffInMinutes($close));

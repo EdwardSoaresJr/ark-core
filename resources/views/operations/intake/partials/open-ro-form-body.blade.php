@@ -22,6 +22,31 @@
                 </div>
             </div>
             <div class="card-body p-2 p-md-3">
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <label for="mileage_in" class="form-label">Odometer</label>
+                        <input
+                            id="mileage_in"
+                            name="mileage_in"
+                            type="number"
+                            min="0"
+                            inputmode="numeric"
+                            value="{{ old('mileage_in') }}"
+                            class="form-control"
+                            placeholder="Miles"
+                        >
+                    </div>
+                    <div class="col-6">
+                        <label for="intake-vin-confirm" class="form-label">VIN</label>
+                        <input
+                            id="intake-vin-confirm"
+                            type="text"
+                            value="{{ $selectedVehicle->vin ?: ($selectedVehicle->normalized_vin ?: '') }}"
+                            class="form-control"
+                            readonly
+                        >
+                    </div>
+                </div>
                 <div class="position-relative" x-data="arkRoMention(@js(($priorVisitMentions['suggestions'] ?? [])))">
                     <label class="visually-hidden" for="visit_reason">Reason for Visit</label>
                     <textarea

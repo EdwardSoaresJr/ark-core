@@ -4,6 +4,7 @@ namespace App\Ark\Operations\Appointments;
 
 use App\Ark\Operations\Booking\PendingAppointmentRequests;
 use App\Ark\Operations\Settings\ShopDisplayTimezone;
+use App\Ark\Operations\Settings\ShopSettings;
 use App\Ark\Runtime\Preferences\ScheduleBoardPreference;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -22,12 +23,14 @@ class AppointmentIndexController
         $lens = DayLens::parse($request->filled('lens') ? (string) $request->string('lens') : null);
         $allocate = WeekAllocate::parse($request->filled('allocate') ? (string) $request->string('allocate') : null);
 
+        $usesBayColumns = $view === 'day' && ShopSettings::current()->serviceOperationMode()->usesBays();
+
         $workspace = app(SchedulingWorkspaceProjection::class)->resolve(
             $day,
             $view,
-            'agenda',
+            $usesBayColumns ? 'workstation' : 'agenda',
             $request->user(),
-            false,
+            $usesBayColumns,
             $lens,
             $allocate,
         );

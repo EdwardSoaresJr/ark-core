@@ -28,6 +28,7 @@ class AdvisorIntakeStoreController
             'customer_id' => ['required', 'integer', 'exists:customers,id'],
             'vehicle_id' => ['required', 'integer', 'exists:vehicles,id'],
             'visit_reason' => ['nullable', 'string', 'max:5000'],
+            'mileage_in' => ['nullable', 'integer', 'min:0', 'max:9999999'],
             'visit_mode' => ['required', Rule::enum(RepairOrderVisitMode::class)],
             'billing_class' => ['nullable', Rule::in($billingClassNames)],
             'lead_id' => ['nullable', 'integer', 'exists:leads,id'],

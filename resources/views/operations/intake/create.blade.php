@@ -176,6 +176,7 @@
 
                             @include('operations.intake.partials.open-ro-form-body', [
                                 'customer' => $customer,
+                                'selectedVehicle' => $selectedVehicle,
                                 'initialVisitReason' => $initialVisitReason,
                             ])
                         </form>

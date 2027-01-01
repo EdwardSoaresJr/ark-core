@@ -69,6 +69,10 @@
                             </div>
                         @endif
 
+                        @php
+                            $vehicleMileage = $vehicle->repairOrders->first(fn ($repairOrder) => (int) $repairOrder->mileage_in > 0)?->mileage_in
+                                ?? $vehicle->legacyOdometerReading();
+                        @endphp
                         <div class="small text-secondary mt-1">
                             Plate {{ $vehicle->plate ?: 'n/a' }}@if ($vehicle->plate_state) / {{ $vehicle->plate_state }}@endif
                             ·
@@ -78,6 +82,9 @@
                                 <x-tabler.vehicle-identity-chip :vehicle="$vehicle" />
                             @else
                                 VIN n/a
+                            @endif
+                            @if ($vehicleMileage)
+                                · {{ number_format((int) $vehicleMileage) }} mi
                             @endif
                             @if ($vehicle->color)
                                 · {{ $vehicle->color }}

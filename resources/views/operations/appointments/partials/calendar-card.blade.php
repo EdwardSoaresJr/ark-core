@@ -26,20 +26,18 @@
         @click.stop="toggle({{ $appointmentId }}, $event.currentTarget)"
         :aria-expanded="(openAppointmentId === {{ $appointmentId }}).toString()"
     >
-        <span class="d-block text-truncate">
-            @if (filled($card['repair_order_number'] ?? null))
-                <span class="text-secondary">#{{ $card['repair_order_number'] }}</span>
-            @endif
-            <span class="fw-bold">{{ $card['customer_name'] }}</span>
-        </span>
+        <span class="d-block text-truncate text-secondary">{{ $card['time_label'] }} – {{ $card['ends_label'] }}</span>
+        <span class="d-block text-truncate fw-bold">{{ \Illuminate\Support\Str::limit($card['concern'] ?: $card['customer_name'], 48) }}</span>
+        <span class="d-block text-truncate">{{ $card['customer_name'] }}</span>
         @if ($card['vehicle_label'])
             <span class="d-block text-truncate">{{ $card['vehicle_label'] }}</span>
         @endif
-        <span class="d-block text-truncate text-secondary">{{ \Illuminate\Support\Str::limit($card['concern'], 48) }}</span>
+        @if (filled($card['repair_order_number'] ?? null))
+            <span class="d-block text-truncate text-secondary">RO #{{ $card['repair_order_number'] }}</span>
+        @endif
         <span class="d-block text-truncate text-secondary">
-            {{ $card['time_label'] }}–{{ $card['ends_label'] }}
             @if ($card['estimated_labor_label'])
-                · {{ $card['estimated_labor_label'] }} scheduled
+                {{ $card['estimated_labor_label'] }} scheduled
             @endif
             @if ($card['arrival_type_label'])
                 · {{ $card['arrival_type_label'] }}

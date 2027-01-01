@@ -29,8 +29,16 @@
         </div>
 
         @foreach ($w['lane_rows'] as $lane)
+            @php
+                $laneTechnician = collect($lane['cards'])->pluck('technician_label')->filter()->unique()->implode(', ');
+            @endphp
             <div class="ark-cal-day__lane" style="--ark-cal-lane-columns: {{ max(1, (int) collect($lane['cards'])->max('column_count')) }};" data-schedule-lane>
-                <div class="ark-cal-day__head subheader">{{ $lane['label'] }}</div>
+                <div class="ark-cal-day__head subheader">
+                    {{ $lane['label'] }}
+                    @if ($laneTechnician !== '')
+                        <span class="text-secondary fw-normal">{{ $laneTechnician }}</span>
+                    @endif
+                </div>
                 <div class="ark-cal-day__body">
                     @foreach ($w['slots'] as $slot)
                         <a
