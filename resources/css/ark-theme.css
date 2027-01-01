@@ -2341,6 +2341,11 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
     }
 }
 
+.ark-ro-finding__back,
+.ark-ro-finding__title {
+    display: none;
+}
+
 .ark-ro-finding__linked {
     display: flex;
     gap: 0.75rem;
@@ -2438,13 +2443,46 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
 }
 
 @media (max-width: 767.98px) {
-    body:has([data-recommendation-finding]) .ark-page-context__actions,
+    body:has([data-recommendation-finding]) .ark-page-context,
     body:has([data-recommendation-review]) .ark-page-context__actions,
     body:has([data-recommendation-advisor]) .ark-page-context__actions {
         display: none;
     }
 
-    .ark-ro-finding__actions,
+    .ark-ro-finding__back {
+        display: inline-flex;
+        margin-bottom: 0.1rem;
+        color: var(--ark-primary, #00747c);
+        font-weight: 650;
+        text-decoration: none;
+    }
+
+    .ark-ro-finding__title {
+        display: block;
+        margin: 0 0 0.1rem;
+        font-size: 1.2rem;
+    }
+
+    [data-recommendation-finding] {
+        padding-bottom: 8.5rem;
+    }
+
+    [data-recommendation-finding] p {
+        margin-bottom: 0.12rem;
+    }
+
+    [data-recommendation-finding] .card {
+        margin-bottom: 0.32rem !important;
+    }
+
+    .ark-ro-finding__actions {
+        position: sticky;
+        bottom: var(--ark-phone-bar-offset, 3.65rem);
+        z-index: 3;
+        padding: 0.3rem 0 0.2rem;
+        background: var(--ark-canvas, #eaf2fc);
+    }
+
     .ark-ro-review__actions {
         position: static;
         padding: 0.25rem 0 0.5rem;
@@ -2457,8 +2495,40 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
     [data-recommendation-review] .card-body,
     [data-recommendation-advisor] .card-header,
     [data-recommendation-advisor] .card-body {
-        padding-top: 0.55rem;
-        padding-bottom: 0.55rem;
+        padding-top: 0.35rem;
+        padding-bottom: 0.35rem;
+    }
+
+    [data-recommendation-finding] .ark-ro-finding__chip {
+        padding: 0.22rem 0.5rem;
+        font-size: 0.8rem;
+    }
+
+    [data-recommendation-finding] .ark-ro-finding__priority {
+        gap: 0.28rem;
+    }
+
+    [data-recommendation-finding] .form-label {
+        margin-bottom: 0.12rem;
+        font-size: 0.8rem;
+    }
+
+    [data-recommendation-finding] .form-control {
+        min-height: 2rem;
+        padding: 0.25rem 0.45rem;
+    }
+
+    [data-recommendation-finding] textarea.form-control {
+        min-height: 2.6rem;
+    }
+
+    [data-recommendation-finding] .mb-3 {
+        margin-bottom: 0.4rem !important;
+    }
+
+    [data-recommendation-finding] .ark-ro-finding__capture {
+        min-width: 3.4rem;
+        min-height: 3.4rem;
     }
 }
 

@@ -68,6 +68,8 @@ test('recommendation flow screens reuse existing records without contacting the 
 
     expect($findingHtml)
         ->toContain('data-recommendation-finding')
+        ->toContain('data-finding-back')
+        ->toContain('Add recommendation')
         ->toContain('LF Brake pads')
         ->toContain('data-finding-visit')
         ->toContain('Mileage not recorded')

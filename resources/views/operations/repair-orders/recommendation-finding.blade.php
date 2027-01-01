@@ -12,6 +12,8 @@
         </x-slot:actions>
 
         <div class="ark-ro-flow ark-ro-finding" data-recommendation-finding>
+            <a href="{{ $addUrl }}" class="ark-ro-finding__back" data-finding-back>Add recommendation</a>
+            <h2 class="ark-ro-finding__title">{{ $finding['label'] }}</h2>
             <p class="text-secondary">{{ $repairOrder->customer?->name }}@if ($vehicleLabel !== '') · {{ $vehicleLabel }}@endif</p>
             <p class="text-secondary" data-finding-visit>RO #{{ $repairOrder->repair_order_id }} · {{ $mileage ? number_format($mileage).' mi' : 'Mileage not recorded' }}</p>
 
