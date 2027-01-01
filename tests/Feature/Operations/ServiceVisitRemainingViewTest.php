@@ -180,6 +180,12 @@ test('visit diagnosis, supplement, approval, payment, and complete reuse existin
     expect($payment)
         ->toContain('data-visit-payment')
         ->toContain('Collect payment')
+        ->toContain('Invoice not issued')
+        ->toContain('Payment method not recorded')
+        ->toContain('Terminal reference not recorded')
+        ->toContain('Total')
+        ->toContain('Travel')
+        ->toContain($concern->summary)
         ->toContain('Records a payment already taken. No new charge.');
 
     $complete = $this->actingAs($advisor)

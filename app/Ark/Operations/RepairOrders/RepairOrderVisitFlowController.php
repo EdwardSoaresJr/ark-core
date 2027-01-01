@@ -73,7 +73,7 @@ final class RepairOrderVisitFlowController
 
     public function payment(Request $request, RepairOrder $repairOrder, BalanceDueCalculator $balanceDue, RepairOrderConcurrency $concurrency, EstimateTotalsCalculator $calculator): View
     {
-        $repairOrder->loadMissing(['customer', 'vehicle', 'concerns', 'lines', 'estimateDocuments']);
+        $repairOrder->loadMissing(['customer', 'vehicle', 'concerns.lines', 'lines', 'estimateDocuments']);
         $balance = $balanceDue->forRepairOrder($repairOrder);
         $totals = $calculator->totalsFor($repairOrder);
 
@@ -81,6 +81,7 @@ final class RepairOrderVisitFlowController
             'repairOrder' => $repairOrder,
             'balance' => $balance,
             'totals' => $totals,
+            'approvedTotals' => $calculator->approvedTotalsForRead($repairOrder),
             'estimateVersion' => $concurrency->openedVersion($repairOrder),
             'financialIntent' => (string) Str::uuid(),
             'methods' => array_merge(

@@ -1,5 +1,15 @@
 @php
     $money = fn (int $cents): string => '$'.number_format($cents / 100, 2);
+    $vehicleLabel = trim(($repairOrder->vehicle?->year ?? '').' '.($repairOrder->vehicle?->make ?? '').' '.($repairOrder->vehicle?->model ?? ''));
+    $invoiceJobs = $repairOrder->concerns
+        ->filter(fn ($concern) => $concern->disposition === \App\Ark\Operations\RepairOrders\RepairOrderConcernDisposition::Approved)
+        ->sortBy('position');
+    if ($invoiceJobs->isEmpty()) {
+        $invoiceJobs = $repairOrder->concerns->sortBy('position');
+    }
+    $openJobs = $repairOrder->concerns
+        ->reject(fn ($concern) => $invoiceJobs->contains('id', $concern->id))
+        ->sortBy('position');
 @endphp
 <x-operations.app :title="'Collect payment · RO #'.$repairOrder->repair_order_id" ui="tabler">
     <x-tabler.page layout="focused" title="Collect payment" :pretitle="'RO #'.$repairOrder->repair_order_id">
@@ -7,11 +17,36 @@
             <x-tabler.page-action :href="route('operations.repair-orders.verification', $repairOrder)" icon="arrow-left" label="Mobile service visit" />
         </x-slot:actions>
         <div class="ark-ro-flow" data-visit-payment>
-            <p class="text-secondary">{{ $repairOrder->customer?->name }} · RO #{{ $repairOrder->repair_order_id }}</p>
+            <section class="card mb-3">
+                <div class="card-body">
+                    <div class="fw-semibold">{{ $repairOrder->customer?->name }} · RO #{{ $repairOrder->repair_order_id }}</div>
+                    @if ($vehicleLabel !== '')
+                        <div class="text-secondary">{{ $vehicleLabel }}</div>
+                    @endif
+                </div>
+            </section>
+            <div class="ark-visit__steps mb-3" aria-label="Service visit steps">
+                <span>
+                    <span class="ark-visit__step-icon" aria-hidden="true"><x-tabler.icon name="car" /></span>
+                    Travel
+                </span>
+                <span>
+                    <span class="ark-visit__step-icon" aria-hidden="true"><x-tabler.icon name="pin" /></span>
+                    Arrival
+                </span>
+                <span>
+                    <span class="ark-visit__step-icon" aria-hidden="true"><x-tabler.icon name="list-check" /></span>
+                    Check-in
+                </span>
+                <span class="is-current">
+                    <span class="ark-visit__step-icon" aria-hidden="true"><x-tabler.icon name="tool" /></span>
+                    Service
+                </span>
+            </div>
             <section class="card mb-3">
                 <div class="card-header"><h2 class="card-title">Invoice</h2></div>
                 <div class="list-group list-group-flush">
-                    @foreach ($repairOrder->concerns->sortBy('position') as $concern)
+                    @foreach ($invoiceJobs as $concern)
                         <div class="list-group-item d-flex justify-content-between gap-3">
                             <span>{{ $concern->summary }}</span>
                             @if ($canSeeFinancials)
@@ -19,22 +54,29 @@
                             @endif
                         </div>
                     @endforeach
+                    @foreach ($openJobs as $concern)
+                        <div class="list-group-item d-flex justify-content-between gap-3">
+                            <span>{{ $concern->summary }} · {{ $concern->disposition?->label() ?? 'Draft' }} · not invoiced</span>
+                            @if ($canSeeFinancials)
+                                <span>{{ $money($totals->concernSubtotalCents($concern->id)) }}</span>
+                            @endif
+                        </div>
+                    @endforeach
                     @if ($canSeeFinancials)
+                        <div class="list-group-item d-flex justify-content-between fw-bold">
+                            <span>Total</span>
+                            <span>{{ $money($approvedTotals->totalCents()) }}</span>
+                        </div>
                         <div class="list-group-item d-flex justify-content-between fw-bold">
                             <span>Balance due</span>
                             <span>{{ $money($balance->balanceDueCents) }}</span>
                         </div>
                     @endif
+                    @unless ($balance->hasIssuedInvoice)
+                        <div class="list-group-item text-secondary">Invoice not issued</div>
+                    @endunless
                 </div>
             </section>
-            <p>Records a payment already taken. No new charge.</p>
-            @if ($canRecordPayment && ! $balance->hasIssuedInvoice)
-                <form method="post" action="{{ route('operations.repair-orders.invoice.store', $repairOrder) }}" class="mb-3">
-                    @csrf
-                    <input type="hidden" name="opened_estimate_version" value="{{ $estimateVersion }}">
-                    <button type="submit" class="btn">Issue invoice</button>
-                </form>
-            @endif
             @if ($canRecordPayment && $balance->hasIssuedInvoice && $balance->balanceDueCents > 0)
                 <form method="post" action="{{ route('operations.repair-orders.payment.update', $repairOrder) }}" class="card mb-3">
                     @csrf
@@ -54,8 +96,25 @@
                         <input id="visit-payment-amount" name="amount" class="form-control mb-2" inputmode="decimal" value="{{ number_format($balance->balanceDueCents / 100, 2, '.', '') }}" required>
                         <label class="form-label" for="visit-payment-reference">Terminal reference</label>
                         <input id="visit-payment-reference" name="reference" class="form-control mb-2" maxlength="255">
+                        <p>Records a payment already taken. No new charge.</p>
                         <button type="submit" class="btn btn-primary">Record {{ $canSeeFinancials ? $money($balance->balanceDueCents).' ' : '' }}payment</button>
                     </div>
+                </form>
+            @else
+                <section class="card mb-3">
+                    <div class="card-header"><h2 class="card-title">Payment method</h2></div>
+                    <div class="card-body">
+                        <p class="text-secondary mb-1">Payment method not recorded</p>
+                        <p class="text-secondary mb-0">Terminal reference not recorded</p>
+                    </div>
+                </section>
+                <p>Records a payment already taken. No new charge.</p>
+            @endif
+            @if ($canRecordPayment && ! $balance->hasIssuedInvoice)
+                <form method="post" action="{{ route('operations.repair-orders.invoice.store', $repairOrder) }}" class="mb-3">
+                    @csrf
+                    <input type="hidden" name="opened_estimate_version" value="{{ $estimateVersion }}">
+                    <button type="submit" class="btn">Issue invoice</button>
                 </form>
             @elseif ($balance->hasIssuedInvoice && $balance->balanceDueCents <= 0)
                 <p>No balance is due.</p>
