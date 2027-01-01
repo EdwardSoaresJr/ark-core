@@ -77,12 +77,20 @@ test('check in from an appointment links the new repair order', function () {
         ->assertSee('Appointment details')
         ->assertSee('Travel')
         ->assertSee('Location not recorded')
+        ->assertSee('Map not recorded')
         ->assertSee('Travel time not recorded')
         ->assertSee('ETA not recorded')
         ->assertSee('Access notes not recorded')
         ->assertSee('Mark arrived')
         ->assertSee('Check In / Create RO', false)
-        ->assertDontSee('Customer & location', false);
+        ->assertDontSee('Customer & location', false)
+        ->assertDontSee('On the way');
+
+    $this->get(route('operations.appointments.show', [$appointment, 'visit' => 1, 'trip' => 1]))
+        ->assertOk()
+        ->assertSee('On the way')
+        ->assertSee('Map not recorded')
+        ->assertSee('Mark arrived');
 
     $this->followingRedirects()
         ->get(route('operations.intake.create', IntakeEntryQuery::fromAppointment($appointment)))

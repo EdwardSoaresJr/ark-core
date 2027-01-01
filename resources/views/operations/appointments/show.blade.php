@@ -15,6 +15,7 @@
         $startsLabel = \App\Ark\Operations\Settings\ShopDisplayTimezone::format($appointment->starts_at, 'D, M j, Y');
         $timeLabel = \App\Ark\Operations\Settings\ShopDisplayTimezone::format($appointment->starts_at, 'g:i A').'–'.\App\Ark\Operations\Settings\ShopDisplayTimezone::format($appointment->ends_at, 'g:i A');
         $visitOpen = request()->boolean('visit');
+        $tripOpen = $visitOpen && request()->boolean('trip') && $appointment->status->isUpcoming();
         $onSite = (bool) $appointment->service_location_type?->isOnSite();
         $assignedLabel = $appointment->serviceTruck?->name
             ?? $appointment->workstation?->name
@@ -31,7 +32,7 @@
         layout="focused"
         :breadcrumbs="$visitOpen ? [['label' => 'Appointment details', 'url' => route('operations.appointments.show', $appointment)]] : [['label' => 'Schedule', 'url' => route('operations.appointments.index')]]"
         :subtitle="$visitOpen ? $appointment->displayName() : 'Appointment details'"
-        :title="$visitOpen ? ($appointment->status === \App\Ark\Operations\Appointments\AppointmentStatus::Arrived ? 'Arrived on site' : ($onSite ? 'Mobile service visit' : 'Start service visit')) : 'Appointment details'"
+        :title="$visitOpen ? ($appointment->status === \App\Ark\Operations\Appointments\AppointmentStatus::Arrived ? 'Arrived on site' : ($tripOpen ? 'On the way' : ($onSite ? 'Mobile service visit' : 'Start service visit'))) : 'Appointment details'"
         actions-label="Appointment Navigation"
     >
         <x-slot:actions>
@@ -87,18 +88,23 @@
                     <a href="{{ route('operations.appointments.show', $appointment) }}" class="ark-visit__back">Appointment details</a>
                     <div class="card">
                         <div class="card-body">
-                            <div class="d-flex justify-content-between gap-2">
-                                <div class="ark-visit__vehicle">{{ $vehicleTitle }}</div>
-                                <span class="badge bg-green-lt">{{ $appointment->status->isUpcoming() && ($appointment->service_truck_id || $appointment->workstation_id || $appointment->technician_user_id) ? 'Assigned' : $appointment->status->label() }}</span>
-                            </div>
-                            <div class="text-secondary">
-                                {{ $appointment->concern }}
-                                @if ($onSite)
-                                    <span class="badge bg-yellow-lt">Mobile</span>
-                                @endif
-                            </div>
-                            <div class="ark-visit__when">{{ $startsLabel }} · {{ $timeLabel }}</div>
-                            <div class="ark-visit__assign">{{ $assignedLabel }} · {{ $appointment->technician?->name ?? $appointment->advisor?->name ?? 'Unassigned' }}</div>
+                            @if ($tripOpen)
+                                <div class="ark-visit__vehicle">{{ $appointment->displayName() }} · {{ $vehicleTitle }}</div>
+                                <div class="ark-visit__assign">{{ $assignedLabel }} · {{ $appointment->technician?->name ?? $appointment->advisor?->name ?? 'Unassigned' }}</div>
+                            @else
+                                <div class="d-flex justify-content-between gap-2">
+                                    <div class="ark-visit__vehicle">{{ $vehicleTitle }}</div>
+                                    <span class="badge bg-green-lt">{{ $appointment->status->isUpcoming() && ($appointment->service_truck_id || $appointment->workstation_id || $appointment->technician_user_id) ? 'Assigned' : $appointment->status->label() }}</span>
+                                </div>
+                                <div class="text-secondary">
+                                    {{ $appointment->concern }}
+                                    @if ($onSite)
+                                        <span class="badge bg-yellow-lt">Mobile</span>
+                                    @endif
+                                </div>
+                                <div class="ark-visit__when">{{ $startsLabel }} · {{ $timeLabel }}</div>
+                                <div class="ark-visit__assign">{{ $assignedLabel }} · {{ $appointment->technician?->name ?? $appointment->advisor?->name ?? 'Unassigned' }}</div>
+                            @endif
                         </div>
                     </div>
                     <div class="ark-visit__steps" aria-label="Service visit steps">
@@ -137,6 +143,7 @@
                             @else
                                 <div class="text-secondary">Location not recorded</div>
                             @endif
+                            <div class="ark-visit__map">{{ $visitAddress !== '' ? 'Map preview uses the recorded service address.' : 'Map not recorded' }}</div>
                             <div class="ark-visit__metrics">
                                 <div>
                                     <div class="text-secondary small">Travel time</div>
@@ -172,8 +179,11 @@
                         </div>
                     </div>
                     <div class="ark-visit__actions">
-                        @if ($mapsUrl && $appointment->status->isUpcoming())
-                            <a href="{{ $mapsUrl }}" class="btn btn-primary" target="_blank" rel="noopener noreferrer">Start trip & navigate</a>
+                        @if ($mapsUrl && $appointment->status->isUpcoming() && ! $tripOpen)
+                            <a href="{{ route('operations.appointments.show', [$appointment, 'visit' => 1, 'trip' => 1]) }}" class="btn btn-primary">Start trip & navigate</a>
+                        @endif
+                        @if ($tripOpen && $mapsUrl)
+                            <a href="{{ $mapsUrl }}" class="btn" target="_blank" rel="noopener noreferrer">Open navigation</a>
                         @endif
                         @if ($appointment->status->isUpcoming())
                             <form method="POST" action="{{ route('operations.appointments.status', $appointment) }}">

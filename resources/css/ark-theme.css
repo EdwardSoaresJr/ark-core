@@ -2322,6 +2322,16 @@ body:has([data-inspection-dock]) [data-inspection-finding-fab] {
     color: #fff;
 }
 
+.ark-visit__map {
+    margin-top: 0.75rem;
+    padding: 1.4rem 0.85rem;
+    border: 1px dashed var(--ark-divider);
+    border-radius: 0.55rem;
+    color: var(--ark-muted, #64748b);
+    text-align: center;
+    background: #f8fafc;
+}
+
 .ark-visit__metrics {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
