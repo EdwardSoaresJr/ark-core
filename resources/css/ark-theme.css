@@ -623,6 +623,10 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
     height: 1.7rem;
 }
 
+.ark-shop-dashboard__panel[aria-label="Needs attention"] .card-title .icon {
+    color: #d97706;
+}
+
 .ark-shop-dashboard__attention .btn {
     min-height: 2.4rem;
     padding: 0.35rem 0.85rem;
@@ -680,6 +684,20 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
     font-size: 0.975rem;
     font-weight: 700;
     white-space: nowrap;
+}
+
+@media (min-width: 701px) {
+    .ark-shop-dashboard__attention .btn {
+        color: #fff;
+        background: var(--ark-primary);
+    }
+
+    .ark-shop-dashboard__attention .btn:hover,
+    .ark-shop-dashboard__attention .btn:focus-visible {
+        color: #fff;
+        background: #00636b;
+        border-color: #00636b;
+    }
 }
 
 .ark-shop-dashboard__bay {
