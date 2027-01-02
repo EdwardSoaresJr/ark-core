@@ -72,6 +72,14 @@ const actionsFit = (group) => {
         if (searchBox.right > actionsBox.left - 4) {
             return false;
         }
+        const context = group.closest('.ark-page-context');
+        const heading = context?.querySelector('.ark-page-context__heading');
+        if (heading && getComputedStyle(heading).display !== 'none') {
+            const headingBox = heading.getBoundingClientRect();
+            if (headingBox.width > 0 && searchBox.right > headingBox.left - 4) {
+                return false;
+            }
+        }
     }
 
     return true;

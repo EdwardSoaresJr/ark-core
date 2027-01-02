@@ -89,3 +89,15 @@ test('the repair order workspace still exposes visit commands, print, and identi
         ->assertSee('History', false)
         ->assertSee('data-workspace-tab-panel="parts"', false);
 });
+
+test('the repair order workspace keeps the first viewport compact enough for authorization history', function (): void {
+    $theme = (string) file_get_contents(resource_path('css/ark-theme.css'));
+    $shell = (string) file_get_contents(resource_path('css/tabler.css'));
+
+    expect($theme)
+        ->toContain('[data-ark-ro-workspace]:not([data-ro-builder]) [data-approval-forecast] {')
+        ->toContain('[data-ark-ro-workspace]:not([data-ro-builder]) #estimate-balance-region dt .d-block {')
+        ->toContain('[data-ark-ro-workspace]:not([data-ro-builder]) #estimate-totals-region > dl.card-body {')
+        ->and($shell)
+        ->toContain(".ark-topbar-global {\n    flex-shrink: 1;\n    min-width: 0;\n    overflow: hidden;\n}");
+});

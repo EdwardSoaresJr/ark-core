@@ -114,7 +114,7 @@
     gap: 0.6rem;
     flex: 1 1 26rem;
     min-width: 11.5rem;
-    max-width: 34rem;
+    max-width: min(34rem, 100%);
     height: 2.75rem;
     padding: 0 1rem;
     overflow: hidden;
@@ -3235,6 +3235,24 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
 
     [data-ark-ro-workspace]:not([data-ro-builder]) #estimate-builder-rail {
         padding-bottom: 4.5rem;
+        gap: 0.25rem;
+    }
+
+    [data-ark-ro-workspace]:not([data-ro-builder]) [data-ro-authorization-history] {
+        margin-top: 0;
+    }
+
+    [data-ark-ro-workspace]:not([data-ro-builder]) [data-ro-authorization-history] .card-header,
+    [data-ark-ro-workspace]:not([data-ro-builder]) [data-ro-authorization-history] .list-group-item,
+    [data-ark-ro-workspace]:not([data-ro-builder]) [data-ro-authorization-history] .card-footer {
+        padding-top: 0.1rem;
+        padding-bottom: 0.1rem;
+    }
+
+    [data-ark-ro-workspace]:not([data-ro-builder]) [data-ro-authorization-history] .btn {
+        min-height: 1.6rem;
+        padding-top: 0.1rem;
+        padding-bottom: 0.1rem;
     }
 
     [data-ark-ro-workspace]:not([data-ro-builder]) .ark-ro-workspace-tabs .card-body,
@@ -3251,6 +3269,62 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
     [data-ark-ro-workspace]:not([data-ro-builder]) #estimate-total-panel .card-header {
         padding-top: 0.3rem;
         padding-bottom: 0.3rem;
+    }
+
+    [data-ark-ro-workspace]:not([data-ro-builder]) [data-approval-forecast] {
+        padding-top: 0.25rem;
+        padding-bottom: 0.25rem;
+    }
+
+    [data-ark-ro-workspace]:not([data-ro-builder]) [data-approval-forecast] .mt-1 {
+        margin-top: 0.05rem !important;
+    }
+
+    [data-ark-ro-workspace]:not([data-ro-builder]) #estimate-total-panel [data-total-row="final"] {
+        padding-top: 0.2rem;
+        margin-top: 0.1rem;
+    }
+
+    [data-ark-ro-workspace]:not([data-ro-builder]) #estimate-total-panel [data-total-row="final"] .h3 {
+        font-size: 1.05rem;
+    }
+
+    [data-ark-ro-workspace]:not([data-ro-builder]) #estimate-balance-region .card-body {
+        padding-top: 0.3rem;
+        padding-bottom: 0.3rem;
+    }
+
+    [data-ark-ro-workspace]:not([data-ro-builder]) #estimate-balance-region dt .d-block {
+        display: inline !important;
+    }
+
+    [data-ark-ro-workspace]:not([data-ro-builder]) #estimate-balance-region dt .d-block::before {
+        content: " · ";
+    }
+
+    [data-ark-ro-workspace]:not([data-ro-builder]) #estimate-balance-region dt {
+        font-size: 0.78rem;
+        line-height: 1.2;
+    }
+
+    [data-ark-ro-workspace]:not([data-ro-builder]) [data-total-row="approved-subtotal"] .d-block {
+        display: inline !important;
+    }
+
+    [data-ark-ro-workspace]:not([data-ro-builder]) [data-total-row="approved-subtotal"] .d-block::before {
+        content: " · ";
+    }
+
+    [data-ark-ro-workspace]:not([data-ro-builder]) #estimate-totals-region > dl.card-body {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        column-gap: 0.65rem;
+    }
+
+    [data-ark-ro-workspace]:not([data-ro-builder]) #estimate-totals-region > dl.card-body > .mb-1,
+    [data-ark-ro-workspace]:not([data-ro-builder]) #estimate-totals-region > dl.card-body > [data-total-row],
+    [data-ark-ro-workspace]:not([data-ro-builder]) #estimate-totals-region > dl.card-body > [data-tax-summary-row] {
+        grid-column: 1 / -1;
     }
 
     [data-ark-ro-workspace]:not([data-ro-builder]) #estimate-total-panel .py-1 {

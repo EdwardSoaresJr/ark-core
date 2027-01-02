@@ -3076,7 +3076,8 @@ html:has([data-ark-topbar]) {
 /* Global chrome (hamburger / fold / search) stays left of page context; record actions stay in ark-page-context. */
 .ark-topbar-global {
     flex-shrink: 1;
-    min-width: min-content;
+    min-width: 0;
+    overflow: hidden;
 }
 
 .ark-topbar-global > .btn,

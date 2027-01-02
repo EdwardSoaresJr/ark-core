@@ -65,7 +65,7 @@ test('staff topbar search can shrink so vehicle actions stay clear of Inbox', fu
         ->and($shell)
         ->toContain('.ark-topbar-global {')
         ->toContain('flex-shrink: 1;')
-        ->toContain('min-width: min-content;');
+        ->toContain('min-width: 0;');
 });
 
 test('vehicle show requires vehicles.manage', function () {
