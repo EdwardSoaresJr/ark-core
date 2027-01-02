@@ -751,6 +751,7 @@
                 </div>
                 <button type="button" class="btn btn-sm" x-on:click="close()" aria-label="Close manage payers">Close</button>
             </div>
+            <div class="ark-ro-builder-drawer__body">
             <div class="d-flex gap-2 mb-3">
                 <span class="badge bg-azure-lt">Customer only</span>
                 <span class="badge bg-secondary-lt">Split payment not recorded</span>
@@ -856,6 +857,7 @@
                     <a href="{{ route('operations.repair-orders.jobs.show', [$repairOrder, $concern]) }}" class="btn btn-sm mt-2">Open warranty on job</a>
                 </div>
             @endforeach
+            </div>
             <div class="ark-ro-builder-drawer__footer">
                 <button type="button" class="btn" x-on:click="close()">Cancel</button>
             </div>

@@ -4188,6 +4188,65 @@ body:has([data-ro-adaptive-header]) [data-release-identity] {
     margin-bottom: 1rem;
 }
 
+.ark-ro-builder-drawer__body {
+    min-height: 0;
+}
+
+[data-ro-builder-payers-drawer] .ark-ro-builder-drawer__panel {
+    overflow: hidden;
+}
+
+[data-ro-builder-payers-drawer] .ark-ro-builder-drawer__header,
+[data-ro-builder-payers-drawer] .ark-ro-builder-drawer__footer {
+    flex: 0 0 auto;
+}
+
+[data-ro-builder-payers-drawer] .ark-ro-builder-drawer__footer {
+    margin-bottom: 0;
+    background: var(--ark-surface, #fff);
+}
+
+[data-ro-builder-payers-drawer] .ark-ro-builder-drawer__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+}
+
+@media (max-width: 991.98px) {
+    [data-ro-builder-payers-drawer] .ark-ro-builder-drawer__panel {
+        padding: 0.55rem 0.7rem 0.45rem;
+    }
+
+    [data-ro-builder-payers-drawer] .ark-ro-builder-drawer__header {
+        margin-bottom: 0.35rem;
+    }
+
+    [data-ro-builder-payers-drawer] .ark-ro-builder-drawer__header .h2 {
+        font-size: 1.2rem;
+    }
+
+    [data-ro-builder-payers-drawer] p,
+    [data-ro-builder-payers-drawer] .mb-3,
+    [data-ro-builder-payers-drawer] .mb-2 {
+        margin-bottom: 0.35rem !important;
+    }
+
+    [data-ro-builder-payers-drawer] .card-body,
+    [data-ro-builder-payers-drawer] .border.rounded {
+        padding: 0.5rem 0.65rem;
+    }
+
+    [data-ro-builder-payers-drawer] .table-sm > :not(caption) > * > * {
+        padding-top: 0.22rem;
+        padding-bottom: 0.22rem;
+    }
+
+    [data-ro-builder-payers-drawer] .ark-ro-builder-drawer__footer {
+        margin-top: 0.35rem;
+        padding-top: 0.15rem;
+    }
+}
+
 .ark-ro-builder-drawer__footer {
     margin-top: 1rem;
     margin-bottom: 0;
@@ -4497,34 +4556,54 @@ body:has([data-ro-adaptive-header]) [data-release-identity] {
     }
 
     [data-ro-builder-payers-drawer] .ark-ro-builder-drawer__panel {
-        padding: 0.7rem 0.85rem 0.8rem;
+        overflow: hidden;
+        padding: 0.45rem 0.75rem 0.5rem;
     }
 
     [data-ro-builder-payers-drawer] .ark-ro-builder-drawer__header,
     [data-ro-builder-payers-drawer] .ark-ro-builder-drawer__footer {
-        margin-bottom: 0.45rem;
-        gap: 0.45rem;
+        flex: 0 0 auto;
+        margin-bottom: 0.25rem;
+        gap: 0.3rem;
+    }
+
+    [data-ro-builder-payers-drawer] .ark-ro-builder-drawer__footer {
+        margin-top: 0.25rem;
+        margin-bottom: 0;
+        padding-top: 0.15rem;
+        background: var(--ark-surface, #fff);
+    }
+
+    [data-ro-builder-payers-drawer] .ark-ro-builder-drawer__body {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: auto;
     }
 
     [data-ro-builder-payers-drawer] .ark-ro-builder-drawer__header .h2 {
-        font-size: 1.25rem;
+        font-size: 1.2rem;
     }
 
     [data-ro-builder-payers-drawer] p,
     [data-ro-builder-payers-drawer] .mb-3,
     [data-ro-builder-payers-drawer] .mb-2 {
-        margin-bottom: 0.4rem !important;
+        margin-bottom: 0.2rem !important;
     }
 
     [data-ro-builder-payers-drawer] .card-body,
     [data-ro-builder-payers-drawer] .border.rounded {
-        padding: 0.55rem 0.7rem;
+        padding: 0.4rem 0.6rem;
     }
 
     [data-ro-builder-payers-drawer] .table-responsive {
         flex: 0 0 auto;
         overflow: visible;
         min-height: min-content;
+    }
+
+    [data-ro-builder-payers-drawer] .table-sm > :not(caption) > * > * {
+        padding-top: 0.2rem;
+        padding-bottom: 0.2rem;
     }
 }
 
@@ -4643,6 +4722,47 @@ body:has([data-ro-adaptive-header]) [data-release-identity] {
     [data-ro-builder-pricing-drawer] .ark-ro-builder-drawer__footer {
         margin-top: 0.15rem;
         margin-bottom: 0.1rem;
+    }
+
+    [data-ro-builder-payers-drawer] .ark-ro-builder-drawer__panel {
+        padding: 0.28rem 0.7rem 0.32rem;
+    }
+
+    [data-ro-builder-payers-drawer] .ark-ro-builder-drawer__header {
+        margin-bottom: 0.12rem;
+    }
+
+    [data-ro-builder-payers-drawer] .ark-ro-builder-drawer__header .h2 {
+        font-size: 1.1rem;
+        line-height: 1.2;
+    }
+
+    [data-ro-builder-payers-drawer] p,
+    [data-ro-builder-payers-drawer] .mb-3,
+    [data-ro-builder-payers-drawer] .mb-2 {
+        margin-bottom: 0.1rem !important;
+    }
+
+    [data-ro-builder-payers-drawer] .border.rounded {
+        padding: 0.28rem 0.5rem;
+    }
+
+    [data-ro-builder-payers-drawer] .border.rounded .btn-sm {
+        margin-top: 0.2rem !important;
+        min-height: 1.75rem;
+        padding-top: 0.12rem;
+        padding-bottom: 0.12rem;
+    }
+
+    [data-ro-builder-payers-drawer] .table-sm > :not(caption) > * > * {
+        padding-top: 0.12rem;
+        padding-bottom: 0.12rem;
+    }
+
+    [data-ro-builder-payers-drawer] .ark-ro-builder-drawer__footer {
+        margin-top: 0.15rem;
+        margin-bottom: 0;
+        padding-top: 0.1rem;
     }
 }
 

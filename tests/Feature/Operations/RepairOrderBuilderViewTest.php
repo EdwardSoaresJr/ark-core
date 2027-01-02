@@ -275,11 +275,16 @@ test('the estimate builder hides part cost from staff without financial access',
 
 test('the estimate builder keeps Manage payers compact enough for the desktop first viewport', function (): void {
     $theme = (string) file_get_contents(resource_path('css/ark-theme.css'));
+    $drawers = (string) file_get_contents(resource_path('views/operations/repair-orders/partials/repair-order-builder-drawers.blade.php'));
 
     expect($theme)
-        ->toContain('[data-ro-builder] .ark-ro-adaptive-header {')
-        ->toContain('[data-ro-builder] #estimate-builder-rail {')
-        ->toContain('[data-ro-builder] [data-ro-builder-payers] p {');
+        ->toContain('[data-ro-builder-payers-drawer] .ark-ro-builder-drawer__footer {')
+        ->toContain('[data-ro-builder-payers-drawer] .ark-ro-builder-drawer__body {')
+        ->toContain('@media (max-width: 991.98px)')
+        ->toContain('[data-ro-builder-payers-drawer] .table-sm > :not(caption) > * > * {')
+        ->and($drawers)
+        ->toContain('ark-ro-builder-drawer__body')
+        ->toContain('data-ro-builder-payers-drawer');
 });
 
 test('the estimate builder keeps Select parts compact enough for the desktop first viewport', function (): void {
