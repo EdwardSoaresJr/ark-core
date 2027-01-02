@@ -1,5 +1,6 @@
 <x-operations.app title="Review Canned Job" ui="tabler">
-    <x-tabler.page layout="fluid" title="Review Canned Job" pretitle="Canned Jobs" subtitle="Confirm the complete definition before saving. Editing after save requires Manage canned jobs.">
+    <x-tabler.page layout="fluid" title="Review Canned Job" pretitle="Canned Jobs">
+        <p class="text-secondary mb-3" data-canned-job-review-guidance>Confirm the complete definition before saving. Editing after save requires Manage canned jobs.</p>
         <div class="card mb-3">
             <div class="card-body">
                 <h3 class="mb-2">{{ $payload['title'] }}</h3>

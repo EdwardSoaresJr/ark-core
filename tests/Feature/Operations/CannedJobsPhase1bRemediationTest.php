@@ -399,6 +399,8 @@ test('create resume does not restore unauthorized catalog money', function (): v
     $this->actingAs($creator)
         ->get(route('operations.canned-jobs.create', ['resume' => 1]))
         ->assertOk()
+        ->assertSee('data-canned-job-create-guidance', false)
+        ->assertSee('Review the complete definition before the first save.')
         ->assertSee('Blank money draft')
         ->assertDontSee('99.00')
         ->assertDontSee('12.00');
@@ -574,6 +576,8 @@ test('missing category column can be recovered and apply still works without cat
     $this->actingAs($admin)
         ->get(route('operations.canned-jobs.show', $job))
         ->assertOk()
+        ->assertSee('data-canned-job-show-guidance', false)
+        ->assertSee('Saved canned job definition.')
         ->assertSee('Uncategorized');
 });
 

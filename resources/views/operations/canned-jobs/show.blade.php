@@ -1,5 +1,6 @@
 <x-operations.app :title="$template->title" ui="tabler">
-    <x-tabler.page layout="fluid" :title="$template->title" pretitle="Canned Jobs" subtitle="Saved canned job definition.">
+    <x-tabler.page layout="fluid" :title="$template->title" pretitle="Canned Jobs">
+        <p class="text-secondary mb-3" data-canned-job-show-guidance>Saved canned job definition.</p>
         @if (session('status'))
             <div class="alert alert-success" role="status">{{ session('status') }}</div>
         @endif

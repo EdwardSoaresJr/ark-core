@@ -1,5 +1,6 @@
 <x-operations.app title="New Canned Job" ui="tabler">
-    <x-tabler.page layout="fluid" title="New Canned Job" pretitle="Canned Jobs" subtitle="Review the complete definition before the first save.">
+    <x-tabler.page layout="fluid" title="New Canned Job" pretitle="Canned Jobs">
+        <p class="text-secondary mb-3" data-canned-job-create-guidance>Review the complete definition before the first save.</p>
         @if (! $canPrice)
             <div class="alert alert-info" role="status">Catalog prices stay blank until someone with catalog pricing authority sets them.</div>
         @endif
