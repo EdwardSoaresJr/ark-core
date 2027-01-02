@@ -92,6 +92,11 @@ class RepairOrderLifecycleTransition
                     return $authorizationReason;
                 }
 
+                $currentStatus = $this->statusCatalog->definitionForSlug($repairOrder->status->value);
+                if ($currentStatus?->requires_mileage_out && $repairOrder->mileage_out === null) {
+                    return 'Enter mileage out before moving to '.$this->statusCatalog->labelForSlug($toStatusSlug).'.';
+                }
+
                 if (! $includeOperationalCloseout) {
                     return null;
                 }

@@ -30,6 +30,18 @@ test('an unpaid issued invoice keeps vehicle release blocked and labels the docu
         ->assertDontSee('View receipt');
 });
 
+test('paid release stays blocked until mileage out is recorded', function () {
+    $repairOrder = financialCloseoutRepairOrder();
+    issueFinalInvoiceFor($repairOrder);
+    payRepairOrderInFull($repairOrder->fresh());
+    $repairOrder->forceFill(['mileage_out' => null])->save();
+
+    $this->get(route('operations.repair-orders.release.show', $repairOrder->fresh()))
+        ->assertOk()
+        ->assertSee('Enter mileage out before moving to Closed.')
+        ->assertSee('data-release-confirm-button disabled', false);
+});
+
 test('a paid invoice labels the issued document as a receipt and allows paid release', function () {
     $repairOrder = financialCloseoutRepairOrder();
     issueFinalInvoiceFor($repairOrder);
