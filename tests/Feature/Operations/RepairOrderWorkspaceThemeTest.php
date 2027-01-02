@@ -16,7 +16,7 @@ beforeEach(function (): void {
 test('the repair order workspace keeps customer, vehicle, due time, and assignment visible', function (): void {
     $advisor = User::factory()->create(['name' => 'Lane Advisor'])->assignRole(ArkRole::Advisor->value);
     $repairOrder = repairOrderForEstimateWorkspace();
-    $repairOrder->vehicle->forceFill(['trim' => 'EX-L', 'engine' => '2.4L'])->save();
+    $repairOrder->vehicle->forceFill(['trim' => 'EX-L', 'engine' => '2.4L', 'nickname' => 'Shop truck'])->save();
     $repairOrder->forceFill(['visit_reason' => 'Squeak from front brakes when slowing down.'])->save();
 
     OperationalCommitment::query()->create([
@@ -48,8 +48,9 @@ test('the repair order workspace keeps customer, vehicle, due time, and assignme
         ->toContain('Repair order #'.$repairOrder->repair_order_id)
         ->toContain('RO #'.$repairOrder->repair_order_id)
         ->toContain('Rosa Garcia')
-        ->toContain('2018 Honda Accord EX-L · 2.4L')
+        ->toContain('2018 Honda Accord EX-L · Shop truck · 2.4L')
         ->not->toContain('EX-L · EX-L')
+        ->not->toContain('Shop truck · EX-L')
         ->toContain('data-ro-workspace-due')
         ->toContain('Due ')
         ->toContain('data-ro-workspace-advisor')

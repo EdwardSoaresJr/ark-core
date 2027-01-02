@@ -18,11 +18,13 @@
     $plate = $lane['vehicle']['plate'] ?? ($vehicleLines->firstWhere('label', 'Plate')['value'] ?? null);
     $trim = $repairOrder->vehicle?->trim;
     $engine = $repairOrder->vehicle?->engine;
-    $vehicleTitle = (string) ($identity['vehicle']['title'] ?? $lane['vehicle']['title'] ?? '');
+    $vehicleTitle = (string) ($repairOrder->vehicle?->display_name ?: ($identity['vehicle']['title'] ?? $lane['vehicle']['title'] ?? ''));
+    $nickname = $repairOrder->vehicle?->nickname;
     $vehicleBits = collect([
         $vehicleTitle !== '' ? $vehicleTitle : null,
+        filled($nickname) && strcasecmp(trim((string) $nickname), trim($vehicleTitle)) !== 0 ? $nickname : null,
         filled($trim) && ! str_contains(mb_strtolower($vehicleTitle), mb_strtolower((string) $trim)) ? $trim : null,
-        filled($engine) && ! str_contains(mb_strtolower($vehicleTitle), mb_strtolower((string) $engine)) ? $engine : null,
+        filled($engine) && ! str_contains(mb_strtolower($vehicleTitle.' '.$nickname), mb_strtolower((string) $engine)) ? $engine : null,
     ])->filter()->implode(' · ');
     $history = \App\Ark\Operations\RepairOrders\Workspace\RepairOrderServiceHistoryPresenter::history($repairOrder);
     $historyCounts = $history['counts'] ?? [];
