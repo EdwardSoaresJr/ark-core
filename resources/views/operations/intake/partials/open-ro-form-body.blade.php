@@ -21,7 +21,7 @@
                     <div class="card-subtitle">What the customer said - not the estimate. Optional now; you can edit it on the RO.</div>
                 </div>
             </div>
-            <div class="card-body p-2 p-md-3">
+            <div class="card-body p-2 p-md-3 ark-intake-fields">
                 <div class="row g-2 mb-3">
                     <div class="col-6">
                         <label for="mileage_in" class="form-label">Odometer</label>
@@ -48,16 +48,19 @@
                         >
                     </div>
                 </div>
-                <div class="mb-3" data-intake-arrival-photos>
-                    <div class="form-label">Arrival photos</div>
-                    <div class="text-secondary">Arrival photos not recorded</div>
+                <div class="mb-3 ark-intake-fact" data-intake-arrival-photos>
+                    <x-tabler.icon name="camera" />
+                    <div>
+                        <div class="form-label">Arrival photos</div>
+                        <div class="text-secondary">Arrival photos not recorded</div>
+                    </div>
                 </div>
-                <div class="mb-3" data-intake-diagnostic-authorization>
-                    <div class="form-label">Diagnostic authorization</div>
-                    <div class="text-secondary">Diagnostic authorization not recorded</div>
-                </div>
-                <div class="position-relative" x-data="arkRoMention(@js(($priorVisitMentions['suggestions'] ?? [])))">
-                    <label class="visually-hidden" for="visit_reason">Reason for Visit</label>
+                <div class="position-relative ark-intake-reason" x-data="arkRoMention(@js(($priorVisitMentions['suggestions'] ?? [])))">
+                    @if ($appointment ?? null)
+                        <label class="form-label" for="visit_reason" data-intake-customer-concern>Customer concern</label>
+                    @else
+                        <label class="visually-hidden" for="visit_reason">Reason for Visit</label>
+                    @endif
                     <textarea
                         id="visit_reason"
                         name="visit_reason"
@@ -72,6 +75,13 @@
                     @error('visit_reason')
                         <div class="invalid-feedback d-block">{{ $message }}</div>
                     @enderror
+                </div>
+                <div class="mb-3 ark-intake-fact" data-intake-diagnostic-authorization>
+                    <x-tabler.icon name="clipboard-check" />
+                    <div>
+                        <div class="form-label">Diagnostic authorization</div>
+                        <div class="text-secondary">Diagnostic authorization not recorded</div>
+                    </div>
                 </div>
             </div>
         </div>

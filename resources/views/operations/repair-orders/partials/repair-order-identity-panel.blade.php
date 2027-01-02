@@ -140,7 +140,11 @@
                     <dt class="col-4 text-secondary fw-normal">{{ $line['label'] }}</dt>
                     <dd class="col-8 mb-0 fw-medium text-break">
                         @if ($line['href'] ?? null)
-                            <a href="{{ $line['href'] }}" class="text-reset">{{ $line['value'] }}</a>
+                            @if (str_starts_with((string) $line['href'], 'mailto:') && str_contains((string) $line['value'], '@'))
+                                <a href="{{ $line['href'] }}" class="text-reset">{{ \Illuminate\Support\Str::before($line['value'], '@') }}<wbr>{{ '@'.\Illuminate\Support\Str::after($line['value'], '@') }}</a>
+                            @else
+                                <a href="{{ $line['href'] }}" class="text-reset">{{ $line['value'] }}</a>
+                            @endif
                             @if (! $canEditCustomer && filled($line['secondary_value'] ?? null))
                                 <span class="d-block">{{ $line['secondary_value'] }}</span>
                             @endif

@@ -120,10 +120,10 @@ test('the scrolled header keeps every action reachable from its overflow menu', 
     $menu = '//header[@data-ro-header-condensed]//*[@data-ro-header-more]';
     $folded = $dom->query('//header[@data-ro-header-condensed]//a[@data-ro-header-fold]');
 
-    expect($folded->length)->toBe(3)
+    expect($folded->length)->toBe(4)
         ->and($dom->query($menu.'/button[@aria-label="More repair order actions"][@aria-expanded="false"]')->length)->toBe(1)
         ->and($dom->query($menu.'//button')->length)->toBe(3)
-        ->and($dom->query('//header[@data-ro-header-condensed]//a[@data-ro-builder-send and not(@data-ro-header-fold)]')->length)->toBe(1);
+        ->and($dom->query('//header[@data-ro-header-condensed]//a[@data-ro-builder-send][@data-ro-header-fold="4"]')->length)->toBe(1);
 
     foreach ($folded as $link) {
         $level = $link->getAttribute('data-ro-header-fold');

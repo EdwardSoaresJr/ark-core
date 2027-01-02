@@ -35,6 +35,9 @@
             : strtoupper(substr($techName, 0, 2));
     }
     $promiseLabel = filled($surface->promiseLabel) ? $surface->promiseLabel : null;
+    $promiseOverdue = $promiseLabel !== null && str_starts_with($promiseLabel, 'Promise overdue');
+    // The due line already says the promise is overdue, so the next-step slot does not repeat it.
+    $nextRepeatsPromise = $promiseOverdue && strcasecmp((string) $nextPresentation['label'], 'Promise overdue') === 0;
     $waitLabel = filled($surface->waitAgeLabel) ? $surface->waitAgeLabel : null;
     $followUp = $nextPresentation['kind'] === 'action' && strcasecmp((string) $nextPresentation['label'], 'Follow up') === 0;
     $statusValue = $repairOrder->status instanceof \BackedEnum
@@ -106,7 +109,7 @@
         <div class="ark-job-board-card-band ark-job-board-card-band--bay small text-secondary" data-job-card-bay-due>
             <span>{{ $bayLabel ?: 'Bay not recorded' }}</span>
             <span>·</span>
-            <span>{{ $promiseLabel ?: 'Due not recorded' }}</span>
+            <span @if ($promiseOverdue) class="ark-job-board-overdue" @endif>{{ $promiseLabel ?: 'Due not recorded' }}</span>
         </div>
 
         <div class="ark-job-board-card-band ark-job-board-card-band--state d-flex align-items-center gap-2 flex-wrap">
@@ -121,7 +124,7 @@
             </span>
         </div>
 
-        <div class="ark-job-board-card-band ark-job-board-card-band--next" data-job-board-row-attention data-attention="{{ $surface->attention }}">
+        <div @class(['ark-job-board-card-band ark-job-board-card-band--next', 'is-repeated' => $nextRepeatsPromise && ! $desktopNotifyUrl]) data-job-board-row-attention data-attention="{{ $surface->attention }}">
             @if ($desktopNotifyUrl)
                 <a href="{{ $desktopNotifyUrl }}" class="btn btn-outline-success btn-sm" data-job-board-notify-customer>Notify customer</a>
             @elseif ($nextPresentation['kind'] === 'action')
@@ -216,7 +219,7 @@
                         @else
                             <span>{{ $customerName !== '' ? $customerName : 'Unknown customer' }}</span>
                         @endif
-                        <span>· RO #{{ $repairOrder->repair_order_id }}</span>
+                        <span class="ark-job-board-phone-card__ro">· RO #{{ $repairOrder->repair_order_id }}</span>
                     </div>
                 </div>
                 @if ($bayLabel)
@@ -253,16 +256,16 @@
                         @if ($techInitials)
                             <span class="ark-job-board-phone-card__avatar">{{ $techInitials }}</span>
                         @endif
-                        {{ $techName }}
+                        <span>{{ $techName }}</span>
                     </span>
                 @else
-                    <span class="ark-job-board-phone-card__tech">Unassigned</span>
+                    <span class="ark-job-board-phone-card__tech"><span>Unassigned</span></span>
                 @endif
-                <span class="ark-job-board-phone-card__due"><x-tabler.icon name="clock" /> {{ $promiseLabel ?: 'Due not recorded' }}</span>
+                <span @class(['ark-job-board-phone-card__due', 'ark-job-board-overdue' => $promiseOverdue])><x-tabler.icon name="clock" /> {{ $promiseLabel ?: 'Due not recorded' }}</span>
                 @if ($phoneActionUrl && $phoneActionLabel)
                     <a href="{{ $phoneActionUrl }}" class="btn btn-outline-primary btn-sm ark-job-board-phone-card__action" data-job-board-phone-stop>{{ $phoneActionLabel }}</a>
-                @elseif ($nextPresentation['kind'] !== 'none' && filled($nextPresentation['label']))
-                    <span class="ark-job-board-phone-card__next">{{ $nextPresentation['label'] }}</span>
+                @elseif ($nextPresentation['kind'] !== 'none' && filled($nextPresentation['label']) && ! $nextRepeatsPromise)
+                    <span class="ark-job-board-phone-card__next" data-next-tone="{{ $nextPresentation['kind'] === 'warning' ? $surface->attention : $nextPresentation['kind'] }}">{{ $nextPresentation['label'] }}</span>
                 @endif
             </div>
         </div>

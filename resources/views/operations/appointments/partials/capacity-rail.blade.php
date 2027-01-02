@@ -5,58 +5,30 @@
     $shopStatus = $shop['status'] ?? '';
 @endphp
 
-<div class="card card-sm" data-schedule-capacity>
-    <div class="card-body">
-        <div class="d-flex flex-wrap align-items-end column-gap-4 row-gap-2">
-            <div>
-                <div class="subheader">{{ $rail['label'] }}</div>
-                <div class="fw-medium">{{ $rail['focus_label'] }}</div>
-            </div>
-
-            @if ($shop)
-                <div>
-                    <div class="subheader">Scheduled</div>
-                    <div class="fw-bold ark-money">{{ $shop['scheduled_label'] }}</div>
-                </div>
-                <div>
-                    <div class="subheader">Base</div>
-                    <div class="text-secondary ark-money">{{ $shop['available'] && $shop['base_label'] ? $shop['base_label'] : '-' }}</div>
-                </div>
-                <div>
-                    <div class="subheader">Target</div>
-                    <div class="text-secondary ark-money">
-                        @if ($shop['available'] && $shop['target_label'])
-                            {{ $shop['target_label'] }} · {{ $shop['target_percent'] }}%
-                        @else
-                            -
-                        @endif
-                    </div>
-                </div>
-                <div @class([
-                    'small flex-fill',
-                    'text-danger' => $shopStatus === 'beyond_target',
-                    'text-warning' => $shopStatus === 'overpacked',
-                    'text-secondary' => ! in_array($shopStatus, ['beyond_target', 'overpacked'], true),
-                ])>{{ $shop['status_copy'] }}</div>
-            @endif
-        </div>
-
+<x-tabler.panel :title="$rail['label']" icon="chart-bar" data-schedule-capacity>
+    <x-slot:aside><span class="ark-row__detail">{{ $rail['focus_label'] }}</span></x-slot:aside>
+    @if ($shop)
+        <dl class="ark-lines ark-lines--flush">
+            <div><dt>Scheduled</dt><dd class="ark-amount">{{ $shop['scheduled_label'] }}</dd></div>
+            <div><dt>Base</dt><dd class="ark-amount">{{ $shop['available'] && $shop['base_label'] ? $shop['base_label'] : '-' }}</dd></div>
+            <div><dt>Target</dt><dd class="ark-amount">@if ($shop['available'] && $shop['target_label']){{ $shop['target_label'] }} · {{ $shop['target_percent'] }}%@else - @endif</dd></div>
+        </dl>
+    @endif
+    <div class="ark-sched-capacity">
+        @if ($shop && filled($shop['status_copy'] ?? null))
+            <p @class(['ark-panel__text', 'text-danger fw-bold' => $shopStatus === 'beyond_target', 'text-warning fw-bold' => $shopStatus === 'overpacked'])>{{ $shop['status_copy'] }}</p>
+        @endif
         @if (! empty($rail['warnings']))
-            <div @class([
-                'alert mt-3 mb-0 py-2 small',
-                'alert-danger' => $shopStatus === 'beyond_target',
-                'alert-warning' => $shopStatus !== 'beyond_target',
-            ]) role="status">
+            <x-tabler.notice :tone="$shopStatus === 'beyond_target' ? 'danger' : 'warning'" role="status">
                 @foreach ($rail['warnings'] as $warning)
                     <div>{{ $warning }}</div>
                 @endforeach
-            </div>
+            </x-tabler.notice>
         @elseif (! empty($rail['hint']))
-            <div class="small text-secondary mt-2">{{ $rail['hint'] }}</div>
+            <p class="ark-flow__hint">{{ $rail['hint'] }}</p>
         @endif
-
         @if (! empty($rail['weekly']))
-            <div class="ark-cal-capacity-week mt-2">
+            <div class="ark-cal-capacity-week">
                 @foreach ($rail['weekly'] as $day)
                     <div>
                         <div class="d-flex justify-content-between gap-1 small">
@@ -82,4 +54,4 @@
             </div>
         @endif
     </div>
-</div>
+</x-tabler.panel>

@@ -11,434 +11,276 @@
         $vehicleTitle = $appointment->vehicle
             ? trim($appointment->vehicle->year.' '.$appointment->vehicle->make.' '.$appointment->vehicle->model)
             : 'Vehicle not set yet';
-        $visitAddress = collect($appointment->service_address ?? [])->only(['line1', 'line2', 'city', 'state', 'postal_code'])->filter()->implode(', ');
+        $addressParts = collect($appointment->service_address ?? []);
+        $visitAddress = $addressParts->only(['line1', 'line2', 'city', 'state', 'postal_code'])->filter()->implode(', ');
+        $streetLine = $addressParts->only(['line1', 'line2'])->filter()->implode(', ');
+        $cityLine = collect([$addressParts->get('city'), $addressParts->only(['state', 'postal_code'])->filter()->implode(' ')])->filter()->implode(', ');
         $startsLabel = \App\Ark\Operations\Settings\ShopDisplayTimezone::format($appointment->starts_at, 'D, M j, Y');
+        $shortDay = \App\Ark\Operations\Settings\ShopDisplayTimezone::format($appointment->starts_at, 'D, M j');
         $timeLabel = \App\Ark\Operations\Settings\ShopDisplayTimezone::format($appointment->starts_at, 'g:i A').'–'.\App\Ark\Operations\Settings\ShopDisplayTimezone::format($appointment->ends_at, 'g:i A');
         $visitOpen = request()->boolean('visit');
-        $tripOpen = $visitOpen && request()->boolean('trip') && $appointment->status->isUpcoming();
+        $upcoming = $appointment->status->isUpcoming();
+        $arrived = $appointment->status === \App\Ark\Operations\Appointments\AppointmentStatus::Arrived;
+        $tripOpen = $visitOpen && request()->boolean('trip') && $upcoming;
         $onSite = (bool) $appointment->service_location_type?->isOnSite();
-        $assignedLabel = $appointment->serviceTruck?->name
-            ?? $appointment->workstation?->name
-            ?? 'Bay or truck unassigned';
-        $visitStep = $appointment->repair_order_id
-            ? 'service'
-            : ($appointment->status === \App\Ark\Operations\Appointments\AppointmentStatus::Arrived ? 'arrival' : 'travel');
+        $resourceLabel = $appointment->serviceTruck?->name ?? $appointment->workstation?->name;
+        $resourceIcon = $appointment->serviceTruck || ($onSite && ! $appointment->workstation) ? 'truck' : 'building';
+        $assignedLabel = $resourceLabel ?? 'Bay or truck unassigned';
+        $personLabel = $appointment->technician?->name ?? $appointment->advisor?->name ?? 'Unassigned';
+        $isAssigned = $upcoming && ($appointment->service_truck_id || $appointment->workstation_id || $appointment->technician_user_id);
+        $statusText = $isAssigned ? 'Assigned' : $appointment->status->label();
+        $statusTone = match (true) {
+            (bool) $isAssigned, $arrived => 'success',
+            $upcoming => 'info',
+            in_array($appointment->status->value, ['no_show', 'canceled'], true) => 'danger',
+            default => 'neutral',
+        };
+        $visitSteps = ['travel' => ['Travel', 'car'], 'arrival' => ['Arrival', 'map-pin'], 'checkin' => ['Check-in', 'list-check'], 'service' => ['Service', 'tool']];
+        $visitStep = $upcoming ? 'travel' : ($appointment->repair_order_id ? 'service' : 'arrival');
         $mapsUrl = $visitAddress !== ''
             ? 'https://www.google.com/maps/search/?api=1&query='.rawurlencode($visitAddress)
             : null;
+        $callUrl = filled($customerPhone) ? 'tel:'.preg_replace('/\D+/', '', $customerPhone) : null;
+        $textUrl = $appointment->customer_id && filled($customerPhone) ? route('operations.customers.show', $appointment->customer_id).'?compose=text#customer-communication' : null;
+        $detailUrl = route('operations.appointments.show', $appointment);
+        $visitUrl = route('operations.appointments.show', [$appointment, 'visit' => 1]);
+        $editUrl = route('operations.appointments.show', [$appointment, 'edit' => 1]).'#appointment-editor';
+        $assignUrl = route('operations.appointments.assign.show', $appointment);
+        $scheduleUrl = route('operations.appointments.index', ['day' => \App\Ark\Operations\Settings\ShopDisplayTimezone::format($appointment->starts_at, 'Y-m-d'), 'view' => 'day']);
+        $roUrl = $appointment->repairOrder ? route('operations.repair-orders.show', $appointment->repairOrder) : null;
+        $jobUrl = $appointment->repairOrder && $visitConcern ? route('operations.repair-orders.jobs.show', [$appointment->repairOrder, $visitConcern]) : null;
+        $pageTitle = $visitOpen ? ($arrived ? 'Arrived on site' : ($tripOpen ? 'On the way' : ($onSite ? 'Mobile service visit' : 'Start service visit'))) : 'Appointment details';
+        $canCancel = $appointment->status !== \App\Ark\Operations\Appointments\AppointmentStatus::Canceled;
+        $visitLeads = $onSite && $upcoming;
     @endphp
 
-    <x-tabler.page
-        layout="focused"
-        :breadcrumbs="$visitOpen ? [['label' => 'Appointment details', 'url' => route('operations.appointments.show', $appointment)]] : [['label' => 'Schedule', 'url' => route('operations.appointments.index')]]"
-        :subtitle="$visitOpen ? $appointment->displayName() : 'Appointment details'"
-        :title="$visitOpen ? ($appointment->status === \App\Ark\Operations\Appointments\AppointmentStatus::Arrived ? 'Arrived on site' : ($tripOpen ? 'On the way' : ($onSite ? 'Mobile service visit' : 'Start service visit'))) : 'Appointment details'"
-        actions-label="Appointment Navigation"
-    >
-        <x-slot:actions>
-            <a href="{{ route('operations.appointments.index') }}" class="btn">
-                <x-tabler.icon name="calendar" />
-                Schedule
-            </a>
-            <a href="{{ route('operations.index') }}" class="btn">Shop Board</a>
-        </x-slot:actions>
+    <x-tabler.page layout="focused" :title="$pageTitle">
+        <div class="ark-flow" data-appointment>
+            <x-tabler.heading :title="$pageTitle" :level="2" :back-url="$visitOpen ? $detailUrl : $scheduleUrl" :back-label="$visitOpen ? 'Appointment details' : 'Service Schedule'">
+                <x-slot:menu>
+                    <x-tabler.menu label="Appointment actions">
+                        @if ($visitOpen)
+                            @if ($upcoming && $mapsUrl && ! $appointment->repair_order_id)
+                                <a href="{{ $intakeUrl }}" data-appointment-check-in><x-tabler.icon name="list-check" />Check In / Create RO</a>
+                            @endif
+                            @if ($upcoming && $roUrl)
+                                <a href="{{ $roUrl }}"><x-tabler.icon name="file-text" />Open RO</a>
+                            @endif
+                            <a href="{{ $detailUrl }}"><x-tabler.icon name="calendar" />Appointment details</a>
+                        @else
+                            <a href="{{ $editUrl }}"><x-tabler.icon name="pencil" />Reschedule or edit</a>
+                            @if ($canCancel)
+                                <a href="{{ $assignUrl }}"><x-tabler.icon name="users" />Reassign</a>
+                            @endif
+                            @if ($upcoming)
+                                <form method="POST" action="{{ route('operations.appointments.status', $appointment) }}">
+                                    @csrf
+                                    @method('PATCH')
+                                    <input type="hidden" name="status" value="arrived">
+                                    <button type="submit"><x-tabler.icon name="map-pin" />Mark arrived</button>
+                                </form>
+                            @endif
+                            @if (! $upcoming && $appointment->status->isActive())
+                                <a href="{{ $visitUrl }}"><x-tabler.icon name="car" />Start service visit</a>
+                            @endif
+                            @if ($appointment->customer_id)
+                                <a href="{{ route('operations.customers.show', $appointment->customer_id) }}"><x-tabler.icon name="user" />Customer</a>
+                            @endif
+                            <a href="{{ route('operations.index') }}"><x-tabler.icon name="layout-grid" />Shop Board</a>
+                        @endif
+                    </x-tabler.menu>
+                </x-slot:menu>
+            </x-tabler.heading>
 
-        <div class="d-flex flex-column gap-3" data-appointment>
             @if (session('status'))
-                <div class="alert alert-success mb-0" role="status">{{ session('status') }}</div>
+                <x-tabler.notice tone="success" role="status">{{ session('status') }}</x-tabler.notice>
             @endif
             @if (session('schedule_warnings'))
-                <div class="alert alert-warning mb-0" role="status">
+                <x-tabler.notice tone="warning" role="status">
                     @foreach ((array) session('schedule_warnings') as $warning)
                         <div>{{ $warning }}</div>
                     @endforeach
-                </div>
+                </x-tabler.notice>
             @endif
             @if (session('error'))
-                <div class="alert alert-danger mb-0" role="alert">{{ session('error') }}</div>
+                <x-tabler.notice tone="danger" role="alert">{{ session('error') }}</x-tabler.notice>
             @endif
-
-            @unless ($visitOpen)
-            <a href="{{ route('operations.appointments.index') }}" class="ark-appointment-detail__back">Service Schedule</a>
-            <div class="ark-appointment-detail" data-appointment-detail>
-                <div class="ark-appointment-detail__identity">
-                    <div>
-                        <div class="ark-appointment-detail__vehicle">{{ $vehicleTitle }}</div>
-                        <div class="text-secondary">
-                            {{ $appointment->concern }}
-                            @if ($onSite)
-                                <span class="badge bg-yellow-lt">Mobile</span>
-                            @endif
-                        </div>
-                    </div>
-                    <span class="badge bg-green-lt">{{ $appointment->status->isUpcoming() && ($appointment->service_truck_id || $appointment->workstation_id || $appointment->technician_user_id) ? 'Assigned' : $appointment->status->label() }}</span>
-                </div>
-                <div class="ark-appointment-detail__when">
-                    <span>{{ $startsLabel }}</span>
-                    <span>{{ $timeLabel }}</span>
-                </div>
-                <div class="ark-appointment-detail__assign">
-                    <span>{{ $assignedLabel }}</span>
-                    <span>{{ $appointment->technician?->name ?? $appointment->advisor?->name ?? 'Unassigned' }}</span>
-                </div>
-            </div>
-            @endunless
 
             @if ($visitOpen)
-                <div class="ark-visit" data-appointment-visit>
-                    <a href="{{ route('operations.appointments.show', $appointment) }}" class="ark-visit__back">Appointment details</a>
-                    <div class="card">
-                        <div class="card-body">
-                            @if ($tripOpen)
-                                <div class="ark-visit__vehicle">{{ $appointment->displayName() }} · {{ $vehicleTitle }}</div>
-                                <div class="ark-visit__assign">{{ $assignedLabel }} · {{ $appointment->technician?->name ?? $appointment->advisor?->name ?? 'Unassigned' }}</div>
-                            @else
-                                <div class="d-flex justify-content-between gap-2">
-                                    <div class="ark-visit__vehicle">{{ $vehicleTitle }}</div>
-                                    <span class="badge bg-green-lt">{{ $appointment->status->isUpcoming() && ($appointment->service_truck_id || $appointment->workstation_id || $appointment->technician_user_id) ? 'Assigned' : $appointment->status->label() }}</span>
-                                </div>
-                                <div class="text-secondary">
-                                    {{ $appointment->concern }}
-                                    @if ($onSite)
-                                        <span class="badge bg-yellow-lt">Mobile</span>
-                                    @endif
-                                </div>
-                                <div class="ark-visit__when">{{ $startsLabel }} · {{ $timeLabel }}</div>
-                                <div class="ark-visit__assign">{{ $assignedLabel }} · {{ $appointment->technician?->name ?? $appointment->advisor?->name ?? 'Unassigned' }}</div>
-                            @endif
-                        </div>
-                    </div>
-                    <div class="ark-visit__steps" aria-label="Service visit steps">
-                        <span @class(['is-current' => $visitStep === 'travel'])>
-                            <span class="ark-visit__step-icon" aria-hidden="true"><x-tabler.icon name="car" /></span>
-                            Travel
-                        </span>
-                        <span @class(['is-current' => $visitStep === 'arrival'])>
-                            <span class="ark-visit__step-icon" aria-hidden="true"><x-tabler.icon name="pin" /></span>
-                            Arrival
-                        </span>
-                        <span @class(['is-current' => $visitStep === 'service'])>
-                            <span class="ark-visit__step-icon" aria-hidden="true"><x-tabler.icon name="list-check" /></span>
-                            Check-in
-                        </span>
-                        <span @class(['is-current' => (bool) $appointment->repair_order_id])>
-                            <span class="ark-visit__step-icon" aria-hidden="true"><x-tabler.icon name="tool" /></span>
-                            Service
-                        </span>
-                    </div>
-                    @if ($appointment->status === \App\Ark\Operations\Appointments\AppointmentStatus::Arrived)
-                        <div class="alert alert-success mb-0" role="status">
-                            @if ($appointment->arrived_at)
-                                Arrived at {{ \App\Ark\Operations\Settings\ShopDisplayTimezone::format($appointment->arrived_at, 'g:i A') }}
-                            @else
-                                Arrival time not recorded
-                            @endif
-                            · Travel time not recorded
-                        </div>
-                    @endif
-                    @if ($appointment->status === \App\Ark\Operations\Appointments\AppointmentStatus::Arrived)
-                        <div class="card">
-                            <div class="card-header">
-                                <h2 class="card-title">{{ $appointment->displayName() }}</h2>
-                            </div>
-                            <div class="card-body">
-                                @if ($visitAddress !== '')
-                                    <div class="ark-visit__address">{{ $visitAddress }}</div>
-                                @else
-                                    <div class="text-secondary">Location not recorded</div>
-                                @endif
-                                @if ($appointment->notes)
-                                    <div class="alert alert-warning mt-3 mb-0">{{ $appointment->notes }}</div>
-                                @else
-                                    <div class="alert alert-warning mt-3 mb-0">Access notes not recorded</div>
-                                @endif
-                                <div class="btn-list mt-3">
-                                    @if (filled($customerPhone))
-                                        <a href="tel:{{ preg_replace('/\D+/', '', $customerPhone) }}" class="btn">Call</a>
-                                    @endif
-                                    @if ($appointment->customer_id && filled($customerPhone))
-                                        <a href="{{ route('operations.customers.show', $appointment->customer_id) }}?compose=text#customer-communication" class="btn">Text</a>
-                                    @endif
-                                </div>
-                            </div>
-                        </div>
-                        <div class="card">
-                            <div class="card-body">
-                                <div class="ark-visit__vehicle">{{ $vehicleTitle }}</div>
-                                @if ($appointment->concern)
-                                    <div class="mt-2">{{ $appointment->concern }}</div>
-                                @endif
-                                <div class="ark-visit__when">{{ $startsLabel }} · {{ $timeLabel }}</div>
-                                <div class="mt-3">
-                                    <div class="subheader mb-1">Notes</div>
-                                    @if ($appointment->notes)
-                                        <div>{{ $appointment->notes }}</div>
-                                    @else
-                                        <div class="text-secondary">Notes not recorded</div>
-                                    @endif
-                                </div>
-                            </div>
-                        </div>
+                <div class="ark-panels" data-appointment-visit>
+                    @if ($arrived)
+                        <x-tabler.notice tone="success" role="status" :title="$appointment->arrived_at ? 'Arrived at '.\App\Ark\Operations\Settings\ShopDisplayTimezone::format($appointment->arrived_at, 'g:i A') : 'Arrival time not recorded'">Travel time not recorded</x-tabler.notice>
+                    @elseif ($tripOpen)
+                        <x-tabler.panel>
+                            <x-tabler.row :icon="$resourceIcon" :title="$appointment->displayName().' · '.$vehicleTitle" :detail="$assignedLabel.' · '.$personLabel" />
+                        </x-tabler.panel>
                     @else
-                    <div class="card">
-                        <div class="card-header">
-                            <h2 class="card-title">Trip to {{ $appointment->displayName() }}</h2>
-                        </div>
-                        <div class="card-body">
-                            @if ($visitAddress !== '')
-                                <div class="ark-visit__address">{{ $visitAddress }}</div>
-                            @else
-                                <div class="text-secondary">Location not recorded</div>
-                            @endif
-                            <div class="ark-visit__map">{{ $visitAddress !== '' ? 'Map preview uses the recorded service address.' : 'Map not recorded' }}</div>
-                            <div class="ark-visit__metrics">
-                                <div>
-                                    <div class="text-secondary small">Travel time</div>
-                                    <div>Travel time not recorded</div>
-                                </div>
-                                <div>
-                                    <div class="text-secondary small">ETA</div>
-                                    <div>ETA not recorded</div>
-                                </div>
+                        <x-tabler.panel>
+                            <x-tabler.row icon="car" :title="$vehicleTitle">
+                                <span class="ark-row__detail">{{ $appointment->concern }}@if ($onSite) <x-tabler.badge tone="warning">Mobile</x-tabler.badge>@endif</span>
+                                <x-slot:end><x-tabler.badge :tone="$statusTone">{{ $statusText }}</x-tabler.badge></x-slot:end>
+                            </x-tabler.row>
+                            <div class="ark-pair ark-pair--compact">
+                                <div><x-tabler.icon name="clock" />{{ $shortDay }} · {{ $timeLabel }}</div>
                             </div>
-                            @if ($appointment->notes)
-                                <div class="alert alert-warning mt-3 mb-0">{{ $appointment->notes }}</div>
-                            @else
-                                <div class="alert alert-warning mt-3 mb-0">Access notes not recorded</div>
-                            @endif
-                            @if ($appointment->concern)
-                                <div class="mt-3">
-                                    <div class="subheader mb-1">Customer concern</div>
-                                    <div>{{ $appointment->concern }}</div>
-                                </div>
-                            @endif
-                            <div class="btn-list mt-3">
-                                @if ($mapsUrl)
-                                    <a href="{{ $mapsUrl }}" class="btn" target="_blank" rel="noopener noreferrer">Open navigation</a>
-                                @endif
-                                @if (filled($customerPhone))
-                                    <a href="tel:{{ preg_replace('/\D+/', '', $customerPhone) }}" class="btn">Call</a>
-                                @endif
-                                @if ($appointment->customer_id && filled($customerPhone))
-                                    <a href="{{ route('operations.customers.show', $appointment->customer_id) }}?compose=text#customer-communication" class="btn">Text</a>
-                                @endif
+                            <div class="ark-pair ark-pair--compact">
+                                <div><x-tabler.icon :name="$resourceIcon" />{{ $assignedLabel }} · {{ $personLabel }}</div>
                             </div>
-                        </div>
-                    </div>
+                        </x-tabler.panel>
                     @endif
-                    <div class="ark-visit__actions">
-                        @if ($mapsUrl && $appointment->status->isUpcoming() && ! $tripOpen)
-                            <a href="{{ route('operations.appointments.show', [$appointment, 'visit' => 1, 'trip' => 1]) }}" class="btn btn-primary">Start trip & navigate</a>
-                        @endif
-                        @if ($tripOpen && $mapsUrl)
-                            <a href="{{ $mapsUrl }}" class="btn" target="_blank" rel="noopener noreferrer">Open navigation</a>
-                        @endif
-                        @if ($appointment->status->isUpcoming())
-                            <form method="POST" action="{{ route('operations.appointments.status', $appointment) }}">
-                                @csrf
-                                @method('PATCH')
-                                <input type="hidden" name="status" value="arrived">
-                                <input type="hidden" name="redirect" value="{{ route('operations.appointments.show', [$appointment, 'visit' => 1]) }}">
-                                <button type="submit" class="btn {{ $mapsUrl ? '' : 'btn-primary' }}">Mark arrived</button>
-                            </form>
+
+                    <x-tabler.steps :steps="$visitSteps" :current="$visitStep" label="Service visit steps" />
+
+                    @if ($arrived)
+                        <x-tabler.panel :title="$appointment->displayName()" icon="user">
+                            @include('operations.appointments.partials.visit-address')
+                            @include('operations.appointments.partials.visit-access')
+                            @include('operations.appointments.partials.visit-contact')
+                        </x-tabler.panel>
+                        <x-tabler.panel>
+                            <x-tabler.row icon="car" :title="$vehicleTitle" :detail="$appointment->concern">
+                                <span class="ark-row__detail">{{ $shortDay }} · {{ $timeLabel }}</span>
+                            </x-tabler.row>
+                            <div class="ark-note border-top">
+                                <span class="ark-note__label">Notes</span>
+                                <span @class(['ark-note__text', 'ark-note__text--empty' => ! $appointment->notes])>{{ $appointment->notes ?: 'Notes not recorded' }}</span>
+                            </div>
+                        </x-tabler.panel>
+                    @else
+                        <x-tabler.panel :title="$tripOpen ? null : 'Trip to '.$appointment->displayName()" icon="navigation">
+                            @include('operations.appointments.partials.visit-address')
                             @if ($mapsUrl)
-                                <div class="small text-secondary text-center">Already on site? Mark arrived</div>
+                                <a href="{{ $mapsUrl }}" class="ark-visit-map" target="_blank" rel="noopener noreferrer"><x-tabler.icon name="map-pin" /><span>Open map</span></a>
+                            @else
+                                <div class="ark-visit-map ark-visit-map--empty"><x-tabler.icon name="map-pin" /><span>Map not recorded</span></div>
                             @endif
+                            <div class="ark-pair ark-pair--compact">
+                                <div><x-tabler.icon name="clock" />Travel time not recorded</div>
+                                <div><x-tabler.icon name="navigation" />ETA not recorded</div>
+                            </div>
+                            @include('operations.appointments.partials.visit-access')
+                            @if ($tripOpen && $appointment->concern)
+                                <div class="ark-note border-top">
+                                    <span class="ark-note__label">Customer concern</span>
+                                    <span class="ark-note__text">{{ $appointment->concern }}</span>
+                                </div>
+                            @endif
+                            @include('operations.appointments.partials.visit-contact')
+                        </x-tabler.panel>
+                    @endif
+
+                    @if ($upcoming)
+                        <form id="visit-arrive" method="POST" action="{{ route('operations.appointments.status', $appointment) }}" hidden>
+                            @csrf
+                            @method('PATCH')
+                            <input type="hidden" name="status" value="arrived">
+                            <input type="hidden" name="redirect" value="{{ $visitUrl }}">
+                        </form>
+                    @endif
+                    <div class="ark-flow__bar">
+                        @if ($upcoming && $mapsUrl)
+                            @if ($tripOpen)
+                                <a href="{{ $mapsUrl }}" class="btn ark-flow__bar-alt" target="_blank" rel="noopener noreferrer"><x-tabler.icon name="navigation" />Navigate</a>
+                                <button type="submit" form="visit-arrive" class="btn btn-primary">Mark arrived</button>
+                            @else
+                                <a href="{{ route('operations.appointments.show', [$appointment, 'visit' => 1, 'trip' => 1]) }}" class="btn btn-primary"><x-tabler.icon name="navigation" />Start trip &amp; navigate</a>
+                                <div class="ark-flow__bar-note">Already on site? <button type="submit" form="visit-arrive">Mark arrived</button></div>
+                            @endif
+                        @elseif ($upcoming)
+                            @unless ($appointment->repair_order_id)
+                                <a href="{{ $intakeUrl }}" class="btn ark-flow__bar-alt" data-appointment-check-in>Check In / Create RO</a>
+                            @endunless
+                            <button type="submit" form="visit-arrive" class="btn btn-primary">Mark arrived</button>
+                        @elseif (! $appointment->repair_order_id)
+                            <a href="{{ $intakeUrl }}" class="btn btn-primary" data-appointment-check-in>{{ $arrived ? 'Check in vehicle' : 'Check In / Create RO' }}</a>
+                        @elseif ($roUrl)
+                            <a href="{{ $roUrl }}" class="btn ark-flow__bar-alt">Open RO</a>
+                            <a href="{{ route('operations.repair-orders.visit.diagnosis', $appointment->repairOrder) }}" class="btn btn-primary">Diagnosis</a>
                         @endif
-                        @if (! $appointment->repair_order_id)
-                            <a href="{{ $intakeUrl }}" class="btn {{ $appointment->status->isUpcoming() ? '' : 'btn-primary' }}" data-appointment-check-in>{{ $appointment->status === \App\Ark\Operations\Appointments\AppointmentStatus::Arrived ? 'Check in vehicle' : 'Check In / Create RO' }}</a>
-                        @elseif ($appointment->repairOrder)
-                            <a href="{{ route('operations.repair-orders.show', $appointment->repairOrder) }}" class="btn btn-primary">Open RO</a>
-                            <a href="{{ route('operations.repair-orders.visit.diagnosis', $appointment->repairOrder) }}" class="btn">Diagnosis</a>
-                        @endif
-                        <a href="{{ route('operations.appointments.show', $appointment) }}" class="btn">Appointment details</a>
                     </div>
                 </div>
             @endif
 
             @unless ($visitOpen)
-            <div class="card" data-appointment-customer>
-                <div class="card-header">
-                    <h2 class="card-title">Customer & location</h2>
-                </div>
-                <div class="card-body">
-                    <div class="fw-semibold">{{ $appointment->displayName() }}</div>
-                    @if (filled($customerPhone))
-                        <div class="text-secondary">{{ $customerPhone }}</div>
-                    @endif
-                    @if ($visitAddress !== '')
-                        <div class="mt-2">{{ $visitAddress }}</div>
-                    @else
-                        <div class="mt-2 text-secondary">Location not recorded</div>
-                    @endif
-                    <div class="btn-list mt-3">
-                        @if (filled($customerPhone))
-                            <a href="tel:{{ preg_replace('/\D+/', '', $customerPhone) }}" class="btn">
-                                <x-tabler.icon name="phone" />
-                                Call
-                            </a>
-                        @endif
-                        @if ($appointment->customer_id && filled($customerPhone))
-                            <a href="{{ route('operations.customers.show', $appointment->customer_id) }}?compose=text#customer-communication" class="btn">
-                                <x-tabler.icon name="message" />
-                                Text
-                            </a>
-                        @endif
-                        @if ($mapsUrl)
-                            <a href="{{ $mapsUrl }}" class="btn" target="_blank" rel="noopener noreferrer">Navigate</a>
-                        @endif
+            <div class="ark-panels" data-appointment-summary>
+                <x-tabler.panel data-appointment-detail>
+                    <x-tabler.row icon="car" :title="$vehicleTitle">
+                        <span class="ark-row__detail">{{ \Illuminate\Support\Str::limit($appointment->concern, 80) }}@if ($onSite) <x-tabler.badge tone="warning">Mobile</x-tabler.badge>@endif</span>
+                        @unless ($appointment->vehicle)
+                            <span class="ark-row__detail">Add when they arrive - use Reschedule or edit.</span>
+                        @endunless
+                        <x-slot:end><x-tabler.badge :tone="$statusTone" :icon="$isAssigned ? 'check' : null">{{ $statusText }}</x-tabler.badge></x-slot:end>
+                    </x-tabler.row>
+                    <div class="ark-pair ark-pair--compact">
+                        <div><x-tabler.icon name="calendar" />{{ $startsLabel }}</div>
+                        <div><x-tabler.icon name="clock" />{{ $timeLabel }}</div>
                     </div>
-                </div>
-            </div>
+                    <div class="ark-pair ark-pair--compact">
+                        <div><x-tabler.icon :name="$resourceIcon" />{{ $assignedLabel }}</div>
+                        <div><x-tabler.icon name="user" />{{ $personLabel }}</div>
+                    </div>
+                </x-tabler.panel>
 
-            <div class="card" data-appointment-notes>
-                <div class="card-header">
-                    <h2 class="card-title">Service notes</h2>
-                </div>
-                <div class="card-body">
-                    <div class="subheader mb-1">Customer concern</div>
-                    <div>{{ $appointment->concern }}</div>
-                    <div class="subheader mt-3 mb-1">Access notes</div>
-                    @if ($appointment->notes)
-                        <div style="white-space: pre-line">{{ $appointment->notes }}</div>
-                    @else
-                        <div class="text-secondary">Access notes not recorded</div>
+                <x-tabler.panel data-appointment-customer>
+                    <x-slot:heading>Customer & location</x-slot:heading>
+                    <div class="ark-iconline ark-iconline--first">
+                        <x-tabler.icon name="user" />
+                        <div>
+                            <strong>@if ($appointment->customer_id)<a href="{{ route('operations.customers.show', $appointment->customer_id) }}" class="text-reset text-decoration-none">{{ $appointment->displayName() }}</a>@else{{ $appointment->displayName() }}@endif</strong>
+                            @if (filled($customerPhone) || filled($customerEmail))
+                                <span class="ark-iconline__detail">{{ collect([$customerPhone, $customerEmail])->filter()->implode(' · ') }}</span>
+                            @endif
+                            @if ($appointment->customer_id === null)
+                                <span class="ark-iconline__detail text-warning fw-bold">Not linked to a customer yet</span>
+                            @endif
+                        </div>
+                    </div>
+                    @include('operations.appointments.partials.visit-address')
+                    @include('operations.appointments.partials.visit-contact', ['withNavigate' => true])
+                    @if (! $appointment->customer_id && filled($createCustomerUrl ?? null))
+                        <div class="ark-actions"><a href="{{ $createCustomerUrl }}" class="btn"><x-tabler.icon name="plus" />Create Customer</a></div>
                     @endif
-                </div>
-            </div>
+                </x-tabler.panel>
 
-            <div class="btn-list" data-appointment-detail-actions>
-                <a href="{{ route('operations.appointments.show', [$appointment, 'edit' => 1]) }}" class="btn">Reschedule</a>
-                <a href="{{ route('operations.appointments.assign.show', $appointment) }}" class="btn">Reassign</a>
-                @if ($appointment->status->isUpcoming())
-                    <form method="POST" action="{{ route('operations.appointments.status', $appointment) }}">
-                        @csrf
-                        @method('PATCH')
-                        <input type="hidden" name="status" value="arrived">
-                        <button type="submit" class="btn">Mark arrived</button>
-                    </form>
+                <x-tabler.panel title="Service notes" icon="notes" data-appointment-notes>
+                    <div class="ark-note">
+                        <span class="ark-note__label">Customer concern</span>
+                        <span class="ark-note__text">{{ $appointment->concern }}</span>
+                    </div>
+                    <div class="ark-note">
+                        <span class="ark-note__label">Access notes</span>
+                        <span @class(['ark-note__text', 'ark-note__text--empty' => ! $appointment->notes])>{{ $appointment->notes ?: 'Access notes not recorded' }}</span>
+                    </div>
+                </x-tabler.panel>
+
+                @if ($canCancel)
+                    <div class="ark-actions ark-actions--flush" data-appointment-detail-actions>
+                        <a href="{{ $editUrl }}" class="btn"><x-tabler.icon name="calendar" />Reschedule</a>
+                        <a href="{{ $assignUrl }}" class="btn"><x-tabler.icon name="users" />Reassign</a>
+                    </div>
                 @endif
-                <a href="{{ route('operations.appointments.show', [$appointment, 'visit' => 1]) }}" class="btn btn-primary" data-appointment-start-visit>Start service visit</a>
-                @if (! $appointment->repair_order_id)
-                    <a href="{{ $intakeUrl }}" class="btn btn-primary" data-appointment-check-in>Check In / Create RO</a>
-                @elseif ($appointment->repairOrder)
-                    <a href="{{ route('operations.repair-orders.show', $appointment->repairOrder) }}" class="btn btn-primary">Open RO</a>
-                @endif
-            </div>
 
-            <div class="card" data-appointment-summary>
-                <div class="card-body p-2 p-md-3">
-                    @if ($appointment->customer_id === null)
-                        <div class="small fw-medium text-warning">Not linked to a customer yet</div>
-                    @endif
-                    @if (filled($customerPhone))
-                        <div class="text-secondary">{{ $customerPhone }}@if (filled($customerEmail)) · {{ $customerEmail }}@endif</div>
-                    @elseif (filled($customerEmail))
-                        <div class="text-secondary">{{ $customerEmail }}</div>
-                    @endif
-                    <div class="small text-secondary mt-1" data-appointment-status>{{ $appointment->status->label() }} · {{ \App\Ark\Operations\Appointments\AppointmentSlotMinutes::durationLabel($appointmentLengthMinutes) }}@if ($appointment->estimated_labor_hours) · {{ $appointment->estimated_labor_hours }}h reserved labor @endif</div>
-                    @if ($appointment->bookingRequest || $appointment->service_location_type?->isOnSite())
-                        <div class="d-flex flex-wrap gap-2 mt-2" data-appointment-booking-origin>
-                            @if ($appointment->bookingRequest)
-                                <span class="badge bg-blue-lt">{{ $appointment->bookingRequest->mode === \App\Ark\Operations\Booking\BookingMode::Instant ? 'Booked Online' : 'Online Request' }}</span>
-                            @endif
-                            @if ($appointment->service_location_type?->isOnSite())
-                                <span class="badge bg-azure-lt">{{ $appointment->service_location_type->label() }}</span>
-                                @php
-                                    $address = collect($appointment->service_address ?? [])->only(['line1', 'line2', 'city', 'state', 'postal_code'])->filter()->implode(', ');
-                                @endphp
-                                @if ($address !== '')
-                                    <span class="small">{{ $address }}</span>
-                                @endif
-                            @endif
-                        </div>
-                    @endif
-                </div>
-
-                <div class="card-body p-2 p-md-3">
-                    <div class="subheader mb-1">Concern</div>
-                    <div>{{ $appointment->concern }}</div>
-                    @if ($appointment->notes)
-                        <div class="small text-secondary mt-2" style="white-space: pre-line">{{ $appointment->notes }}</div>
-                    @endif
-                </div>
-
-                <div class="card-body p-2 p-md-3">
-                    <div class="datagrid">
-                        <div class="datagrid-item">
-                            <div class="datagrid-title">Vehicle</div>
-                            <div class="datagrid-content fw-medium">
-                                @if ($appointment->vehicle)
-                                    {{ $appointment->vehicle->year }} {{ $appointment->vehicle->make }} {{ $appointment->vehicle->model }}
-                                @else
-                                    Vehicle not set yet
-                                @endif
-                            </div>
-                            @unless ($appointment->vehicle)
-                                <div class="small text-secondary">Add when they arrive - use Reschedule or edit.</div>
-                            @endunless
-                        </div>
-                        <div class="datagrid-item">
-                            <div class="datagrid-title">Advisor</div>
-                            <div class="datagrid-content fw-medium">{{ $appointment->advisor?->name ?? '-' }}</div>
-                        </div>
+                <x-tabler.panel>
+                    <div class="ark-strip border-top-0" data-appointment-status>
+                        <x-tabler.icon name="info-circle" />
+                        <span>{{ $appointment->status->label() }} · {{ \App\Ark\Operations\Appointments\AppointmentSlotMinutes::durationLabel($appointmentLengthMinutes) }}@if ($appointment->estimated_labor_hours) · {{ $appointment->estimated_labor_hours }}h reserved labor @endif</span>
                     </div>
-                </div>
-
-                <div class="card-footer p-2 p-md-3" data-appointment-actions>
-                    <div class="btn-list">
-                        @if ($appointment->customer_id)
-                            <a href="{{ route('operations.customers.show', $appointment->customer_id) }}" class="btn">
-                                <x-tabler.icon name="user" />
-                                Customer
-                            </a>
-                            @if (filled($customerPhone))
-                                <a href="tel:{{ preg_replace('/\D+/', '', $customerPhone) }}" class="btn">
-                                    <x-tabler.icon name="phone" />
-                                    Call
-                                </a>
-                                <a href="{{ route('operations.customers.show', $appointment->customer_id) }}?compose=text#customer-communication" class="btn">
-                                    <x-tabler.icon name="message" />
-                                    Text
-                                </a>
-                            @endif
-                        @else
-                            @if (filled($createCustomerUrl ?? null))
-                                <a href="{{ $createCustomerUrl }}" class="btn">
-                                    <x-tabler.icon name="plus" />
-                                    Create Customer
-                                </a>
-                            @endif
-                            @if (filled($customerPhone))
-                                <a href="tel:{{ preg_replace('/\D+/', '', $customerPhone) }}" class="btn">
-                                    <x-tabler.icon name="phone" />
-                                    Call
-                                </a>
-                            @endif
+                    <ul class="ark-lines">
+                        <li><span>Advisor</span><strong>{{ $appointment->advisor?->name ?? '-' }}</strong></li>
+                        @if ($appointment->bookingRequest || $onSite)
+                            <li data-appointment-booking-origin>
+                                <span>{{ $appointment->bookingRequest ? ($appointment->bookingRequest->mode === \App\Ark\Operations\Booking\BookingMode::Instant ? 'Booked Online' : 'Online Request') : 'Service location' }}</span>
+                                @if ($onSite)<strong>{{ $appointment->service_location_type->label() }}</strong>@endif
+                            </li>
                         @endif
-                        @if ($appointment->repair_order_id)
-                            <a href="{{ route('operations.repair-orders.show', $appointment->repairOrder) }}" class="btn">
-                                <x-tabler.icon name="file-text" />
-                                Open RO
-                            </a>
-                            @if ($visitConcern)
-                                <a href="{{ route('operations.repair-orders.jobs.show', [$appointment->repairOrder, $visitConcern]) }}" class="btn" data-appointment-view-job>View job</a>
-                            @endif
-                        @else
-                            <a href="{{ $intakeUrl }}" class="btn btn-primary" data-appointment-check-in>
-                                <x-tabler.icon name="car" />
-                                Check In / Create RO
-                            </a>
-                        @endif
-                    </div>
-                    @if (! $appointment->repair_order_id && $appointment->status === App\Ark\Operations\Appointments\AppointmentStatus::Arrived)
-                        <div class="small text-secondary mt-2">Customer arrived. Use Check In to open the repair order.</div>
+                    </ul>
+                    @if (! $appointment->repair_order_id && $arrived)
+                        <div class="ark-panel__foot">Customer arrived. Use Check In to open the repair order.</div>
                     @endif
                     @if ($appointment->repair_order_id && ! $visitConcern)
-                        <div class="small text-secondary mt-2" data-appointment-no-job>This repair order has no job yet. Open RO to add work.</div>
+                        <div class="ark-panel__foot" data-appointment-no-job>This repair order has no job yet. Open RO to add work.</div>
                     @endif
-                </div>
-            </div>
+                </x-tabler.panel>
 
             @if ($appointment->status !== App\Ark\Operations\Appointments\AppointmentStatus::Canceled && ($emailCanSend ?? false))
                 <div class="card" data-appointment-email-confirmation>
@@ -648,6 +490,19 @@
                     </form>
                 </details>
             @endif
+                <div class="ark-flow__bar" data-appointment-actions>
+                    @if ($upcoming)
+                        <a href="{{ $visitUrl }}" @class(['btn', 'btn-primary order-2' => $visitLeads, 'ark-flow__bar-alt' => ! $visitLeads]) data-appointment-start-visit>Start service visit</a>
+                    @elseif ($jobUrl)
+                        <a href="{{ $jobUrl }}" class="btn ark-flow__bar-alt" data-appointment-view-job>View job</a>
+                    @endif
+                    @if (! $appointment->repair_order_id)
+                        <a href="{{ $intakeUrl }}" @class(['btn btn-primary', 'ark-flow__bar-alt' => $visitLeads]) data-appointment-check-in>Check In / Create RO</a>
+                    @elseif ($roUrl)
+                        <a href="{{ $roUrl }}" @class(['btn', 'btn-primary' => ! $visitLeads, 'ark-flow__bar-alt' => $visitLeads])>Open RO</a>
+                    @endif
+                </div>
+            </div>
             @endunless
         </div>
     </x-tabler.page>

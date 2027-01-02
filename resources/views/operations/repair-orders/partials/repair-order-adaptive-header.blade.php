@@ -92,12 +92,13 @@
             @if ($canManageRepairOrder)
                 <a href="{{ $previewUrl }}" class="btn btn-sm ark-ro-adaptive-header__workflow-secondary" data-ro-builder-preview @if ($condensedHeader) data-ro-header-fold="1" @endif>Preview</a>
                 <a href="{{ $authorizationUrl }}" class="btn btn-sm ark-ro-adaptive-header__workflow-secondary" data-ro-builder-authorization @if ($condensedHeader) data-ro-header-fold="3" @endif>Authorization review</a>
-                <a href="{{ $sendUrl }}" class="btn btn-sm btn-primary" data-ro-builder-send>Send estimate</a>
+                <a href="{{ $sendUrl }}" class="btn btn-sm btn-primary" data-ro-builder-send @if ($condensedHeader) data-ro-header-fold="4" @endif>Send estimate</a>
             @endif
             <a href="{{ route('operations.repair-orders.release.show', $repairOrder) }}" class="btn btn-sm ark-ro-adaptive-header__workflow-secondary" data-ro-open-release @if ($condensedHeader && $canManageRepairOrder) data-ro-header-fold="2" @endif>Vehicle release</a>
             @if ($condensedHeader)
                 <x-tabler.menu label="More repair order actions" class="ark-ro-adaptive-header__more" data-ro-header-more>
                     @if ($canManageRepairOrder)
+                        <a href="{{ $sendUrl }}" data-ro-header-folded="4"><x-tabler.icon name="mail" />Send estimate</a>
                         <a href="{{ $previewUrl }}" data-ro-header-folded="1"><x-tabler.icon name="external-link" />Preview</a>
                         <a href="{{ $authorizationUrl }}" data-ro-header-folded="3"><x-tabler.icon name="circle-check" />Authorization review</a>
                         <a href="{{ route('operations.repair-orders.release.show', $repairOrder) }}" data-ro-header-folded="2"><x-tabler.icon name="car" />Vehicle release</a>

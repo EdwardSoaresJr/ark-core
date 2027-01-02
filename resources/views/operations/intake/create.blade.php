@@ -20,50 +20,41 @@
             @endif
             @if ($appointment ?? null)
                 @php
-                    $checkInArrived = $appointment->status === \App\Ark\Operations\Appointments\AppointmentStatus::Arrived;
-                    $checkInHasRo = (bool) $appointment->repair_order_id;
+                    $checkInVehicle = $selectedVehicle ?? $appointment->vehicle;
+                    $checkInForm = $customer && ($intakeStep ?? null) === 'open' && ($selectedVehicle ?? null);
+                    $checkInSteps = ['travel' => ['Travel', 'car'], 'arrival' => ['Arrival', 'map-pin'], 'checkin' => ['Check-in', 'list-check'], 'service' => ['Service', 'tool']];
                 @endphp
-                <a href="{{ route('operations.appointments.show', $appointment) }}" class="ark-intake-checkin__back">Appointment details</a>
-                <div class="card" data-intake-appointment>
-                    <div class="card-body">
-                        <div class="ark-intake-checkin__vehicle">
-                            {{ $appointment->vehicle ? trim($appointment->vehicle->year.' '.$appointment->vehicle->make.' '.$appointment->vehicle->model) : 'Vehicle not set yet' }}
+                <x-tabler.heading title="Vehicle check-in" :level="2" class="d-md-none" :back-url="route('operations.appointments.show', $appointment)" back-label="Appointment details">
+                    @if ($customer)
+                        <x-slot:menu>
+                            <x-tabler.menu label="Check-in actions">
+                                @if ($checkInForm)
+                                    <a href="{{ route('operations.intake.create', array_merge($intakeWorkspaceParams, ['customer_id' => $customer->id, 'select_vehicle' => 1])) }}"><x-tabler.icon name="car" />Change Vehicle</a>
+                                @endif
+                                <a href="{{ route('operations.intake.create', array_merge($intakeWorkspaceParams, ['q' => $searchQuery ?? ''])) }}"><x-tabler.icon name="user" />Change Customer</a>
+                            </x-tabler.menu>
+                        </x-slot:menu>
+                    @endif
+                </x-tabler.heading>
+                <x-tabler.panel data-intake-appointment>
+                    <x-tabler.row icon="car" :title="$checkInVehicle ? trim($checkInVehicle->year.' '.$checkInVehicle->make.' '.$checkInVehicle->model) : 'Vehicle not set yet'" :detail="$customer?->name ?? $appointment->displayName()">
+                        @unless ($checkInForm)
+                            <span class="ark-row__detail">{{ $checkInVehicle?->vin ? 'VIN '.$checkInVehicle->vin : 'VIN not recorded' }}</span>
+                        @endunless
+                    </x-tabler.row>
+                    @if ($appointment->concern && ! $checkInForm)
+                        <div class="ark-note border-top" data-intake-customer-concern>
+                            <span class="ark-note__label">Customer concern</span>
+                            <span class="ark-note__text">{{ $appointment->concern }}</span>
                         </div>
-                        <div class="text-secondary">{{ $appointment->displayName() }}</div>
-                        @if ($appointment->vehicle?->vin)
-                            <div class="small mt-2">VIN {{ $appointment->vehicle->vin }}</div>
-                        @else
-                            <div class="small mt-2 text-secondary">VIN not recorded</div>
-                        @endif
-                        @if ($appointment->concern)
-                            <div class="mt-2" data-intake-customer-concern>
-                                <div class="subheader">Customer concern</div>
-                                <div>{{ $appointment->concern }}</div>
-                            </div>
-                        @endif
-                        @if ($appointment->repairOrder)
-                            <a href="{{ route('operations.repair-orders.show', $appointment->repairOrder) }}" class="btn btn-primary mt-3">Open RO</a>
-                        @endif
-                    </div>
-                </div>
-                <div class="ark-visit__steps" aria-label="Service visit steps" data-intake-visit-steps>
-                    <span @class(['is-complete' => $checkInArrived])>
-                        <span class="ark-visit__step-icon" aria-hidden="true"><x-tabler.icon name="car" /></span>
-                        Travel
-                    </span>
-                    <span @class(['is-complete' => $checkInArrived])>
-                        <span class="ark-visit__step-icon" aria-hidden="true"><x-tabler.icon name="pin" /></span>
-                        Arrival
-                    </span>
-                    <span @class(['is-current' => ! $checkInHasRo, 'is-complete' => $checkInHasRo])>
-                        <span class="ark-visit__step-icon" aria-hidden="true"><x-tabler.icon name="list-check" /></span>
-                        Check-in
-                    </span>
-                    <span @class(['is-current' => $checkInHasRo])>
-                        <span class="ark-visit__step-icon" aria-hidden="true"><x-tabler.icon name="tool" /></span>
-                        Service
-                    </span>
-                </div>
+                    @endif
+                    @if ($appointment->repairOrder)
+                        <div class="ark-actions">
+                            <a href="{{ route('operations.repair-orders.show', $appointment->repairOrder) }}" class="btn btn-primary">Open RO</a>
+                        </div>
+                    @endif
+                </x-tabler.panel>
+                <x-tabler.steps :steps="$checkInSteps" :current="$appointment->repair_order_id ? 'service' : 'checkin'" label="Service visit steps" data-intake-visit-steps />
             @endif
 
             @if (! $customer)

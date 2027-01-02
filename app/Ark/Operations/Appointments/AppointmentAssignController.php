@@ -93,7 +93,8 @@ class AppointmentAssignController
                     'lens' => filled($validated['lens'] ?? null) ? (string) $validated['lens'] : null,
                 ]))
                 ->with('status', ($validated['return'] ?? null) === 'assign' ? 'Appointment assigned' : 'Assignment updated.')
-                ->with('assignment_summary', $assignmentSummary);
+                ->with('assignment_summary', $assignmentSummary)
+                ->with('assigned_appointment_id', $appointment->id);
 
         if ($warnings !== []) {
             $redirect->with('schedule_warnings', $warnings);

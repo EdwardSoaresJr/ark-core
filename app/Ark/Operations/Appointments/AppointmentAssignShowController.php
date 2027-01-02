@@ -26,6 +26,8 @@ final class AppointmentAssignShowController
             'appointment' => $appointment,
             'assignOptions' => $workspace['assign_options'] ?? ['technicians' => [], 'workstations' => [], 'trucks' => []],
             'dayCards' => $workspace['cards'] ?? [],
+            'openTime' => $workspace['open_time'] ?? '08:00',
+            'gridMinutes' => $workspace['grid_minutes'] ?? 540,
             'focusDate' => $workspace['focus_date'] ?? $day->toDateString(),
         ]);
     }

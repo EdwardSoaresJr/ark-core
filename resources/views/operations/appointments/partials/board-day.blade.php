@@ -44,10 +44,11 @@
                 $laneTechnician = collect($lane['cards'])->pluck('technician_label')->filter()->unique()->implode(', ');
             @endphp
             <div class="ark-cal-day__lane" style="--ark-cal-lane-columns: {{ max(1, (int) collect($lane['cards'])->max('column_count')) }};" data-schedule-lane>
-                <div class="ark-cal-day__head subheader">
-                    {{ $lane['label'] }}
+                <div class="ark-cal-day__head">
+                    <x-tabler.icon :name="filled($lane['resource_id'] ?? null) && str_starts_with((string) $lane['key'], 'ws-') ? 'building' : 'calendar'" />
+                    <strong>{{ $lane['label'] }}</strong>
                     @if ($laneTechnician !== '')
-                        <span class="text-secondary fw-normal">{{ $laneTechnician }}</span>
+                        <span class="ark-cal-day__tech">{{ $laneTechnician }}</span>
                     @endif
                 </div>
                 <div class="ark-cal-day__body">

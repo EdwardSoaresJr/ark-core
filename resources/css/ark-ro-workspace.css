@@ -567,6 +567,13 @@ header.ark-ro-adaptive-header[data-ro-header-condensed] > .ark-ro-adaptive-heade
     header.ark-ro-adaptive-header[data-ro-header-condensed][data-ro-header-compact="true"][data-ro-header-folded="3"] [data-ro-header-fold="1"],
     header.ark-ro-adaptive-header[data-ro-header-condensed][data-ro-header-compact="true"][data-ro-header-folded="3"] [data-ro-header-fold="2"],
     header.ark-ro-adaptive-header[data-ro-header-condensed][data-ro-header-compact="true"][data-ro-header-folded="3"] [data-ro-header-fold="3"],
+    header.ark-ro-adaptive-header[data-ro-header-condensed][data-ro-header-compact="true"][data-ro-header-folded="1"] [data-ro-header-folded="4"],
+    header.ark-ro-adaptive-header[data-ro-header-condensed][data-ro-header-compact="true"][data-ro-header-folded="2"] [data-ro-header-folded="4"],
+    header.ark-ro-adaptive-header[data-ro-header-condensed][data-ro-header-compact="true"][data-ro-header-folded="3"] [data-ro-header-folded="4"],
+    header.ark-ro-adaptive-header[data-ro-header-condensed][data-ro-header-compact="true"][data-ro-header-folded="4"] [data-ro-header-fold="1"],
+    header.ark-ro-adaptive-header[data-ro-header-condensed][data-ro-header-compact="true"][data-ro-header-folded="4"] [data-ro-header-fold="2"],
+    header.ark-ro-adaptive-header[data-ro-header-condensed][data-ro-header-compact="true"][data-ro-header-folded="4"] [data-ro-header-fold="3"],
+    header.ark-ro-adaptive-header[data-ro-header-condensed][data-ro-header-compact="true"][data-ro-header-folded="4"] [data-ro-header-fold="4"],
     header.ark-ro-adaptive-header[data-ro-header-condensed][data-ro-header-compact="true"][data-ro-header-folded="0"] [data-ro-header-folded] {
         display: none;
     }
@@ -648,6 +655,15 @@ header.ark-ro-adaptive-header[data-ro-header-condensed] > .ark-ro-adaptive-heade
     header.ark-ro-adaptive-header[data-ro-header-condensed][data-ro-header-compact="true"][data-ro-header-fitting] .ark-ro-adaptive-header__vehicle {
         flex: 0 0 auto;
         max-width: 15rem;
+    }
+
+    /* The primary action leaves the row only when the names would be unreadable. */
+    header.ark-ro-adaptive-header[data-ro-header-condensed][data-ro-header-compact="true"][data-ro-header-fitting][data-ro-header-folded="3"] .ark-ro-adaptive-header__customer {
+        max-width: 7.5rem;
+    }
+
+    header.ark-ro-adaptive-header[data-ro-header-condensed][data-ro-header-compact="true"][data-ro-header-fitting][data-ro-header-folded="3"] .ark-ro-adaptive-header__vehicle {
+        max-width: 10.5rem;
     }
 
     header.ark-ro-adaptive-header[data-ro-header-condensed][data-ro-header-compact="true"] .ark-ro-adaptive-header__customer > span,
@@ -2532,5 +2548,119 @@ header.ark-ro-adaptive-header[data-ro-header-condensed] > .ark-ro-adaptive-heade
 @media (max-width: 767.98px) {
     [data-ark-ro-workspace][data-worksheet-root] #repair-order-workspace-tabs [data-workspace-tab] > :is([data-inspection-posture], [data-workspace-tab-count]) {
         margin-left: 0.25rem !important;
+    }
+}
+
+/* Details panel: labels keep whole words and values get the room they need. */
+header.ark-ro-adaptive-header[data-ro-header-condensed] #ro-identity-band .ark-identity-panel dl.row > dt,
+header.ark-ro-adaptive-header[data-ro-header-condensed] #ro-identity-band .ark-identity-panel .ark-ro-visit-commands__workflow .row > .col-4 {
+    overflow-wrap: normal;
+    word-break: normal;
+    hyphens: none;
+}
+
+header.ark-ro-adaptive-header[data-ro-header-condensed] #ro-identity-band .ark-identity-panel dl.row > dd.text-break {
+    overflow-wrap: break-word !important;
+    word-break: normal !important;
+}
+
+header.ark-ro-adaptive-header[data-ro-header-condensed] #ro-identity-band .ark-identity-panel > section:not([data-identity-present="service-history"]) dl.row {
+    display: grid;
+    grid-template-columns: fit-content(7.5rem) minmax(0, 1fr);
+    column-gap: 0.625rem;
+    align-items: baseline;
+}
+
+header.ark-ro-adaptive-header[data-ro-header-condensed] #ro-identity-band .ark-identity-panel > section:not([data-identity-present="service-history"]) dl.row > :is(dt, dd),
+header.ark-ro-adaptive-header[data-ro-header-condensed] #ro-identity-band .ark-identity-panel .ark-ro-visit-commands__workflow .row > [class*="col-"] {
+    width: auto;
+    min-width: 0;
+}
+
+header.ark-ro-adaptive-header[data-ro-header-condensed] #ro-identity-band .ark-identity-panel > section[data-identity-present] dl.ark-ro-visit__facts.row,
+header.ark-ro-adaptive-header[data-ro-header-condensed] #ro-identity-band .ark-identity-panel .ark-ro-visit-commands__workflow .row {
+    display: grid;
+    grid-template-columns: 5.5rem minmax(0, 1fr);
+    column-gap: 0.625rem;
+}
+
+header.ark-ro-adaptive-header[data-ro-header-condensed] #ro-identity-band .ark-identity-panel .ark-ro-visit__facts.row > :not(dt, dd),
+header.ark-ro-adaptive-header[data-ro-header-condensed] #ro-identity-band .ark-identity-panel .ark-ro-visit-commands__workflow .row > :not(.col-4, .col-8) {
+    grid-column: 1 / -1;
+}
+
+header.ark-ro-adaptive-header[data-ro-header-condensed] #ro-identity-band .ark-identity-panel :is(.ops-visit-inline-trigger, .ark-visit-inline-trigger) {
+    white-space: normal;
+    overflow-wrap: break-word;
+}
+
+@media (min-width: 992px) and (orientation: landscape), (min-width: 1100px) {
+    header.ark-ro-adaptive-header[data-ro-header-condensed] #ro-identity-band .ark-identity-panel > section {
+        padding-inline: 0.75rem !important;
+    }
+
+    header.ark-ro-adaptive-header[data-ro-header-condensed] #ro-identity-band .ark-identity-panel > [data-identity-present="customer"] {
+        flex: 0 0 27%;
+        width: 27%;
+    }
+
+    header.ark-ro-adaptive-header[data-ro-header-condensed] #ro-identity-band .ark-identity-panel > [data-identity-present="vehicle"] {
+        flex: 0 0 25%;
+        width: 25%;
+    }
+
+    header.ark-ro-adaptive-header[data-ro-header-condensed] #ro-identity-band .ark-identity-panel > [data-identity-present="visit"] {
+        flex: 0 0 29%;
+        width: 29%;
+    }
+
+    header.ark-ro-adaptive-header[data-ro-header-condensed] #ro-identity-band .ark-identity-panel > [data-identity-present="service-history"] {
+        flex: 0 0 19%;
+        width: 19%;
+    }
+}
+
+@media (min-width: 992px) and (max-width: 1199.98px) and (orientation: landscape), (min-width: 1100px) and (max-width: 1199.98px) {
+    header.ark-ro-adaptive-header[data-ro-header-condensed] #ro-identity-band .ark-identity-panel > section[data-identity-present] {
+        flex: 0 0 50%;
+        width: 50%;
+    }
+
+    header.ark-ro-adaptive-header[data-ro-header-condensed] #ro-identity-band .ark-identity-panel > :nth-child(odd) {
+        border-inline-start: 0;
+    }
+
+    header.ark-ro-adaptive-header[data-ro-header-condensed] #ro-identity-band .ark-identity-panel > :nth-child(n + 3) {
+        border-top: var(--tblr-border-width) solid var(--tblr-border-color);
+    }
+}
+
+@media (min-width: 768px) and (max-width: 1199.98px) {
+    header.ark-ro-adaptive-header[data-ro-header-condensed][data-ro-header-compact="true"] {
+        gap: 0.25rem;
+        padding-inline: 0.375rem;
+    }
+
+    header.ark-ro-adaptive-header[data-ro-header-condensed][data-ro-header-compact="true"] .ark-ro-adaptive-header__identity {
+        gap: 0.125rem;
+        padding-inline: 0.25rem 0;
+    }
+
+    header.ark-ro-adaptive-header[data-ro-header-condensed][data-ro-header-compact="true"] .ark-ro-adaptive-header__customer,
+    header.ark-ro-adaptive-header[data-ro-header-condensed][data-ro-header-compact="true"] .ark-ro-adaptive-header__vehicle {
+        padding-inline: 0.25rem;
+    }
+
+    header.ark-ro-adaptive-header[data-ro-header-condensed][data-ro-header-compact="true"] .ark-ro-adaptive-header__actions {
+        padding-right: 0.25rem;
+    }
+
+    header.ark-ro-adaptive-header[data-ro-header-condensed][data-ro-header-compact="true"][data-ro-header-folded="4"] .ark-ro-adaptive-header__customer-name,
+    header.ark-ro-adaptive-header[data-ro-header-condensed][data-ro-header-compact="true"][data-ro-header-folded="4"] .ark-ro-adaptive-header__vehicle > span:first-child {
+        font-size: 0.8125rem;
+    }
+
+    header.ark-ro-adaptive-header[data-ro-header-condensed][data-ro-header-compact="true"][data-ro-header-folded="4"] .badge {
+        padding-inline: 0.375rem;
     }
 }

@@ -9,18 +9,12 @@
 @endphp
 
 @if (filled($focusDate))
-    <div class="card card-sm" data-schedule-request-availability>
-        <div class="card-body d-flex flex-wrap align-items-start justify-content-between gap-3">
-            <div class="min-w-0">
-                <div class="subheader">Appointment Requests</div>
-                <div class="fw-medium">
-                    @if ($requestable)
-                        Accepting public requests this day
-                    @else
-                        Not accepting public requests this day
-                    @endif
-                </div>
-                <div class="small text-secondary">
+    <x-tabler.panel title="Appointment Requests" icon="calendar-stats" collapsible :open="(bool) $exception" data-schedule-request-availability>
+        <x-slot:aside><x-tabler.badge :tone="$requestable ? 'success' : 'neutral'">{{ $requestable ? 'On' : 'Off' }}</x-tabler.badge></x-slot:aside>
+        <div class="ark-panel__body ark-sched-requests">
+            <div>
+                <div class="fw-bold">{{ $requestable ? 'Accepting public requests this day' : 'Not accepting public requests this day' }}</div>
+                <p class="ark-flow__hint">
                     Controls appointment request availability. Does not change Business Hours or staff scheduling.
                     @if ($exception)
                         · Override: {{ $exception->mode }}@if (filled($exception->reason)) ({{ $exception->reason }})@endif
@@ -29,64 +23,42 @@
                     @else
                         · Weekly default: on
                     @endif
-                </div>
+                </p>
             </div>
-
-            <div class="d-flex flex-wrap align-items-end gap-2">
+            <form method="POST" action="{{ route('operations.appointments.request-availability') }}" class="ark-sched-requests">
+                @csrf
+                <input type="hidden" name="date" value="{{ $focusDate }}">
+                @if ($lens)
+                    <input type="hidden" name="lens" value="{{ $lens }}">
+                @endif
+                @if ($boardView)
+                    <input type="hidden" name="view" value="{{ $boardView }}">
+                @endif
+                <input type="hidden" name="mode" value="{{ $requestable ? 'disable' : 'enable' }}">
                 @if ($requestable)
-                    <form method="POST" action="{{ route('operations.appointments.request-availability') }}" class="d-flex flex-wrap align-items-end gap-2">
-                        @csrf
-                        <input type="hidden" name="date" value="{{ $focusDate }}">
-                        <input type="hidden" name="mode" value="disable">
-                        @if ($lens)
-                            <input type="hidden" name="lens" value="{{ $lens }}">
-                        @endif
-                        @if ($boardView)
-                            <input type="hidden" name="view" value="{{ $boardView }}">
-                        @endif
-                        <div>
-                            <label class="form-label small mb-1" for="schedule-request-reason">Reason (Optional)</label>
-                            <input
-                                id="schedule-request-reason"
-                                type="text"
-                                name="reason"
-                                maxlength="255"
-                                placeholder="Fully booked, short staffed…"
-                                class="form-control form-control-sm"
-                            >
-                        </div>
-                        <button type="submit" class="btn btn-sm btn-warning">Disable Appointment Requests</button>
-                    </form>
+                    <div>
+                        <label class="form-label" for="schedule-request-reason">Reason (Optional)</label>
+                        <input id="schedule-request-reason" type="text" name="reason" maxlength="255" placeholder="Fully booked, short staffed…" class="form-control">
+                    </div>
+                    <button type="submit" class="btn btn-outline-warning">Disable Appointment Requests</button>
                 @else
-                    <form method="POST" action="{{ route('operations.appointments.request-availability') }}">
-                        @csrf
-                        <input type="hidden" name="date" value="{{ $focusDate }}">
-                        <input type="hidden" name="mode" value="enable">
-                        @if ($lens)
-                            <input type="hidden" name="lens" value="{{ $lens }}">
-                        @endif
-                        @if ($boardView)
-                            <input type="hidden" name="view" value="{{ $boardView }}">
-                        @endif
-                        <button type="submit" class="btn btn-sm btn-success">Accept Appointment Requests This Day</button>
-                    </form>
+                    <button type="submit" class="btn btn-success">Accept Appointment Requests This Day</button>
                 @endif
-
-                @if ($exception)
-                    <form method="POST" action="{{ route('operations.appointments.request-availability') }}">
-                        @csrf
-                        <input type="hidden" name="date" value="{{ $focusDate }}">
-                        <input type="hidden" name="mode" value="clear">
-                        @if ($lens)
-                            <input type="hidden" name="lens" value="{{ $lens }}">
-                        @endif
-                        @if ($boardView)
-                            <input type="hidden" name="view" value="{{ $boardView }}">
-                        @endif
-                        <button type="submit" class="btn btn-sm">Clear Override</button>
-                    </form>
+            </form>
+            @if ($exception)
+                <form method="POST" action="{{ route('operations.appointments.request-availability') }}" class="ark-sched-requests">
+                @csrf
+                <input type="hidden" name="date" value="{{ $focusDate }}">
+                @if ($lens)
+                    <input type="hidden" name="lens" value="{{ $lens }}">
                 @endif
-            </div>
+                @if ($boardView)
+                    <input type="hidden" name="view" value="{{ $boardView }}">
+                @endif
+                <input type="hidden" name="mode" value="clear">
+                    <button type="submit" class="btn">Clear Override</button>
+                </form>
+            @endif
         </div>
-    </div>
+    </x-tabler.panel>
 @endif

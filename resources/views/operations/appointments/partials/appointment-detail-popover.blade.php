@@ -82,6 +82,9 @@
                 <label class="form-label small mb-1" for="schedule-assign-tech-{{ $appointmentId }}">Technician</label>
                 <select id="schedule-assign-tech-{{ $appointmentId }}" name="technician_user_id" class="form-select form-select-sm mb-2">
                     <option value="">Unassigned</option>
+                    @if (filled($card['technician_user_id'] ?? null) && ! collect($assignOptions['technicians'])->contains('id', (int) $card['technician_user_id']))
+                        <option value="{{ $card['technician_user_id'] }}" selected>{{ $card['technician_label'] ?? 'Current technician' }}</option>
+                    @endif
                     @foreach ($assignOptions['technicians'] as $technician)
                         <option
                             value="{{ $technician['id'] }}"
@@ -94,6 +97,9 @@
                 <label class="form-label small mb-1" for="schedule-assign-bay-{{ $appointmentId }}">Bay</label>
                 <select id="schedule-assign-bay-{{ $appointmentId }}" name="workstation_id" class="form-select form-select-sm mb-2">
                     <option value="">Unassigned</option>
+                    @if (filled($card['workstation_id'] ?? null) && ! collect($assignOptions['workstations'])->contains('id', (int) $card['workstation_id']))
+                        <option value="{{ $card['workstation_id'] }}" selected>{{ $card['workstation_label'] ?? 'Current bay' }}</option>
+                    @endif
                     @foreach ($assignOptions['workstations'] as $bay)
                         <option
                             value="{{ $bay['id'] }}"
@@ -107,6 +113,9 @@
                     <label class="form-label small mb-1" for="schedule-assign-truck-{{ $appointmentId }}">Truck</label>
                     <select id="schedule-assign-truck-{{ $appointmentId }}" name="service_truck_id" class="form-select form-select-sm mb-2">
                         <option value="">Unassigned</option>
+                        @if (filled($card['service_truck_id'] ?? null) && ! collect($assignOptions['trucks'] ?? [])->contains('id', (int) $card['service_truck_id']))
+                            <option value="{{ $card['service_truck_id'] }}" selected>{{ $card['service_truck_name'] ?? 'Current truck' }}</option>
+                        @endif
                         @foreach (($assignOptions['trucks'] ?? []) as $truck)
                             <option
                                 value="{{ $truck['id'] }}"

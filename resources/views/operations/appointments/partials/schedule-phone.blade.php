@@ -1,184 +1,177 @@
 @php
-    $phoneCards = collect($w['cards'] ?? []);
-    $bayCards = $phoneCards->filter(fn (array $card): bool => filled($card['workstation_id'] ?? null))->groupBy(fn (array $card): string => (string) ($card['workstation_label'] ?? 'Bay'));
-    $bayLanes = collect($w['lane_rows'] ?? [])
-        ->filter(fn (array $lane): bool => str_starts_with((string) ($lane['key'] ?? ''), 'ws-') && ($lane['key'] ?? '') !== 'ws-none' && ($lane['key'] ?? '') !== 'ws-legacy')
-        ->values();
-    $truckCards = $phoneCards->filter(fn (array $card): bool => filled($card['service_truck_id'] ?? null))->groupBy(fn (array $card): string => (string) ($card['service_truck_name'] ?? 'Truck'));
+    use Illuminate\Support\Carbon;
+
+    $phoneCards = collect($w['cards'] ?? [])->sortBy('starts_at')->values();
+    $operationMode = \App\Ark\Operations\Settings\ShopSettings::current()->serviceOperationMode();
+    $minutesOf = fn (string $time): int => ((int) Carbon::parse($time)->format('G') * 60) + (int) Carbon::parse($time)->format('i');
+    $spanLabel = fn ($cards): string => $cards->isEmpty() ? 'Open' : $cards->first()['time_label'].'–'.$cards->sortBy('ends_at')->last()['ends_label'];
+
+    // Every booked appointment lands in exactly one section, whatever the shop's operating mode.
+    $truckBooked = $phoneCards->filter(fn (array $card): bool => filled($card['service_truck_id'] ?? null));
+    $bayBooked = $phoneCards->filter(fn (array $card): bool => empty($card['service_truck_id']) && filled($card['workstation_id'] ?? null));
     $unassignedCards = $phoneCards->filter(fn (array $card): bool => empty($card['workstation_id']) && empty($card['service_truck_id']));
-    $openLabel = filled($w['open_time'] ?? null)
-        ? \Illuminate\Support\Carbon::createFromFormat('H:i', (string) $w['open_time'])->format('g:i A')
-        : '9:00 AM';
-    $firstBayLabel = $bayLanes->first()['label'] ?? 'Bay 1';
-    $openBayLane = $bayLanes->first(fn (array $lane): bool => collect($lane['cards'] ?? [])->isEmpty());
-    $nextOpeningLabel = ! empty($w['day_closed'])
-        ? 'The shop is closed on this day. Appointments can still be scheduled.'
-        : ($openBayLane
-            ? 'Next opening · '.($openBayLane['label'] ?? $firstBayLabel).' at '.$openLabel
-            : null);
-    $usesBays = \App\Ark\Operations\Settings\ShopSettings::current()->serviceOperationMode()->usesBays();
-    $usesTrucks = \App\Ark\Operations\Settings\ShopSettings::current()->serviceOperationMode()->usesTrucks();
+
+    $lanesFor = function (array $options, $booked, string $key, string $labelKey, string $fallback) {
+        $lanes = collect($options)->mapWithKeys(fn (array $option): array => [(int) $option['id'] => ['label' => $option['label'], 'cards' => collect()]]);
+        foreach ($booked->groupBy(fn (array $card): int => (int) $card[$key]) as $id => $cards) {
+            $lanes->put($id, ['label' => $lanes[$id]['label'] ?? ($cards->first()[$labelKey] ?? $fallback), 'cards' => $cards->values()]);
+        }
+
+        return $lanes->values();
+    };
+    $bayLanes = $lanesFor($operationMode->usesBays() ? ($w['assign_options']['workstations'] ?? []) : [], $bayBooked, 'workstation_id', 'workstation_label', 'Bay');
+    $truckLanes = $lanesFor($w['assign_options']['trucks'] ?? [], $truckBooked, 'service_truck_id', 'service_truck_name', 'Truck');
+    $showBays = $operationMode->usesBays() || $bayLanes->isNotEmpty();
+    $showTrucks = $operationMode->usesTrucks() || $truckLanes->isNotEmpty();
+
     $shopNow = \App\Ark\Operations\Settings\ShopDisplayTimezone::now();
     $showPhoneNow = (string) ($w['focus_date'] ?? '') === $shopNow->toDateString();
     $phoneNowLabel = $shopNow->format('g:i A');
-    $scaleStart = 9 * 60;
-    $scaleEnd = 18 * 60;
-    $barStyle = function (array $card) use ($scaleStart, $scaleEnd): string {
-        $start = \Illuminate\Support\Carbon::parse((string) ($card['starts_at'] ?? 'now'));
-        $end = \Illuminate\Support\Carbon::parse((string) ($card['ends_at'] ?? $card['starts_at'] ?? 'now'));
-        $startMin = ((int) $start->format('G') * 60) + (int) $start->format('i');
-        $endMin = ((int) $end->format('G') * 60) + (int) $end->format('i');
-        $span = max(1, $scaleEnd - $scaleStart);
-        $left = max(0, min(100, (($startMin - $scaleStart) / $span) * 100));
-        $width = max(4, min(100 - $left, (($endMin - $startMin) / $span) * 100));
+    $openMin = $minutesOf((string) ($w['open_time'] ?? '08:00'));
+    $closeMin = $openMin + (int) ($w['grid_minutes'] ?? 540);
+    $fromMin = $showPhoneNow ? max($openMin, (int) (ceil($minutesOf($shopNow->format('H:i')) / 15) * 15)) : $openMin;
+    $clock = fn (int $minutes, string $format = 'g:i A'): string => Carbon::today()->addMinutes($minutes)->format($format);
 
-        return 'left: '.$left.'%; width: '.$width.'%;';
+    $nextOpening = function ($lanes) use ($w, $minutesOf, $fromMin, $closeMin, $clock): ?string {
+        if (! empty($w['day_closed'])) {
+            return null;
+        }
+        $best = null;
+        foreach ($lanes as $lane) {
+            $at = $fromMin;
+            foreach ($lane['cards'] as $card) {
+                if ($minutesOf($card['starts_at']) >= $at + 60) {
+                    break;
+                }
+                $at = max($at, $minutesOf($card['ends_at']));
+            }
+            if ($at + 60 <= $closeMin && ($best === null || $at < $best[0])) {
+                $best = [$at, $lane['label']];
+            }
+        }
+
+        return $best ? 'Next opening · '.$best[1].' at '.$clock($best[0]) : null;
     };
+
+    $scaleStart = (int) (floor(min($openMin, $phoneCards->map(fn ($card) => $minutesOf($card['starts_at']))->min() ?? $openMin) / 60) * 60);
+    $scaleEnd = (int) (ceil(max($closeMin, $phoneCards->map(fn ($card) => $minutesOf($card['ends_at']))->max() ?? $closeMin) / 60) * 60);
+    $scaleSpan = max(60, $scaleEnd - $scaleStart);
+    $scaleTicks = collect([0, 1, 2, 3])->map(fn (int $i): string => $clock($scaleStart + (int) round($scaleSpan * $i / 3 / 60) * 60, 'g A'));
+    $barStyle = function (array $card) use ($minutesOf, $scaleStart, $scaleSpan): string {
+        $start = $minutesOf($card['starts_at']);
+        $left = max(0, min(96, (($start - $scaleStart) / $scaleSpan) * 100));
+        $width = max(4, min(100 - $left, (($minutesOf($card['ends_at']) - $start) / $scaleSpan) * 100));
+
+        return 'left: '.round($left, 2).'%; width: '.round($width, 2).'%;';
+    };
+    $justAssigned = (int) session('assigned_appointment_id');
+    $sections = array_filter([
+        'bays' => $showBays ? ['title' => 'Shop bays', 'filter' => 'Bays', 'icon' => 'building', 'lanes' => $bayLanes, 'empty' => 'No bays are set up for scheduling.', 'unit' => 'appointment'] : null,
+        'trucks' => $showTrucks ? ['title' => 'Service trucks', 'filter' => 'Trucks', 'icon' => 'truck', 'lanes' => $truckLanes, 'empty' => 'No service trucks are set up for scheduling.', 'unit' => 'stop'] : null,
+    ]);
 @endphp
-<div class="ark-schedule-phone" data-schedule-phone>
-    <div class="ark-schedule-phone__heading d-flex justify-content-between align-items-center mb-2">
-        <h2 class="h3 mb-0">Service Schedule</h2>
-        <a href="{{ route('operations.schedule') }}" class="btn btn-sm btn-primary">Book</a>
-    </div>
-    <div class="ark-schedule-phone__day" data-schedule-phone-day>
-        <a href="{{ route('operations.appointments.index', ['day' => $w['nav_prev_date'] ?? null, 'view' => 'day']) }}" class="btn btn-sm btn-icon" aria-label="Previous day">‹</a>
-        <span>{{ $w['focus_label'] ?? '' }}</span>
-        <a href="{{ route('operations.appointments.index', ['day' => $w['nav_next_date'] ?? null, 'view' => 'day']) }}" class="btn btn-sm btn-icon" aria-label="Next day">›</a>
-    </div>
+<div class="ark-sched-phone" data-schedule-phone>
+    @include('operations.appointments.partials.schedule-phone-nav', ['w' => $w, 'queryBase' => $queryBase ?? null])
     @if ($showPhoneNow)
-        <div class="small text-secondary mb-2" data-schedule-phone-now>Current shop time · {{ $phoneNowLabel }}</div>
+        <p class="ark-flow__hint" data-schedule-phone-now>Current shop time · {{ $phoneNowLabel }}</p>
     @endif
 
-    <div class="ark-schedule-phone__filters mb-2" data-schedule-phone-filters>
-        <button type="button" class="btn btn-sm btn-primary" data-phone-filter="all">All</button>
-        @if ($usesBays)
-            <button type="button" class="btn btn-sm" data-phone-filter="bays">Bays</button>
-        @endif
-        @if ($usesTrucks)
-            <button type="button" class="btn btn-sm" data-phone-filter="trucks">Trucks</button>
-        @endif
-        <button type="button" class="btn btn-sm" data-phone-filter="appointments">Appointments</button>
+    <div class="ark-filters ark-sched-phone__filters" data-schedule-phone-filters>
+        <button type="button" class="btn btn-primary" data-phone-filter="all" aria-pressed="true">All</button>
+        @foreach ($sections as $key => $section)
+            <button type="button" class="btn" data-phone-filter="{{ $key }}" aria-pressed="false">{{ $section['filter'] }}</button>
+        @endforeach
+        <button type="button" class="btn" data-phone-filter="appointments" aria-pressed="false">Appointments</button>
     </div>
 
-    @if ($usesBays)
-        <section class="card mb-3" data-schedule-phone-bays data-phone-section="bays">
-            <div class="card-header">
-                <h3 class="card-title">Shop bays</h3>
-                <div class="card-actions">{{ $bayLanes->count() }}</div>
-            </div>
-            <div class="ark-schedule-phone__scale px-3 pt-2 text-secondary small">
-                <span>9 AM</span><span>12 PM</span><span>3 PM</span><span>6 PM</span>
-            </div>
-            <div class="list-group list-group-flush">
-                @forelse ($bayLanes as $lane)
-                    @php
-                        $cards = collect($lane['cards'] ?? []);
-                    @endphp
-                    <div class="list-group-item{{ $cards->contains(fn (array $card): bool => filled($card['workstation_id'] ?? null)) ? ' ark-schedule-phone__assigned' : '' }}">
-                        <div class="d-flex justify-content-between gap-2">
-                            <div class="fw-medium">{{ $lane['label'] }}</div>
-                            <div class="small text-secondary">
-                                @if ($cards->isNotEmpty())
-                                    {{ $cards->first()['time_label'] ?? '' }}–{{ $cards->sortBy('ends_at')->last()['ends_label'] ?? '' }}
-                                @else
-                                    Open
-                                @endif
-                            </div>
-                        </div>
-                        @forelse ($cards as $card)
-                            <a href="{{ $card['show_url'] }}" class="d-block mt-1">
-                                {{ $card['vehicle_label'] ?? 'Vehicle' }} · {{ $card['concern'] }}
-                            </a>
-                            <div class="d-flex justify-content-between gap-2 mt-1">
-                                <span class="small text-secondary">{{ filled($card['technician_label'] ?? null) ? $card['technician_label'] : 'Unassigned' }}</span>
-                                @if (filled($card['workstation_id'] ?? null))
-                                    <span class="badge bg-green-lt">Assigned</span>
-                                @endif
-                            </div>
-                            <div class="ark-schedule-phone__bar" aria-hidden="true"><span style="{{ $barStyle($card) }}"></span></div>
-                        @empty
-                            <div class="small text-secondary mt-1">No appointment</div>
-                        @endforelse
-                    </div>
-                @empty
-                    <div class="list-group-item text-secondary">No bay appointments on this day.</div>
-                @endforelse
-            </div>
-            @if (filled($nextOpeningLabel))
-                <div class="card-body py-2 small" data-schedule-phone-next-opening>{{ $nextOpeningLabel }}</div>
-            @endif
-        </section>
+    @if (session('status'))
+        <x-tabler.notice tone="success" :title="session('status')" role="status" data-schedule-phone-assigned>{{ session('assignment_summary') }}</x-tabler.notice>
+    @endif
+    @if (! empty($w['day_closed']))
+        <x-tabler.notice tone="neutral" icon="calendar">The shop is closed on this day. Appointments can still be scheduled.</x-tabler.notice>
     @endif
 
-    @if ($usesTrucks)
-        <section class="card mb-3" data-schedule-phone-trucks data-phone-section="trucks">
-            <div class="card-header">
-                <h3 class="card-title">Service trucks</h3>
-                <div class="card-actions">{{ $truckCards->count() }}</div>
-            </div>
-            <div class="ark-schedule-phone__scale px-3 pt-2 text-secondary small">
-                <span>9 AM</span><span>12 PM</span><span>3 PM</span><span>6 PM</span>
-            </div>
-            <div class="list-group list-group-flush">
-                @forelse ($truckCards as $truckLabel => $cards)
-                    <div class="list-group-item">
-                        <div class="d-flex justify-content-between gap-2">
-                            <div class="fw-medium">{{ $truckLabel }} · {{ $cards->count() }} {{ $cards->count() === 1 ? 'stop' : 'stops' }}</div>
-                            <div class="small text-secondary">{{ $cards->sortBy('starts_at')->first()['time_label'] ?? '' }}–{{ $cards->sortBy('ends_at')->last()['ends_label'] ?? '' }}</div>
+    @foreach ($sections as $key => $section)
+        @php $opening = $nextOpening($section['lanes']); @endphp
+        <x-tabler.panel :title="$section['title']" :icon="$section['icon']" :level="3" collapsible class="ark-panel--count" data-schedule-phone-group="{{ $key }}" data-phone-section="{{ $key }}">
+            <x-slot:aside><x-tabler.badge tone="action">{{ $section['lanes']->count() }}</x-tabler.badge></x-slot:aside>
+            @if ($section['lanes']->isEmpty())
+                <p class="ark-panel__empty">{{ $section['empty'] }}</p>
+            @else
+                <div class="ark-sched-phone__scale" aria-hidden="true">
+                    @foreach ($scaleTicks as $tick)<span>{{ $tick }}</span>@endforeach
+                </div>
+                @foreach ($section['lanes'] as $lane)
+                    <div class="ark-sched-lane">
+                        <div class="ark-sched-lane__head">
+                            <strong>{{ $lane['label'] }}</strong>
+                            @if ($lane['cards']->count() > 1)
+                                <span class="ark-row__detail">{{ $lane['cards']->count() }} {{ $section['unit'] }}s</span>
+                            @endif
+                            <span class="ark-sched-lane__time">{{ $spanLabel($lane['cards']) }}</span>
                         </div>
-                        @foreach ($cards->sortBy('starts_at') as $card)
-                            <a href="{{ $card['show_url'] }}" class="d-block mt-2">
-                                <span class="fw-medium">{{ $card['vehicle_label'] ?? $card['customer_name'] }}</span>
-                                <span class="d-block small">{{ $card['concern'] }}</span>
-                                <span class="d-block small text-secondary">{{ $card['time_label'] }}–{{ $card['ends_label'] }}@if (filled($card['technician_label'] ?? null)) · {{ $card['technician_label'] }}@endif</span>
+                        <div class="ark-timeline" aria-hidden="true">
+                            @foreach ($lane['cards'] as $card)<span style="{{ $barStyle($card) }}"></span>@endforeach
+                        </div>
+                        @foreach ($lane['cards'] as $card)
+                            <a href="{{ $card['show_url'] }}" @class(['ark-sched-lane__stop', 'is-new' => $justAssigned === (int) $card['id']])>
+                                <span class="ark-row__body">
+                                    <span class="ark-sched-lane__what"><strong>{{ $card['vehicle_label'] ?? $card['customer_name'] }}</strong>@if (filled($card['concern'])) · {{ $card['concern'] }}@endif</span>
+                                    <span class="ark-row__detail">@if ($lane['cards']->count() > 1){{ $card['time_label'] }}–{{ $card['ends_label'] }} · @endif{{ filled($card['technician_label'] ?? null) ? $card['technician_label'] : 'No technician' }}</span>
+                                </span>
+                                @if ($justAssigned === (int) $card['id'])
+                                    <x-tabler.badge tone="success" icon="check">Assigned</x-tabler.badge>
+                                @elseif (! in_array($card['status'] ?? '', ['scheduled', 'confirmed'], true))
+                                    <x-tabler.badge :tone="($card['status'] ?? '') === 'no_show' ? 'danger' : 'info'">{{ $card['status_label'] }}</x-tabler.badge>
+                                @endif
+                                <x-tabler.icon name="chevron-right" class="ark-row__chevron" />
                             </a>
-                            <div class="ark-schedule-phone__bar" aria-hidden="true"><span style="{{ $barStyle($card) }}"></span></div>
                         @endforeach
                     </div>
-                @empty
-                    <div class="list-group-item text-secondary">No truck appointments on this day.</div>
-                @endforelse
-            </div>
-        </section>
+                @endforeach
+                @if ($opening)
+                    <div class="ark-strip ark-sched-phone__opening" data-schedule-phone-next-opening><x-tabler.icon name="clock" />{{ $opening }}</div>
+                @endif
+            @endif
+        </x-tabler.panel>
+    @endforeach
+
+    @if ($unassignedCards->isNotEmpty())
+        <x-tabler.panel title="Unassigned" icon="calendar-time" :level="3" class="ark-panel--count" data-schedule-phone-unassigned data-phone-section="appointments">
+            <x-slot:aside><x-tabler.badge tone="warning">{{ $unassignedCards->count() }}</x-tabler.badge></x-slot:aside>
+            @foreach ($unassignedCards as $card)
+                <x-tabler.row :href="$card['show_url']" :chevron="false" :title="$card['time_label'].' · '.($card['vehicle_label'] ?? $card['customer_name'])">
+                    <span class="ark-row__detail">{{ $card['concern'] }}@if (in_array(($card['service_location_type'] ?? null), ['customer_site', 'fleet_site'], true)) <x-tabler.badge tone="warning">Mobile</x-tabler.badge>@endif</span>
+                    <x-slot:actions>
+                        <a href="{{ route('operations.appointments.assign.show', $card['id']) }}" class="btn btn-primary ark-btn-compact">Assign</a>
+                    </x-slot:actions>
+                </x-tabler.row>
+            @endforeach
+        </x-tabler.panel>
+    @else
+        <x-tabler.notice :tone="$phoneCards->isEmpty() ? 'neutral' : 'success'" :icon="$phoneCards->isEmpty() ? 'calendar' : null" data-schedule-phone-all-assigned data-phone-section="appointments">{{ $phoneCards->isEmpty() ? 'No appointments on this day' : 'All appointments assigned' }}</x-tabler.notice>
     @endif
 
-    <section class="card mb-3" data-schedule-phone-unassigned data-phone-section="appointments">
-        <div class="card-header">
-            <h3 class="card-title">Unassigned</h3>
-            <div class="card-actions">{{ $unassignedCards->count() }}</div>
-        </div>
-        <div class="list-group list-group-flush">
-            @forelse ($unassignedCards as $card)
-                <div class="list-group-item">
-                    <div class="fw-medium">{{ $card['time_label'] }} · {{ $card['vehicle_label'] ?? $card['customer_name'] }}</div>
-                    <div class="small text-secondary">{{ $card['concern'] }}</div>
-                    @if (in_array(($card['service_location_type'] ?? null), ['customer_site', 'fleet_site'], true))
-                        <span class="badge bg-yellow-lt">Mobile</span>
-                    @endif
-                    <div class="btn-list mt-2">
-                        <a href="{{ $card['show_url'] }}" class="btn btn-sm">Open</a>
-                        <a href="{{ route('operations.appointments.assign.show', $card['id']) }}" class="btn btn-sm btn-primary">Assign</a>
-                    </div>
-                </div>
-            @empty
-                <div class="list-group-item text-secondary" data-schedule-phone-all-assigned>
-                    @if ($phoneCards->isEmpty())
-                        No appointments on this day
-                    @else
-                        All appointments assigned
-                    @endif
-                </div>
-            @endforelse
-        </div>
-    </section>
+    @if ($phoneCards->count() > $unassignedCards->count())
+        <x-tabler.panel title="All appointments" icon="list" :level="3" class="ark-panel--count" data-phone-section="list" hidden>
+            <x-slot:aside><x-tabler.badge tone="action">{{ $phoneCards->count() }}</x-tabler.badge></x-slot:aside>
+            @foreach ($phoneCards as $card)
+                <x-tabler.row :href="$card['show_url']" :title="$card['time_label'].' · '.($card['vehicle_label'] ?? $card['customer_name'])" :detail="collect([$card['concern'], $card['service_truck_name'] ?? $card['workstation_label'] ?? 'Unassigned'])->filter()->implode(' · ')" />
+            @endforeach
+        </x-tabler.panel>
+    @endif
 </div>
 <script>
     document.querySelectorAll('[data-phone-filter]').forEach((button) => {
         button.addEventListener('click', () => {
             const filter = button.getAttribute('data-phone-filter');
-            document.querySelectorAll('[data-phone-filter]').forEach((item) => item.classList.toggle('btn-primary', item === button));
+            document.querySelectorAll('[data-phone-filter]').forEach((item) => {
+                item.classList.toggle('btn-primary', item === button);
+                item.setAttribute('aria-pressed', item === button ? 'true' : 'false');
+            });
             document.querySelectorAll('[data-phone-section]').forEach((section) => {
-                section.hidden = filter !== 'all' && section.getAttribute('data-phone-section') !== filter;
+                const name = section.getAttribute('data-phone-section');
+                section.hidden = name === 'list' ? filter !== 'appointments' : (filter !== 'all' && name !== filter);
             });
         });
     });

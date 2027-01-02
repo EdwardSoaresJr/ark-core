@@ -178,7 +178,7 @@ test('technician assignment is lightweight server-owned execution context', func
 
     $this->get(route('operations.repair-orders.show', $repairOrder))
         ->assertOk()
-        ->assertSee('Assign tech…')
+        ->assertSee('Assign technician')
         ->assertSee('Execution Customer');
 
     $this->patch(route('operations.repair-orders.technician-assignment.update', $repairOrder), [

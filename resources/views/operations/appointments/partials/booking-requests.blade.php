@@ -4,20 +4,20 @@
 @endphp
 
 @if ($rows !== [])
-    <details class="card" data-schedule-booking-requests @if (($bookingRequests['for_day'] ?? 0) > 0 || count($rows) <= 5) open @endif>
+    <details class="card ark-sched-inbox" data-schedule-booking-requests @if (($bookingRequests['for_day'] ?? 0) > 0 || count($rows) <= 5) open @endif>
         <summary class="card-header d-flex align-items-center gap-2" style="cursor: pointer; list-style: none">
             <h3 class="card-title mb-0">Appointment Requests</h3>
             <span class="badge bg-orange text-orange-fg" data-booking-request-count>{{ $bookingRequests['count'] }}</span>
             @if (($bookingRequests['for_day'] ?? 0) > 0)
                 <span class="text-secondary small">{{ $bookingRequests['for_day'] }} for this day</span>
             @endif
-            <span class="ms-auto small text-secondary">Not on the schedule until you pick a time</span>
         </summary>
+        <p class="ark-flow__hint ark-sched-inbox__hint">Not on the schedule until you pick a time</p>
         <div class="list-group list-group-flush">
             @foreach ($rows as $row)
                 <div @class(['list-group-item', 'border-start border-3 border-orange' => $row['for_focus_day']]) data-booking-request-row="{{ $row['id'] }}">
                     <div class="row g-2 align-items-start">
-                        <div class="col-12 col-lg">
+                        <div class="col-12">
                             <div class="d-flex flex-wrap align-items-center gap-2">
                                 <span class="fw-bold">{{ $row['name'] }}</span>
                                 <span class="text-secondary">{{ \App\Ark\Operations\PhoneNumber::display($row['phone']) ?? $row['phone'] }}</span>
@@ -44,11 +44,11 @@
                                 <div class="small mt-1"><span class="fw-medium">{{ \App\Ark\Operations\Booking\AppointmentRequest::answerLabel($answer['label']) }}</span> {{ $answer['answer'] }}</div>
                             @endforeach
                         </div>
-                        <div class="col-12 col-lg-auto d-flex flex-wrap gap-2 align-items-start">
+                        <div class="col-12 d-flex flex-wrap gap-2 align-items-start">
                             <a href="{{ $row['schedule_url'] }}" class="btn btn-primary btn-sm" data-booking-request-schedule>Pick a Time</a>
                             <details class="dropdown" data-booking-request-decline>
                                 <summary class="btn btn-sm" style="list-style: none">Decline</summary>
-                                <div class="card card-sm position-absolute end-0 mt-1 shadow" style="z-index: 5; min-width: 18rem">
+                                <div class="card card-sm mt-2">
                                     <form method="POST" action="{{ route('operations.appointment-requests.decline', $row['id']) }}" class="card-body">
                                         @csrf
                                         @if (filled($focusDate))

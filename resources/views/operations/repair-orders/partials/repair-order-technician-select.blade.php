@@ -13,7 +13,7 @@
     $fieldId = $selectId.'-'.$repairOrder->repair_order_id;
     $menuId = $fieldId.'-menu';
     $assignedTechnician = $technicians->firstWhere('id', $repairOrder->assigned_technician_id);
-    $assignedLabel = $assignedTechnician?->name ?? 'Assign tech…';
+    $assignedLabel = $assignedTechnician?->name ?? ($repairOrder->assigned_technician_id ? $repairOrder->assignedTechnician?->name : null) ?? 'Assign technician';
 @endphp
 
 @can(ArkCapability::RepairOrdersManage->value)
@@ -64,7 +64,7 @@
                                         aria-selected="{{ $repairOrder->assigned_technician_id === null ? 'true' : 'false' }}"
                                         data-technician-option
                                         data-technician-value=""
-                                    >Assign tech…</button>
+                                    >Assign technician</button>
                                 </li>
                             @endif
                             @foreach ($technicians as $technician)
@@ -93,7 +93,7 @@
                         onchange="if (String(this.value || '') !== @js($assignedTechnicianId)) { this.form.requestSubmit(); }"
                     >
                         @if ($allowsTechnicianClear)
-                            <option value="" @selected($repairOrder->assigned_technician_id === null)>Assign tech…</option>
+                            <option value="" @selected($repairOrder->assigned_technician_id === null)>Assign technician</option>
                         @endif
                         @foreach ($technicians as $technician)
                             <option value="{{ $technician->id }}" @selected($repairOrder->assigned_technician_id === $technician->id)>{{ $technician->name }}</option>
