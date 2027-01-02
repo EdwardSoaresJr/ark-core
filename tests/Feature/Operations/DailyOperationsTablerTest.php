@@ -468,7 +468,9 @@ test('caller lookup renders in the Tabler shell with a Tabler context panel', fu
     expect($main)->toContain('action="'.route('operations.caller-lookup').'"')
         ->toContain('id="caller-phone"')
         ->toContain('name="phone"')
-        ->toContain('Lookup Caller');
+        ->toContain('Lookup Caller')
+        ->toContain('data-caller-lookup-guidance')
+        ->toContain('Who is calling and what is going on? Paste a phone number to resolve customer, vehicles, open ROs, and recent conversation.');
 
     $matched = dailyOpsTablerMain($this->actingAs($advisor)->get(route('operations.caller-lookup', ['phone' => '719-555-0142'])));
 

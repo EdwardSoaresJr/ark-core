@@ -2,7 +2,6 @@
     <x-tabler.page
         layout="focused"
         title="Lookup Caller"
-        subtitle="Who is calling and what is going on? Paste a phone number to resolve customer, vehicles, open ROs, and recent conversation."
     >
         <x-slot:actions>
             <x-tabler.page-action :href="route('operations.workboard')" icon="layout-grid" label="Shop Board" />
@@ -12,6 +11,7 @@
         </x-slot:actions>
 
         <div class="d-flex flex-column gap-3" data-caller-lookup>
+            <p class="text-secondary mb-0" data-caller-lookup-guidance>Who is calling and what is going on? Paste a phone number to resolve customer, vehicles, open ROs, and recent conversation.</p>
             <div class="card">
                 <div class="card-body p-2 p-md-3">
                     <form method="GET" action="{{ route('operations.caller-lookup') }}" role="search" aria-label="Lookup Caller">
