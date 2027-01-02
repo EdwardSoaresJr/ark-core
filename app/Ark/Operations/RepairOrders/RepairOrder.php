@@ -117,6 +117,31 @@ class RepairOrder extends Model
         return (string) $this->public_id;
     }
 
+    /**
+     * Assign a shop-facing number and public id when a row was stored without them.
+     * Uses a quiet save so closed records can be opened without rewriting other fields.
+     */
+    public function assignMissingShopIdentity(): bool
+    {
+        $fill = [];
+
+        if (! filled($this->public_id)) {
+            $fill['public_id'] = (string) Str::uuid();
+        }
+
+        if ($this->repair_order_id === null) {
+            $fill['repair_order_id'] = static::nextShopRepairOrderId();
+        }
+
+        if ($fill === []) {
+            return false;
+        }
+
+        $this->forceFill($fill)->saveQuietly();
+
+        return true;
+    }
+
     /** Next shop-facing RO number; continues legacy/import sequence and is not tied to the PK. */
     public static function nextShopRepairOrderId(): int
     {
