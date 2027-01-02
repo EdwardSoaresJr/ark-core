@@ -1090,13 +1090,13 @@ body:has(.ark-flow) .ark-page-context {
     flex: 0 1 auto;
 }
 
-.ark-flow__bar > .btn {
-    width: auto;
+
+.ark-flow__bar :not(.ark-flow__bar) > .btn {
+    width: 100%;
 }
 
 .ark-flow__bar .btn {
     gap: 0.375rem;
-    width: 100%;
     min-height: 3rem;
     padding: 0.5rem 1rem;
     font-size: 1rem;
@@ -1202,7 +1202,13 @@ body:has(.ark-flow) .ark-page-context {
     }
 
     .ark-flow__bar .btn {
-        padding-inline: 0.625rem;
+        padding-inline: 0.75rem;
+        font-size: 0.9375rem;
+    }
+
+    .ark-flow .ark-ui-heading__main,
+    .ark-flow .ark-ui-heading__title-row {
+        min-height: 0;
     }
 }
 

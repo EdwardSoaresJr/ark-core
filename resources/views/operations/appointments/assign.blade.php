@@ -52,7 +52,7 @@
     $groups = collect([
         ['show' => $mode->usesTrucks() || $truckOptions->isNotEmpty(), 'name' => 'service_truck_id', 'title' => 'Service truck', 'icon' => 'truck', 'hook' => 'data-assign-trucks', 'current' => (int) $appointment->service_truck_id, 'options' => $describe($truckOptions, 'service_truck_id'), 'none' => 'No truck', 'empty' => 'No service trucks are set up for scheduling.'],
         ['show' => $showBays, 'name' => 'workstation_id', 'title' => 'Bay', 'icon' => 'building', 'hook' => 'data-assign-bays', 'current' => (int) $appointment->workstation_id, 'options' => $describe($bayOptions, 'workstation_id'), 'none' => 'Unassigned', 'empty' => 'No bays are set up for scheduling.'],
-    ])->where('show', true);
+    ])->where('show', true)->sortBy(fn (array $group): bool => $group['options']->isEmpty());
     $allOptions = $groups->flatMap(fn (array $group) => $group['options']->map(fn (array $option): array => $option + ['field' => $group['name'], 'selected' => $group['current'] === (int) $option['id']]));
     $currentConflict = $allOptions->contains(fn (array $option): bool => $option['selected'] && $option['overlap']);
     $overlappingLabels = $allOptions->filter(fn (array $option): bool => (bool) $option['overlap'])->pluck('label')->values();
