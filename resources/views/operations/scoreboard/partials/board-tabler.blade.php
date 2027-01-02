@@ -150,7 +150,13 @@
                             <div class="h1 mb-1">{{ $performance['posted_sales_label'] }}</div>
                             <div class="small text-secondary">Posted sales this period</div>
                             <div class="small text-secondary mt-2">No monthly sales goal is set.</div>
-                            <div class="small text-secondary mt-2">{{ $performance['remaining_days'] }} days left in this period</div>
+                            <div class="small text-secondary mt-2">
+                                @if ((int) $performance['remaining_days'] > 0)
+                                    {{ $performance['remaining_days'] }} {{ \Illuminate\Support\Str::plural('day', (int) $performance['remaining_days']) }} left in this period
+                                @else
+                                    This period runs through today.
+                                @endif
+                            </div>
                         @endif
                     </div>
                 </section>

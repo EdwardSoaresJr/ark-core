@@ -620,7 +620,7 @@ final class ShopOperatingScoreboard
         $aroTarget = isset($targets['aro_target_cents']) ? (int) $targets['aro_target_cents'] : null;
         $series = $this->postedSalesSeries($period['from'], $period['to']);
         $goalCents = null;
-        $remainingDays = $this->remainingPeriodDays($period['to']);
+        $remainingDays = $this->remainingPeriodDays($this->periodCalendarEnd($period));
         $technicians = $this->technicianHours($period['from'], $period['to']);
         $billedHours = array_sum(array_map(fn (array $row): float => (float) $row['hours'], $technicians));
 
@@ -672,6 +672,21 @@ final class ShopOperatingScoreboard
         }
 
         return $series;
+    }
+
+    /**
+     * @param  array{key: string, to: Carbon}  $period
+     */
+    private function periodCalendarEnd(array $period): Carbon
+    {
+        $now = OperationalReportDateScope::shopNow();
+
+        return match ($period['key']) {
+            'today' => $now->copy()->endOfDay(),
+            'this_week' => $now->copy()->endOfWeek(),
+            'this_month' => $now->copy()->endOfMonth(),
+            default => $period['to'],
+        };
     }
 
     private function remainingPeriodDays(Carbon $to): int
