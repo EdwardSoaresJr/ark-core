@@ -281,3 +281,12 @@ test('the estimate builder keeps Manage payers compact enough for the desktop fi
         ->toContain('[data-ro-builder] #estimate-builder-rail {')
         ->toContain('[data-ro-builder] [data-ro-builder-payers] p {');
 });
+
+test('the estimate builder keeps Select parts compact enough for the desktop first viewport', function (): void {
+    $theme = (string) file_get_contents(resource_path('css/ark-theme.css'));
+
+    expect($theme)
+        ->toContain('[data-ro-builder-parts-drawer] .ark-ro-builder-drawer__panel {')
+        ->toContain('[data-ro-builder-parts-drawer] .form-control,')
+        ->toContain('[data-ro-builder-parts-drawer] .mt-3 {');
+});
