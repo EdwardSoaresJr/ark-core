@@ -38,9 +38,9 @@ class EstimateDocumentService
         private readonly EstimatePdfContentFingerprint $contentFingerprint,
     ) {}
 
-    public function createOrRefresh(RepairOrder $repairOrder, ?User $user = null): EstimateDocument
+    public function createOrRefresh(RepairOrder $repairOrder, ?User $user = null, bool $recordPreparer = true): EstimateDocument
     {
-        return DB::transaction(function () use ($repairOrder, $user): EstimateDocument {
+        return DB::transaction(function () use ($repairOrder, $user, $recordPreparer): EstimateDocument {
             $document = EstimateDocument::query()
                 ->where('repair_order_id', $repairOrder->id)
                 ->where('document_type', 'estimate')
@@ -52,11 +52,15 @@ class EstimateDocumentService
                     return $document;
                 }
 
+                $priorSnapshot = is_array($document->snapshot_json) ? $document->snapshot_json : null;
                 $snapshot = $this->preserveLegacyPricingOnlyDocuments(
                     $repairOrder,
                     $this->snapshotBuilder->build($repairOrder, $user),
-                    is_array($document->snapshot_json) ? $document->snapshot_json : null,
+                    $priorSnapshot,
                 );
+                if (! $recordPreparer) {
+                    $snapshot = $this->preservePreparedBy($snapshot, $priorSnapshot);
+                }
 
                 $document->forceFill([
                     'snapshot_json' => $snapshot,
@@ -100,11 +104,13 @@ class EstimateDocumentService
             return $document;
         }
 
+        $priorSnapshot = is_array($document->snapshot_json) ? $document->snapshot_json : null;
         $snapshot = $this->preserveLegacyPricingOnlyDocuments(
             $document->repairOrder,
             $this->snapshotBuilder->build($document->repairOrder, $user),
-            is_array($document->snapshot_json) ? $document->snapshot_json : null,
+            $priorSnapshot,
         );
+        $snapshot = $this->preservePreparedBy($snapshot, $priorSnapshot);
 
         $document->forceFill([
             'snapshot_json' => $snapshot,
@@ -146,6 +152,31 @@ class EstimateDocumentService
         }
 
         $snapshot['documents'] = $priorDocuments;
+
+        return $snapshot;
+    }
+
+    /**
+     * Opening or reprinting a living estimate must not rename who prepared it.
+     *
+     * @param  array<string, mixed>  $snapshot
+     * @param  array<string, mixed>|null  $priorSnapshot
+     * @return array<string, mixed>
+     */
+    private function preservePreparedBy(array $snapshot, ?array $priorSnapshot): array
+    {
+        $priorGeneratedBy = data_get($priorSnapshot, 'generated_by');
+        if (is_array($priorGeneratedBy) && filled($priorGeneratedBy['name'] ?? null)) {
+            $snapshot['generated_by'] = $priorGeneratedBy;
+        }
+
+        $priorAdvisorName = data_get($priorSnapshot, 'repair_order.advisor_name');
+        if (filled($priorAdvisorName)) {
+            $snapshot['repair_order'] = [
+                ...((array) ($snapshot['repair_order'] ?? [])),
+                'advisor_name' => $priorAdvisorName,
+            ];
+        }
 
         return $snapshot;
     }
@@ -369,7 +400,7 @@ class EstimateDocumentService
                 return $document;
             }
 
-            $document = $this->createOrRefresh($document->repairOrder, $user);
+            $document = $this->createOrRefresh($document->repairOrder, $user, recordPreparer: false);
 
             return $this->ensurePdfGenerated($document, $fingerprint);
         });

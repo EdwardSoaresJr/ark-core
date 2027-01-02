@@ -416,6 +416,34 @@ test('estimate document routes are permission protected', function () {
         ->assertForbidden();
 });
 
+test('opening a living estimate pdf keeps the advisor who prepared it', function () {
+    $this->seed(ArkAuthorizationSeeder::class);
+    Storage::fake('local');
+
+    $this->app->bind(PdfRenderer::class, FakeEstimatePdfRenderer::class);
+
+    [$repairOrder] = repairOrderForEstimateDocumentSnapshot();
+    $advisor = User::factory()->create(['name' => 'Molly Advisor'])->assignRole(ArkRole::Advisor->value);
+    $viewer = User::factory()->create(['name' => 'Suite Review Technician'])->assignRole(ArkRole::Advisor->value);
+
+    $this->actingAs($advisor)
+        ->post(route('operations.repair-orders.estimate-documents.store', $repairOrder))
+        ->assertRedirect();
+
+    $document = EstimateDocument::query()->firstOrFail();
+    $document->forceFill(['needs_pdf_refresh' => true])->save();
+
+    $this->actingAs($viewer)
+        ->get(route('operations.repair-orders.estimate.pdf', $repairOrder))
+        ->assertOk();
+
+    $document->refresh();
+
+    expect($document->snapshot_json['generated_by']['name'])->toBe('Molly Advisor')
+        ->and($document->snapshot_json['repair_order']['advisor_name'])->toBe('Molly Advisor')
+        ->and($repairOrder->fresh()->serviceAdvisorName())->toBe('Molly Advisor');
+});
+
 test('estimate document creation reuses one living row per repair order', function () {
     $this->seed(ArkAuthorizationSeeder::class);
     Storage::fake('local');
