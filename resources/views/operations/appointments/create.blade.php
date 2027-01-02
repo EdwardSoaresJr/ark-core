@@ -2,7 +2,6 @@
     <x-tabler.page
         layout="focused"
         title="Schedule Appointment"
-        subtitle="Book the visit first. Customer and vehicle can wait until arrival."
         pretitle="Service Schedule"
         actions-label="Schedule Navigation"
     >
@@ -10,6 +9,7 @@
             <x-tabler.page-action :href="route('operations.appointments.index')" icon="calendar" label="Back to Schedule" />
         </x-slot:actions>
 
+        <p class="text-secondary mb-3" data-schedule-guidance>Book the visit first. Customer and vehicle can wait until arrival.</p>
         <div class="d-flex flex-column gap-3" data-schedule-create>
             @if (session('status'))
                 <div class="alert alert-success mb-0" role="status">{{ session('status') }}</div>
