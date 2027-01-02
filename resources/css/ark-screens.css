@@ -29,8 +29,16 @@
     }
 
     [data-job-board-kanban] .ark-job-board-kanban-column .ark-job-board-card-band--bay {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.125rem;
         line-height: 1.35;
         white-space: normal;
+    }
+
+    [data-job-board-kanban] .ark-job-board-kanban-column .ark-job-board-card-band--bay > span:nth-child(2) {
+        display: none;
     }
 
     [data-job-board-kanban] .ark-job-board-kanban-column .ark-job-board-card-band--footer {
