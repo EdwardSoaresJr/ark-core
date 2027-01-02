@@ -36,9 +36,9 @@
                     <span class="flex-shrink-0">{{ $strip->roLabel }}</span>
                     <span class="text-secondary" aria-hidden="true">·</span>
                     @if (filled($strip->vin))
-                        <x-tabler.vin-copy-chip :vin="$strip->vin" class="flex-shrink-0" />
+                        <x-tabler.vin-copy-chip :vin="$strip->vin" :legacy="false" class="flex-shrink-0" />
                     @else
-                        <span class="flex-shrink-0 fw-normal text-secondary" data-ro-dock-vin-missing title="This vehicle has no VIN on file">VIN unavailable</span>
+                        <span class="flex-shrink-0 fw-normal text-secondary" data-ro-dock-vin-missing title="This vehicle has no VIN on file">VIN not recorded</span>
                     @endif
                     <span class="text-secondary" aria-hidden="true">·</span>
                     <span class="text-truncate">{{ $strip->customerLabel }}</span>
@@ -61,6 +61,7 @@
                     'financial' => $financial ?? null,
                     'estimatingTools' => $estimatingTools ?? null,
                     'docked' => true,
+                    'footerWorkspaceFallback' => $footerWorkspaceFallback ?? null,
                 ])
             @endisset
         </div>

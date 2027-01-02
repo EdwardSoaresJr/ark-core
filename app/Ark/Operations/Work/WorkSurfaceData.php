@@ -70,7 +70,10 @@ final class WorkSurfaceData
                 $user,
             ),
             'tasks' => $this->advisorWork->tasksForShop($user),
+            'snoozed_tasks' => $this->advisorWork->snoozedTasksForShop($user),
+            'snoozed_follow_ups' => $this->advisorWork->snoozedFollowUpsForShop($user),
             'completed_tasks' => $this->advisorWork->completedTasksForShop($user),
+            'attention_assignees' => \App\Models\User::query()->orderBy('name')->get(['id', 'name']),
             'appointments_enabled' => $appointmentsEnabled,
             'schedule' => $appointmentsEnabled
                 ? $this->upcomingSchedule->resolve(viewer: $user)

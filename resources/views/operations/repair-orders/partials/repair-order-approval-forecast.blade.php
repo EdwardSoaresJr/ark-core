@@ -55,8 +55,8 @@
 @endphp
 
 @if ($showForecast && $variant === 'staff')
-    <div class="card-body border-bottom" id="approval-forecast" data-approval-forecast>
-        <h4 class="subheader mb-2">{{ $title }}</h4>
+    <div class="card-body border-bottom py-2" id="approval-forecast" data-approval-forecast>
+        <h4 class="subheader mb-1">{{ $title }}</h4>
         <dl class="mb-0">
             <div class="d-flex justify-content-between align-items-baseline gap-3">
                 <dt class="fw-normal text-secondary">{{ $approvedLabel }}</dt>
@@ -73,18 +73,18 @@
                 <dt class="fw-normal text-secondary">
                     {{ $pendingLabel }}
                     @if ($pendingCount > 0)
-                        <span class="d-block small">{{ $pendingCountLabel }}</span>
+                        <span class="small">· {{ $pendingCountLabel }}</span>
                     @endif
                 </dt>
                 <dd class="mb-0 fw-semibold text-orange ark-money">{{ $pendingPrefix }}{{ $forecast['pending_label'] }}</dd>
             </div>
             @endif
-            <div class="d-flex justify-content-between align-items-baseline gap-3 border-top pt-2 mt-2">
+            <div class="d-flex justify-content-between align-items-baseline gap-3 border-top pt-1 mt-1">
                 <dt>{{ $projectedLabel }}</dt>
                 <dd class="mb-0 fw-bold ark-money">{{ $forecast['projected_label'] }}</dd>
             </div>
         </dl>
-        <p class="small text-secondary mt-2 mb-0">{{ $footnote }}</p>
+        <p class="small text-secondary mt-1 mb-0">{{ $footnote }}</p>
     </div>
 @elseif ($showForecast)
     <div

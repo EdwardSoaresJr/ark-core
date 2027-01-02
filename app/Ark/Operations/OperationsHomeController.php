@@ -2,6 +2,7 @@
 
 namespace App\Ark\Operations;
 
+use App\Ark\Operations\Appointments\AppointmentStaffOptions;
 use App\Ark\Operations\Financial\EstimateTotalsCalculator;
 use App\Ark\Operations\RepairOrders\RepairOrder;
 use App\Ark\Operations\Today\AdvisorHomeCardSurfaceProjection;
@@ -23,6 +24,7 @@ class OperationsHomeController
         EstimateTotalsCalculator $totalsCalculator,
         AdvisorHomeCardSurfaceProjection $homeCardSurfaces,
         JobBoardListPageBuilder $listPageBuilder,
+        AppointmentStaffOptions $staff,
     ): View {
         ShopBoardReturn::remember($request);
 
@@ -35,6 +37,18 @@ class OperationsHomeController
         $repairOrderTotals = $pageRepairOrders->mapWithKeys(fn (RepairOrder $repairOrder): array => [
             $repairOrder->id => $totalsCalculator->totalsFor($repairOrder),
         ]);
+        $occupiedBays = [];
+        foreach ($repairOrders as $repairOrder) {
+            $bayLabel = $repairOrder->shopBoardBayLabel();
+            if (filled($bayLabel)) {
+                $occupiedBays[$bayLabel] = true;
+            }
+        }
+        $configuredBayCount = $staff->schedulableWorkstations()->count();
+        $occupiedBayCount = count($occupiedBays);
+        $bayOccupancyLabel = $occupiedBayCount === 0
+            ? 'Bay occupancy not recorded'
+            : 'Bay occupancy: '.$occupiedBayCount.' of '.$configuredBayCount;
 
         return view('operations.home', [
             'cockpit' => AdvisorHomeCockpitProjection::forJobBoard(
@@ -55,6 +69,7 @@ class OperationsHomeController
             'jobBoardLayoutExplicit' => $layoutPreference['explicit'],
             'jobBoardLayout' => $layoutPreference['layout'],
             'uiPreferenceScope' => $preferenceScope,
+            'bayOccupancyLabel' => $bayOccupancyLabel,
         ]);
     }
 }

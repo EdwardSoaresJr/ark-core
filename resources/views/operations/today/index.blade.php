@@ -147,6 +147,7 @@
                     <a class="btn btn-outline-secondary" href="{{ $board['schedule_url'] ?? route('operations.schedule') }}">
                         <x-tabler.icon name="calendar" />
                         {{ $board['date_label'] ?? $headlineDate }}
+                        <x-tabler.icon name="chevron-down" />
                     </a>
                     <a class="btn btn-outline-secondary ark-shop-dashboard__board" href="{{ $dashboard->jobBoardUrl }}">
                         <x-tabler.icon name="layout-grid" />
@@ -162,11 +163,6 @@
             </header>
             @include('operations.dashboard.tabs', ['ui' => 'tabler', 'dashboardTabsStyle' => 'underline'])
             <p class="ark-shop-dashboard__setup" id="ark-dashboard-setup" hidden></p>
-            <p class="ark-shop-dashboard__car-count">
-                <span>Car Count</span>
-                <strong>{{ $dashboard->carCount }}</strong>
-                <span>{{ $openRepairOrdersLabel }}</span>
-            </p>
 
             <div class="ark-shop-dashboard__grid">
             <section class="ark-shop-dashboard__cards" aria-label="What Needs You">
@@ -192,7 +188,7 @@
             <div class="ark-shop-dashboard__split">
                 <section class="card ark-shop-dashboard__panel" aria-label="Needs attention">
                     <div class="card-header">
-                        <h2 class="card-title"><x-tabler.icon name="clock" /> Needs attention</h2>
+                        <h2 class="card-title"><x-tabler.icon name="alert-triangle" /> Needs attention</h2>
                         <span class="badge bg-yellow-lt">{{ $board['attention_total'] ?? count($board['attention'] ?? []) }}</span>
                         <a class="ms-auto" href="{{ $board['attention_url'] ?? route('operations.today') }}">View all {{ $board['attention_total'] ?? count($board['attention'] ?? []) }}</a>
                     </div>
@@ -227,7 +223,8 @@
 
                 <section class="card ark-shop-dashboard__panel" aria-label="Service Schedule">
                     <div class="card-header">
-                        <h2 class="card-title"><x-tabler.icon name="car" /> Service Schedule</h2>
+                        <h2 class="card-title"><x-tabler.icon name="stack-2" /> Bay schedule</h2>
+                        <span class="visually-hidden">Service Schedule</span>
                         <a class="ms-auto" href="{{ $board['schedule_url'] ?? route('operations.schedule') }}"><span class="ark-shop-dashboard__link-full">View schedule →</span><span class="ark-shop-dashboard__link-short">Schedule</span></a>
                     </div>
                     <div class="card-body">
@@ -343,7 +340,7 @@
 
             <section class="card ark-shop-dashboard__panel" aria-label="Today's appointments">
                 <div class="card-header">
-                    <h2 class="card-title">Today's appointments</h2>
+                    <h2 class="card-title"><x-tabler.icon name="calendar" /> Today's appointments</h2>
                     <a class="ms-auto" href="{{ route('operations.appointments.index') }}"><span class="ark-shop-dashboard__link-full">View all →</span><span class="ark-shop-dashboard__link-short">All</span></a>
                 </div>
                 <div class="table-responsive ark-shop-dashboard__appointments">
@@ -395,6 +392,11 @@
                     </table>
                 </div>
             </section>
+            <p class="ark-shop-dashboard__car-count">
+                <span>Car Count</span>
+                <strong>{{ $dashboard->carCount }}</strong>
+                <span>{{ $openRepairOrdersLabel }}</span>
+            </p>
             </div>
             </div>
             <script>

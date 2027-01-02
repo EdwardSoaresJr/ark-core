@@ -9,12 +9,22 @@
         </x-slot:actions>
 
         <div class="ark-ro-flow" data-recommendation-add>
-            <p class="text-secondary">{{ $repairOrder->customer?->name }}@if ($vehicleLabel !== '') · {{ $vehicleLabel }}@endif · {{ $concern->summary }}</p>
-            <p>Reuse an inspection finding, record a new finding, start from a canned job, or revisit deferred work. An existing recommendation is shown before another is created.</p>
+            @include('operations.repair-orders.partials.repair-order-adaptive-header', [
+                'repairOrder' => $repairOrder,
+                'surface' => 'recommendation',
+            ])
+            <a href="{{ $completeUrl }}" class="ark-ro-recommendation-add__back" data-recommendation-add-back>Complete job</a>
+            <h2 class="ark-ro-recommendation-add__title">Add recommendation</h2>
+            <p class="text-secondary">{{ $repairOrder->customer?->name }}@if ($vehicleLabel !== '') · {{ $vehicleLabel }}@endif</p>
+            <p class="text-secondary">RO #{{ $repairOrder->repair_order_id }} · {{ $concern->summary }}</p>
 
             <section class="card mb-3" data-recommendation-findings>
                 <div class="card-header">
-                    <h2 class="card-title">Inspection findings</h2>
+                    <h2 class="card-title">From this inspection</h2>
+                    <div class="card-actions">{{ $findings->count() }}</div>
+                </div>
+                <div class="card-body pb-0">
+                    <p class="mb-2">Choose a finding to reuse its notes and photos.</p>
                 </div>
                 <div class="list-group list-group-flush">
                     @forelse ($findings as $finding)
@@ -40,15 +50,46 @@
                         <div class="list-group-item text-secondary">No recorded inspection findings yet.</div>
                     @endforelse
                 </div>
-                <div class="card-body">
-                    <a href="{{ route('operations.repair-orders.inspection.show', [$repairOrder, 'return_to' => 'job', 'concern_id' => $concern->id]) }}" class="btn btn-sm">Record a new finding</a>
-                </div>
             </section>
 
+            <h2 class="h3 mb-2">Other options</h2>
+            <section class="card mb-3" data-recommendation-other>
+                <div class="list-group list-group-flush">
+                    <a href="{{ route('operations.repair-orders.inspection.show', [$repairOrder, 'return_to' => 'job', 'concern_id' => $concern->id]) }}" class="list-group-item list-group-item-action ark-ro-recommendation-add__option" data-recommendation-new-finding>
+                        <div>
+                            <div class="fw-medium">New finding</div>
+                            <div class="small text-secondary">Describe what you found</div>
+                        </div>
+                        <span aria-hidden="true">›</span>
+                    </a>
+                    @if ($canEdit)
+                        <a href="#recommendation-canned" class="list-group-item list-group-item-action ark-ro-recommendation-add__option" data-recommendation-canned-link>
+                            <div>
+                                <div class="fw-medium">Canned job</div>
+                                <div class="small text-secondary">Start with a saved service</div>
+                            </div>
+                            <span aria-hidden="true">›</span>
+                        </a>
+                    @endif
+                    <a href="#recommendation-deferred" class="list-group-item list-group-item-action ark-ro-recommendation-add__option" data-recommendation-deferred-link>
+                        <div>
+                            <div class="fw-medium">Deferred work</div>
+                            <div class="small text-secondary">Review previous recommendations</div>
+                        </div>
+                        <span aria-hidden="true">›</span>
+                    </a>
+                </div>
+            </section>
+            <div class="ark-ro-recommendation-back mb-3">
+                <a href="{{ $completeUrl }}" class="btn w-100" data-recommendation-back-complete>Back to completion</a>
+            </div>
             @if ($canEdit)
-                <section class="card mb-3" data-recommendation-canned>
+                <section class="card mb-3" id="recommendation-canned" data-recommendation-canned @if (is_array($cannedPreview)) data-recommendation-canned-open @endif>
                     <div class="card-header">
-                        <h2 class="card-title">Canned jobs</h2>
+                        <h2 class="card-title">Canned job</h2>
+                    </div>
+                    <div class="card-body pb-0">
+                        <p class="mb-2 text-secondary">Start with a saved service</p>
                     </div>
                     <div class="list-group list-group-flush">
                         @forelse ($cannedJobs as $cannedJob)
@@ -80,7 +121,7 @@
                     @endif
                 </section>
 
-                <section class="card mb-3" data-recommendation-custom>
+                <section class="card mb-3" id="recommendation-custom" data-recommendation-custom>
                     <div class="card-header">
                         <h2 class="card-title">New recommendation</h2>
                     </div>
@@ -103,9 +144,12 @@
                 </section>
             @endif
 
-            <section class="card mb-3" data-recommendation-deferred>
+            <section class="card mb-3" id="recommendation-deferred" data-recommendation-deferred>
                 <div class="card-header">
                     <h2 class="card-title">Deferred work</h2>
+                </div>
+                <div class="card-body pb-0">
+                    <p class="mb-2 text-secondary">Review previous recommendations</p>
                 </div>
                 <div class="list-group list-group-flush">
                     @forelse ($deferred as $row)
@@ -131,6 +175,7 @@
                     </div>
                 </section>
             @endif
+
         </div>
     </x-tabler.page>
 </x-operations.app>

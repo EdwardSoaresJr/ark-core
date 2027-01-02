@@ -11,6 +11,12 @@
 
     $presentation = \App\Ark\Operations\RepairOrders\RecommendationPresentation::forSnapshot($concern);
     $priorityLabel = $presentation->customerLabel();
+    $pricedLines = collect($concern['lines'] ?? [])
+        ->merge(collect($concern['work_groups'] ?? [])->flatMap(fn ($group): array => $group['lines'] ?? []))
+        ->filter(fn ($line): bool => is_array($line) && ($line['type'] ?? '') !== 'note' && ($line['type'] ?? '') !== '');
+    $laborOnlyAmount = $pricedLines->isNotEmpty()
+        && $pricedLines->every(fn ($line): bool => ($line['type'] ?? '') === 'labor');
+    $cardAmount = $concern['charge_subtotal'] ?? $concern['subtotal'] ?? '';
 
     $accentClass = match ($disposition) {
         'approved' => 'border-l-emerald-500',
@@ -23,7 +29,8 @@
 
 <article
     class="overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-sm {{ $accentClass }} border-l-4"
-    x-data="{ showDetails: false }"
+    data-estimate-concern-card
+    x-data="{ showDetails: {{ ($showLineDetails ?? false) ? 'true' : 'false' }} }"
 >
     <div class="px-4 py-4 sm:px-5">
         <div class="flex items-start justify-between gap-4">
@@ -44,7 +51,12 @@
                     ])>{{ $concern['disposition_label'] }}</p>
                 @endif
             </div>
-            <p class="shrink-0 text-base font-black tabular-nums text-slate-950">{{ $concern['charge_subtotal'] ?? $concern['subtotal'] ?? '' }}</p>
+            <p class="shrink-0 text-right">
+                @if ($laborOnlyAmount)
+                    <span class="block text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500" data-concern-labor-label>Labor</span>
+                @endif
+                <span class="text-base font-black tabular-nums text-slate-950">{{ $cardAmount }}</span>
+            </p>
         </div>
 
         @php
@@ -107,7 +119,7 @@
             @include('operations.evidence.partials.evidence-items', ['items' => $concernEvidence->reject(fn ($row) => ($primaryEvidence['id'] ?? null) === ($row['id'] ?? null))->values()])
         @endif
 
-        @if ($lineCount > 0)
+        @if ($lineCount > 0 && ! ($showLineDetails ?? false))
             <button
                 type="button"
                 class="mt-3 inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-[color:var(--public-link)] hover:text-[color:var(--public-link-hover)]"
@@ -122,7 +134,7 @@
     </div>
 
     @if ($lineCount > 0)
-        <div x-show="showDetails" x-cloak class="border-t border-slate-100 bg-slate-50/50">
+        <div x-show="showDetails" x-cloak class="border-t border-slate-100 bg-slate-50/50" data-estimate-concern-lines>
             @include('portal.partials._estimate-concern-lines', ['concern' => $concern])
         </div>
     @endif

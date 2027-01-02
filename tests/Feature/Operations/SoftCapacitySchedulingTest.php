@@ -394,7 +394,7 @@ test('unassigned appointments appear on the agenda scheduler', function () {
         ->get(route('operations.appointments.index', ['day' => '2026-06-10', 'view' => 'day']))
         ->assertOk()
         ->assertDontSee('Technicians', false)
-        ->assertDontSee('>Bays<', false)
+        ->assertSee('>Bays<', false)
         ->assertSee('Unassigned plan', false)
         ->assertSee('data-schedule-card', false)
         ->assertSee('data-schedule-popover', false)

@@ -211,11 +211,18 @@ final class RepairOrderRecommendationFlowController
             $repairOrder,
             $repairOrder->resolvedMileageIn(),
         );
+        $concern = ! empty($row['current_concern_id'])
+            ? RepairOrderConcern::query()->find($row['current_concern_id'])
+            : null;
+        $recordedStatus = $row['last_decision']
+            ?? $concern?->disposition?->label()
+            ?? $recommendation->lifecycle->label();
 
         return view('operations.repair-orders.recommendation-follow-up', [
             'repairOrder' => $repairOrder,
             'recommendation' => $recommendation,
             'row' => $row,
+            'recordedStatus' => $recordedStatus,
             'approvedTotals' => $calculator->approvedTotalsForRead($repairOrder),
             'canEdit' => ! $repairOrder->isTerminal()
                 && (bool) $request->user()?->can(ArkCapability::RepairOrdersManage->value),
@@ -250,7 +257,7 @@ final class RepairOrderRecommendationFlowController
     public function approved(Request $request, RepairOrder $repairOrder, RepairOrderConcern $concern, EstimateTotalsCalculator $calculator): View
     {
         abort_unless((int) $concern->repair_order_id === (int) $repairOrder->id, 404);
-        $repairOrder->loadMissing(['customer', 'vehicle', 'assignedTechnician', 'approvalEvents', 'concerns']);
+        $repairOrder->loadMissing(['customer', 'vehicle', 'assignedTechnician', 'approvalEvents', 'concerns', 'appointments.workstation']);
         $concern->load('lines');
 
         return view('operations.repair-orders.job-approved', [
@@ -263,7 +270,7 @@ final class RepairOrderRecommendationFlowController
 
     public function verification(Request $request, RepairOrder $repairOrder): View
     {
-        $repairOrder->loadMissing(['customer', 'vehicle', 'concerns.lines']);
+        $repairOrder->loadMissing(['customer', 'vehicle', 'assignedTechnician', 'appointments.workstation', 'appointments.serviceTruck', 'concerns.lines']);
         $findings = InspectionItem::query()
             ->whereHas('inspection', fn ($query) => $query->where('repair_order_id', $repairOrder->id))
             ->with(['measurements', 'photos'])

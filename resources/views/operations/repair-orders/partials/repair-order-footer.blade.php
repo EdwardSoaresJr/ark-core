@@ -5,6 +5,7 @@
     $workflow = $footer->workflow;
     $docked = (bool) ($docked ?? false);
     $estimatingTools = $estimatingTools ?? null;
+    $footerWorkspaceFallback = $footerWorkspaceFallback ?? null;
     $printItems = App\Ark\Operations\RepairOrders\RepairOrderPrintMenuProjection::items(
         $repairOrder,
         $financial ?? null,
@@ -29,7 +30,15 @@
     ])>
         <div class="d-flex align-items-center gap-2">
             @if ($workflow->key !== 'none')
-                @if ($workflow->opensModal)
+                @if ($workflow->opensModal && filled($footerWorkspaceFallback))
+                    <a
+                        href="{{ $footerWorkspaceFallback }}"
+                        class="btn btn-primary btn-sm"
+                        @if ($workflow->title) title="{{ $workflow->title }}" @endif
+                    >
+                        {{ $workflow->label }}
+                    </a>
+                @elseif ($workflow->opensModal)
                     <button
                         type="button"
                         class="btn btn-primary btn-sm"
@@ -75,7 +84,15 @@
             'd-none d-md-flex' => $estimatingTools !== null,
         ])>
             @foreach ($footer->present as $action)
-                @if ($action->opensModal)
+                @if ($action->opensModal && filled($footerWorkspaceFallback))
+                    <a
+                        href="{{ $footerWorkspaceFallback }}"
+                        class="btn btn-ghost-secondary btn-sm"
+                        @if ($action->title) title="{{ $action->title }}" @endif
+                    >
+                        {{ $action->label }}
+                    </a>
+                @elseif ($action->opensModal)
                     <button
                         type="button"
                         class="btn btn-ghost-secondary btn-sm"

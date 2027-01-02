@@ -10,6 +10,21 @@
         ->sortByDesc(fn (array $entry) => optional($entry['occurred_at'] ?? null)?->timestamp ?? 0)
         ->take(6)
         ->values();
+
+    if ($recentActivity->isEmpty()) {
+        $recentActivity = $customer->repairOrders
+            ->map(function ($repairOrder) {
+                return [
+                    'title' => 'RO #'.$repairOrder->repair_order_id.' opened',
+                    'detail' => $repairOrder->concern_summary ?: $repairOrder->status->label(),
+                    'occurred_at' => $repairOrder->created_at,
+                    'vehicle' => $repairOrder->vehicle,
+                ];
+            })
+            ->filter(fn (array $entry) => $entry['vehicle'] !== null)
+            ->take(6)
+            ->values();
+    }
 @endphp
 <section class="card" data-customer-recent-activity>
     <div class="card-header">

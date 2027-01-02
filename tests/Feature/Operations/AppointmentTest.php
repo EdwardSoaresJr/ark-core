@@ -178,18 +178,25 @@ test('schedule search can create a customer and continue without a vehicle', fun
     $response->assertRedirect(route('operations.schedule', ['customer' => $customer->id]));
 });
 
-test('schedule day defaults to agenda lanes', function () {
+test('schedule day defaults to bay columns and keeps the agenda chip', function () {
     $advisor = actingAsLearnCurrentAdvisor();
+    appointmentTestBay();
 
     $this->actingAs($advisor)
         ->get(route('operations.appointments.index', ['day' => '2026-06-10', 'view' => 'day']))
         ->assertOk()
-        ->assertSee('Agenda', false);
+        ->assertSee('Bay 1', false)
+        ->assertSee('data-schedule-lane', false)
+        ->assertSee('data-schedule-phone', false)
+        ->assertSee('Shop bays', false)
+        ->assertSee('Bays', false)
+        ->assertSee('Next opening', false);
 
     $workspace = app(SchedulingWorkspaceProjection::class)
-        ->resolve(Carbon::parse('2026-06-10'), 'day');
+        ->resolve(Carbon::parse('2026-06-10'), 'day', 'workstation', null, true);
 
-    expect($workspace['lanes'])->toBe('agenda');
+    expect($workspace['lanes'])->toBe('workstation')
+        ->and(collect($workspace['lane_rows'])->pluck('label')->all())->toContain('Bay 1');
 });
 
 test('advisor can schedule an appointment with day time and suggested length', function () {
@@ -226,7 +233,7 @@ test('advisor can schedule an appointment with day time and suggested length', f
     Carbon::setTestNow();
 });
 
-test('work surface shows schedule under tasks when appointments are enabled', function () {
+test('work surface shows schedule on the scheduled queue when appointments are enabled', function () {
     Carbon::setTestNow(Carbon::parse('2026-06-10 07:30:00'));
     $advisor = actingAsLearnCurrentAdvisor();
 
@@ -248,6 +255,12 @@ test('work surface shows schedule under tasks when appointments are enabled', fu
 
     $this->actingAs($advisor)
         ->get(route('operations.work.queue', 'tasks'))
+        ->assertOk()
+        ->assertDontSee('Next seven days of appointments', false)
+        ->assertDontSee('Full Schedule', false);
+
+    $this->actingAs($advisor)
+        ->get(route('operations.work.queue', 'scheduled'))
         ->assertOk()
         ->assertSee('Schedule', false)
         ->assertSee('Michael Higashi')
@@ -416,6 +429,7 @@ test('appointment detail renders on tabler with its forms on their routes', func
     $document->loadHTML($this->actingAs($advisor)
         ->get(route('operations.appointments.show', ['appointment' => $appointment, 'edit' => 1]))
         ->assertOk()
+        ->assertSee($appointment->displayName())
         ->getContent());
     libxml_clear_errors();
     $xpath = new DOMXPath($document);
@@ -426,7 +440,7 @@ test('appointment detail renders on tabler with its forms on their routes', func
     $editor = $xpath->query('//details[@data-appointment-editor]')->item(0);
     $timeFields = $xpath->query('.//*[@data-appointment-time-fields]', $editor)->item(0);
 
-    expect(trim($xpath->query('//*[contains(@class, "page-title")]')->item(0)->textContent))->toBe($appointment->displayName())
+    expect(trim($xpath->query('//*[contains(@class, "page-title")]')->item(0)->textContent))->toBe('Appointment details')
         ->and($summary)->toBeInstanceOf(DOMElement::class)
         ->and($xpath->query($legacyAncestor, $summary)->length)->toBe(0)
         ->and($summary->textContent)->toContain('Brake squeal at low speed')

@@ -2,7 +2,7 @@
     $approvalEvents = $repairOrder->approvalEvents ?? collect();
 @endphp
 <div class="card" data-ro-authorization-history>
-    <div class="card-header">
+    <div class="card-header py-2">
         <h3 class="card-title">Authorization history</h3>
     </div>
     <div class="list-group list-group-flush">

@@ -11,6 +11,7 @@
     $advisor = $lane['ownership']['advisor'] ?? null;
     $technician = $lane['ownership']['technician'] ?? 'Unassigned';
     $visitMode = $lane['ownership']['visitModeLabel'] ?? null;
+    $bayLabel = $repairOrder->shopBoardBayLabel();
 @endphp
 <header class="ark-ro-workspace-header" data-ro-workspace-header>
     <div class="ark-ro-workspace-header__nav">
@@ -54,7 +55,7 @@
         <div class="ark-ro-workspace-header__vehicle" data-ro-workspace-vehicle>
             <div class="fw-semibold">{{ $lane['vehicle']['title'] }}</div>
             <div class="small text-secondary">
-                {{ collect([$mileage, $visitMode, $dueLabel])->filter()->implode(' · ') }}
+                {{ collect([$mileage ?: 'Mileage not recorded', $bayLabel ?: 'Bay not recorded', $visitMode, $dueLabel])->filter()->implode(' · ') }}
             </div>
         </div>
 

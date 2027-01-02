@@ -19,8 +19,26 @@
             <span class="badge bg-azure-lt">{{ $progressLabel }}</span>
         </p>
         <p class="text-secondary">{{ $repairOrder->customer?->name }}@if ($vehicleLabel !== '') · {{ $vehicleLabel }}@endif</p>
+        <p class="text-secondary" data-job-complete-visit>
+            {{ $repairOrder->assignedTechnician?->name ?: 'Unassigned' }}
+            · {{ $repairOrder->shopBoardBayLabel() ?: 'Bay not recorded' }}
+        </p>
 
-        <section class="card mb-3" data-job-complete-work>
+        @php
+            $completeRecommendations = $recommendationWorkspace['recommendations'] ?? collect();
+            $presentedRecommendation = $completeRecommendations->first(fn ($row) => ! empty($row['was_presented']));
+        @endphp
+        @if ($presentedRecommendation)
+            <div class="alert alert-success" data-job-complete-sent>
+                Recommendation sent to {{ $repairOrder->serviceAdvisorName() ?: 'the advisor' }}
+            </div>
+        @elseif ($completeRecommendations->isNotEmpty())
+            <div class="alert alert-info" data-job-complete-unsent>
+                Recommendation not sent yet.
+            </div>
+        @endif
+
+        <section class="card mb-2" data-job-complete-work>
             <div class="card-header">
                 <h3 class="card-title">Work performed</h3>
             </div>
@@ -29,67 +47,74 @@
             </div>
         </section>
 
-        <section class="card mb-3" data-job-complete-photos>
+        <section class="card mb-2" data-job-complete-photos>
             <div class="card-header">
-                <h3 class="card-title">Inspection photos</h3>
+                <h3 class="card-title">After-repair photos</h3>
                 <div class="card-actions">{{ $recordedFindingCount }}</div>
             </div>
             <div class="card-body">
-                @if ($recordedFindings->isNotEmpty())
-                    <div class="ark-ro-job-focus__photos">
+                <div class="ark-ro-job-focus__photos">
+                    @if ($recordedFindings->isNotEmpty())
                         @foreach ($recordedFindings as $finding)
                             @if (filled($finding['first_photo_url'] ?? null))
                                 <img src="{{ $finding['first_photo_url'] }}" alt="{{ $finding['label'] }}" width="96" height="72">
                             @endif
                         @endforeach
-                    </div>
-                @else
-                    <p class="text-secondary mb-2">No recorded inspection photos yet.</p>
-                @endif
-                <a href="{{ route('operations.repair-orders.inspection.show', [$repairOrder, 'return_to' => 'job', 'concern_id' => $concern->id]) }}" class="btn btn-sm">Open inspection</a>
+                    @else
+                        <p class="text-secondary mb-0">No recorded inspection photos yet.</p>
+                    @endif
+                    <a href="{{ route('operations.repair-orders.inspection.show', [$repairOrder, 'return_to' => 'job', 'concern_id' => $concern->id]) }}" class="ark-ro-job-focus__add-photo">Add photo</a>
+                </div>
             </div>
         </section>
 
-        <section class="card mb-3" data-job-complete-verification>
+        <section class="card mb-2" data-job-complete-verification>
             <div class="card-header">
                 <h3 class="card-title">Verification</h3>
             </div>
             <div class="list-group list-group-flush">
-                <div class="list-group-item">Job progress: {{ $progressLabel }}</div>
-                <div class="list-group-item">{{ $inspectionCoverage['posture_label'] ?? 'Inspection' }}</div>
-                <div class="list-group-item">{{ $recordedFindingCount }} recorded {{ $recordedFindingCount === 1 ? 'finding' : 'findings' }}</div>
+                <div class="list-group-item" data-job-complete-torque>Wheel torque not recorded</div>
+                <div class="list-group-item" data-job-complete-pedal>Brake pedal not recorded</div>
+                <div class="list-group-item" data-job-complete-road-test>Road test not recorded</div>
                 <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.jobs.recommendations.add', [$repairOrder, $concern]) }}" data-job-complete-recommendation>Add recommendation</a>
-                <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.verification', $repairOrder) }}">Repair verification</a>
             </div>
         </section>
 
-        @if (($recommendationWorkspace['recommendations'] ?? collect())->isNotEmpty())
-            <section class="card mb-3" data-job-complete-review-status>
+        @if ($completeRecommendations->isNotEmpty())
+            <section class="card mb-2" data-job-complete-review-status>
                 <div class="card-header">
-                    <h3 class="card-title">Finding review status</h3>
+                    <h3 class="card-title">Recommendations</h3>
                 </div>
                 <div class="list-group list-group-flush">
-                    @foreach ($recommendationWorkspace['recommendations'] as $completeRecommendation)
+                    @foreach ($completeRecommendations as $completeRecommendation)
                         <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.recommendations.review', [$repairOrder, $completeRecommendation['id'], 'concern_id' => $concern->id]) }}">
-                            {{ $completeRecommendation['title'] }}
-                            · {{ $completeRecommendation['was_presented'] ? 'Sent for finding review' : 'Not sent yet' }}
+                            <div class="fw-medium">{{ $completeRecommendation['title'] }}</div>
+                            <div class="small text-secondary">
+                                {{ $completeRecommendation['was_presented'] ? 'Advisor review' : 'Not sent yet' }}
+                                @if (filled($completeRecommendation['follow_up_owner_name'] ?? null))
+                                    · Assigned to {{ $completeRecommendation['follow_up_owner_name'] }}
+                                @endif
+                            </div>
                         </a>
                     @endforeach
+                    <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.jobs.recommendations.add', [$repairOrder, $concern]) }}" data-job-complete-add-another>Add another</a>
                 </div>
             </section>
         @endif
 
-        <p class="text-secondary">RO #{{ $repairOrder->repair_order_id }} will stay open.</p>
-        @if (! $repairOrder->isTerminal() && (auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::RepairOrdersManage->value) || auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::ProductionAccess->value)) && $concern->productionStatus() !== \App\Ark\Operations\RepairOrders\ScopeProductionStatus::Completed)
-            <form method="post" action="{{ route('operations.repair-orders.concerns.production-status', [$repairOrder, $concern]) }}" class="ark-ro-job-focus__complete" data-job-complete-confirm>
-                @csrf
-                @method('PATCH')
-                <input type="hidden" name="opened_estimate_version" value="{{ $estimateVersion }}">
-                <input type="hidden" name="return_to" value="job">
-                <button type="submit" name="production_status" value="completed" class="btn btn-primary">Confirm completion</button>
-                <a href="{{ $jobUrl }}" class="btn">Cancel</a>
-            </form>
-        @endif
+        <div class="ark-ro-job-focus__complete-footer" data-job-complete-footer>
+            <p class="text-secondary mb-2">RO #{{ $repairOrder->repair_order_id }} will stay open.</p>
+            @if (! $repairOrder->isTerminal() && (auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::RepairOrdersManage->value) || auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::ProductionAccess->value)) && $concern->productionStatus() !== \App\Ark\Operations\RepairOrders\ScopeProductionStatus::Completed)
+                <form method="post" action="{{ route('operations.repair-orders.concerns.production-status', [$repairOrder, $concern]) }}" class="ark-ro-job-focus__complete" data-job-complete-confirm>
+                    @csrf
+                    @method('PATCH')
+                    <input type="hidden" name="opened_estimate_version" value="{{ $estimateVersion }}">
+                    <input type="hidden" name="return_to" value="job">
+                    <button type="submit" name="production_status" value="completed" class="btn btn-primary">Confirm completion</button>
+                    <a href="{{ $jobUrl }}" class="btn">Cancel</a>
+                </form>
+            @endif
+        </div>
     @else
         <div class="ark-ro-job-focus__identity">
             <a href="{{ route('operations.repair-orders.show', $repairOrder) }}" class="ark-ro-job-focus__back">RO #{{ $repairOrder->repair_order_id }}</a>
@@ -106,9 +131,18 @@
         </p>
         <p class="text-secondary">
             {{ $progressLabel }}
-            @if ($repairOrder->assignedTechnician)
-                · {{ $repairOrder->assignedTechnician->name }}
-            @endif
+            · {{ $repairOrder->assignedTechnician?->name ?: 'Unassigned' }}
+        </p>
+        @php
+            $phoneJobBay = $repairOrder->shopBoardBayLabel();
+            $phoneJobDue = $repairOrder->operationalCommitments()->open()->orderBy('due_at')->orderBy('id')->first();
+            $phoneJobDueLabel = $phoneJobDue?->due_at
+                ? 'Due '.$phoneJobDue->due_at->timezone(config('app.display_timezone'))->format('g:i A')
+                : 'Due not recorded';
+        @endphp
+        <p class="text-secondary" data-job-phone-visit>
+            {{ $phoneJobBay ?: 'Bay not recorded' }}
+            · {{ $phoneJobDueLabel }}
         </p>
 
         <section class="card mb-3">

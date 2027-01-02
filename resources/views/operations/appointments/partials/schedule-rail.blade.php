@@ -59,7 +59,7 @@
                                 <a href="{{ $card['show_url'] }}" class="btn btn-sm">Open</a>
                             @endif
                             @if (filled($card['show_url'] ?? null))
-                                <a href="{{ $card['show_url'] }}?edit=1" class="btn btn-sm btn-outline-secondary">Assign</a>
+                                <a href="{{ $card['show_url'] }}?edit=1" class="btn btn-sm btn-outline-secondary">Add</a>
                             @endif
                         </div>
                     </div>

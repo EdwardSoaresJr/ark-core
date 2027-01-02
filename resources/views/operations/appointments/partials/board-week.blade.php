@@ -9,6 +9,9 @@
         'allocate' => $allocate !== 'day' ? $allocate : null,
         'lens' => $w['lens'] ?? 'agenda',
     ];
+    $shopNow = \App\Ark\Operations\Settings\ShopDisplayTimezone::now();
+    $todayDate = $shopNow->toDateString();
+    $weekNowLabel = $shopNow->format('g:i A');
 @endphp
 
 @if ($allocation !== null)
@@ -36,7 +39,7 @@
                             'text-danger' => $status === 'beyond_target',
                             'text-warning' => $status === 'overpacked',
                         ])
-                    >{{ $header['day_label'] }}</a>
+                    >{{ $header['day_label'] }}@if ($header['date'] === $todayDate)<span class="d-block small text-secondary" data-schedule-week-now>Current shop time · {{ $weekNowLabel }}</span>@endif</a>
                 @endforeach
 
                 @foreach ($allocation['rows'] as $row)
@@ -112,6 +115,9 @@
                         <span class="subheader">{{ $day['day_label'] }}</span>
                         <span class="badge {{ $day['count'] > 0 ? 'bg-primary-lt' : 'bg-secondary-lt' }}">{{ $day['count'] }}</span>
                     </a>
+                    @if ($day['date'] === $todayDate)
+                        <div class="small text-secondary px-2 py-1" data-schedule-week-now>Current shop time · {{ $weekNowLabel }}</div>
+                    @endif
                     <ul class="list-unstyled flex-fill mb-0 p-1">
                         @forelse ($day['cards'] as $card)
                             @php

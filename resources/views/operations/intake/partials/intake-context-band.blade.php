@@ -12,7 +12,7 @@
 <div class="card" data-intake-context>
     <div class="card-body p-2 p-md-3">
         <div class="row g-3 align-items-start">
-            <div class="col-12 col-md">
+            <div class="col-12 col-md" data-intake-context-customer>
                 <div class="fw-bold fs-3">{{ $customer->name }}</div>
                 <div class="small text-secondary">
                     @if ($customer->display_phone)
@@ -36,7 +36,7 @@
             </div>
 
             @if ($intakeStep === 'open' && $selectedVehicle)
-                <div class="col-12 col-md">
+                <div class="col-12 col-md" data-intake-context-vehicle>
                     <div class="fw-bold">{{ $selectedVehicle->display_name }}</div>
                     @if (! $selectedVehicle->hasVin())
                         <x-tabler.vehicle-identity-chip :vehicle="$selectedVehicle" />

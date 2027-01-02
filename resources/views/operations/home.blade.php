@@ -94,6 +94,15 @@
                 ])
             </div>
 
+            <footer class="ark-job-board-summary" data-job-board-summary>
+                <strong>Shop summary</strong>
+                <span>{{ $jobBoardListPage->queueTotal }} open {{ $jobBoardListPage->queueTotal === 1 ? 'order' : 'orders' }}</span>
+                @foreach ($jobBoardListPage->kanbanColumns as $summaryColumn)
+                    <span>{{ $summaryColumn->label }}: {{ $summaryColumn->totalCount }}</span>
+                @endforeach
+                <span>{{ $bayOccupancyLabel ?? 'Bay occupancy not recorded' }}</span>
+            </footer>
+
             @if ($jobBoardListPage->lastPage > 1)
                 <nav class="d-flex justify-content-between align-items-center mt-1" aria-label="Shop Board Pages" data-job-board-list-chrome data-job-board-list-pagination>
                     @if ($jobBoardListPage->page > 1)

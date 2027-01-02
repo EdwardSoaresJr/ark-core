@@ -1,8 +1,14 @@
-@props(['vin'])
+@props(['vin', 'phonetic' => true, 'legacy' => true])
 
 @php
     $parts = \App\Ark\Operations\Vehicles\VinDisplay::parts($vin);
     $panelId = 'vin-chip-readback-'.uniqid();
+    $copyClass = $legacy
+        ? 'btn btn-link p-0 border-0 font-monospace fw-bold text-reset ops-vin-copyable'
+        : 'btn btn-link p-0 border-0 font-monospace fw-bold text-reset ark-vin-copyable';
+    $panelClass = $legacy
+        ? 'card card-sm shadow position-fixed p-2 ops-vin-tooltip-layer ops-vin-readback-popover'
+        : 'card card-sm shadow position-fixed p-2 ark-vin-tooltip-layer ark-vin-readback-popover';
 @endphp
 
 @if ($parts)
@@ -16,7 +22,7 @@
         <button
             type="button"
             x-ref="trigger"
-            class="btn btn-link p-0 border-0 font-monospace fw-bold text-reset ops-vin-copyable"
+            class="{{ $copyClass }}"
             @pointerdown="pointerType = $event.pointerType"
             @click="activate()"
             @mouseenter="onReadbackHoverEnter()"
@@ -31,12 +37,13 @@
         >{{ $parts['vin'] }}</button>
         <span class="visually-hidden" role="status" aria-live="polite" x-text="copied ? 'VIN copied' : (copyFailed ? 'VIN could not be copied' : '')"></span>
 
+        @if ($phonetic)
         <template x-teleport="body">
             <div x-show="readbackOpen" x-cloak data-vin-readback-layer>
                 <div
                     id="{{ $panelId }}"
                     x-ref="panel"
-                    class="card card-sm shadow position-fixed p-2 ops-vin-tooltip-layer ops-vin-readback-popover"
+                    class="{{ $panelClass }}"
                     :style="tooltipStyle"
                     role="dialog"
                     aria-label="VIN Phonetic Spelling"
@@ -63,5 +70,6 @@
                 </div>
             </div>
         </template>
+        @endif
     </span>
 @endif

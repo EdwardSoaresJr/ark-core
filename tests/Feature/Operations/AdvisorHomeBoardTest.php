@@ -514,3 +514,27 @@ test('home card plus-count names the other attention items', function () {
     Carbon::setTestNow();
 });
 
+test('ready pickup desktop card offers notify customer without a compose text url', function () {
+    $repairOrder = repairOrderForCommunication(RepairOrderStatus::ReadyPickup, 'Pickup Notify');
+    $repairOrder->customer?->update(['phone' => '7195550198']);
+
+    $html = $this->actingAs(actingAsLearnCurrentAdvisor())
+        ->get(route('operations.index', ['view' => 'cards']))
+        ->assertOk()
+        ->getContent();
+
+    $cardStart = strpos($html, 'id="ops-card-ro-'.$repairOrder->repair_order_id.'"');
+    $phoneCardStart = $cardStart === false ? false : strpos($html, 'data-job-board-phone-card', $cardStart);
+    $cardHtml = $cardStart === false
+        ? ''
+        : substr($html, $cardStart, $phoneCardStart === false ? 8000 : $phoneCardStart - $cardStart);
+    $repairOrderUrl = route('operations.repair-orders.show', $repairOrder);
+    $commsUrl = route('operations.customers.show', $repairOrder->customer_id).'?compose=text#customer-communication';
+
+    expect($cardHtml)
+        ->toContain('data-job-board-notify-customer')
+        ->toContain('Notify customer')
+        ->toContain('href="'.e($repairOrderUrl).'"')
+        ->not->toContain('href="'.e($commsUrl).'"');
+});
+

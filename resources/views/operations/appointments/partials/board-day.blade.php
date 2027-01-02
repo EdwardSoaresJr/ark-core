@@ -1,5 +1,13 @@
 @php
     $slotHeight = (int) round($w['slot_minutes'] * $pxPerMinute);
+    $shopNow = \App\Ark\Operations\Settings\ShopDisplayTimezone::now();
+    $focusDate = (string) ($w['focus_date'] ?? '');
+    $openAt = \Illuminate\Support\Carbon::parse($focusDate.' '.($w['open_time'] ?? '08:00'), $shopNow->timezone);
+    $isToday = $focusDate === $shopNow->toDateString();
+    $nowMinutes = $isToday ? $openAt->diffInMinutes($shopNow, false) : -1;
+    $showNowLine = $nowMinutes >= 0 && $nowMinutes <= (int) ($w['grid_minutes'] ?? 540);
+    $nowTop = (int) round(max(0, $nowMinutes) * $pxPerMinute);
+    $nowLabel = $shopNow->format('g:i A');
 @endphp
 
 <div
@@ -20,6 +28,9 @@
             <div class="small text-secondary">Click a time slot below, or use Schedule to book the next drop-off.</div>
         </div>
     @endif
+    @if ($isToday)
+        <div class="card-body border-bottom py-2 small text-secondary" data-schedule-day-now>Current shop time · {{ $nowLabel }}</div>
+    @endif
     <div class="ark-cal-day" style="--ark-cal-grid-height: {{ $gridHeight }}px;">
         <div class="ark-cal-day__times" aria-hidden="true">
             <div class="ark-cal-day__head"></div>
@@ -29,9 +40,22 @@
         </div>
 
         @foreach ($w['lane_rows'] as $lane)
+            @php
+                $laneTechnician = collect($lane['cards'])->pluck('technician_label')->filter()->unique()->implode(', ');
+            @endphp
             <div class="ark-cal-day__lane" style="--ark-cal-lane-columns: {{ max(1, (int) collect($lane['cards'])->max('column_count')) }};" data-schedule-lane>
-                <div class="ark-cal-day__head subheader">{{ $lane['label'] }}</div>
+                <div class="ark-cal-day__head subheader">
+                    {{ $lane['label'] }}
+                    @if ($laneTechnician !== '')
+                        <span class="text-secondary fw-normal">{{ $laneTechnician }}</span>
+                    @endif
+                </div>
                 <div class="ark-cal-day__body">
+                    @if ($showNowLine)
+                        <div class="ark-cal-now" style="top: {{ $nowTop }}px;" data-schedule-now>
+                            <span class="ark-cal-now__label">{{ $nowLabel }}</span>
+                        </div>
+                    @endif
                     @foreach ($w['slots'] as $slot)
                         <a
                             href="{{ route('operations.schedule', [

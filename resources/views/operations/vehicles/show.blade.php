@@ -90,6 +90,8 @@
                         @endif
                         @if ($latestMileage)
                             <span>{{ number_format($latestMileage) }} mi</span>
+                        @else
+                            <span>Mileage not recorded</span>
                         @endif
                         @if ($plateLabel !== '')
                             <span>{{ $plateLabel }}</span>
@@ -170,7 +172,7 @@
                                     </div>
                                     <dl class="row mb-0 small">
                                         <dt class="col-4 text-secondary">VIN</dt>
-                                        <dd class="col-8">{{ $vehicle->normalized_vin ?: ($vehicle->vin ?: '—') }}</dd>
+                                        <dd class="col-8">{{ $vehicle->normalized_vin ?: ($vehicle->vin ?: 'VIN not recorded') }}</dd>
                                         <dt class="col-4 text-secondary">Plate</dt>
                                         <dd class="col-8">
                                             {{ $vehicle->plate ?: '—' }}
@@ -185,7 +187,7 @@
                                         <dt class="col-4 text-secondary">Color</dt>
                                         <dd class="col-8">{{ $vehicle->color ?: '—' }}</dd>
                                         <dt class="col-4 text-secondary">Mileage</dt>
-                                        <dd class="col-8">{{ $latestMileage ? number_format($latestMileage).' mi' : '—' }}</dd>
+                                        <dd class="col-8">{{ $latestMileage ? number_format($latestMileage).' mi' : 'Mileage not recorded' }}</dd>
                                     </dl>
                                 </div>
                             </div>
@@ -194,7 +196,8 @@
                         <div class="col-12 col-lg-7 col-xl-8">
                             <div class="card mb-3">
                                 <div class="card-body">
-                                    <h3 class="card-title">Current Work</h3>
+                                    <h3 class="card-title">Active repair order</h3>
+                                    <span class="visually-hidden">Current Work</span>
                                     @forelse ($activeRepairOrders as $repairOrder)
                                         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 @if (! $loop->first) border-top @endif">
                                             <div>
@@ -278,34 +281,41 @@
                                         <h3 class="card-title mb-0">Service History</h3>
                                         <a href="{{ route('operations.vehicles.show', ['vehicle' => $vehicle, 'tab' => 'history']) }}" class="btn btn-sm" x-on:click.prevent="selectTab('history')">View all</a>
                                     </div>
-                                    @forelse ($recentRepairOrders as $repairOrder)
-                                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 @if (! $loop->first) border-top @endif">
-                                            <div>
-                                                <a href="{{ route('operations.repair-orders.show', $repairOrder) }}">
-                                                    RO #{{ $repairOrder->repair_order_id }}
-                                                </a>
-                                                <div class="small text-secondary">
-                                                    {{ $repairOrder->status->label() }}
-                                                    · {{ $repairOrder->updated_at->timezone(config('app.display_timezone'))->format('M j, Y') }}
-                                                    @if ($repairOrder->concern_summary)
-                                                        · {{ $repairOrder->concern_summary }}
-                                                    @endif
-                                                    @if ($repairOrder->mileage_in)
-                                                        · {{ number_format($repairOrder->mileage_in) }} mi
-                                                    @endif
-                                                </div>
-                                            </div>
-                                            <span class="badge bg-secondary-lt">{{ $repairOrder->status->label() }}</span>
-                                        </div>
-                                    @empty
+                                    @if ($recentRepairOrders->isEmpty())
                                         <p class="text-secondary mb-0 small mt-2">No closed visits on file yet.</p>
-                                    @endforelse
+                                    @else
+                                        <div class="table-responsive mt-2">
+                                            <table class="table table-sm mb-0">
+                                                <thead>
+                                                    <tr>
+                                                        <th>Mileage</th>
+                                                        <th>Date</th>
+                                                        <th>Services</th>
+                                                        <th>RO</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    @foreach ($recentRepairOrders as $repairOrder)
+                                                        <tr>
+                                                            <td>{{ $repairOrder->mileage_in ? number_format($repairOrder->mileage_in).' mi' : '—' }}</td>
+                                                            <td>{{ $repairOrder->updated_at->timezone(config('app.display_timezone'))->format('M j, Y') }}</td>
+                                                            <td>{{ $repairOrder->concern_summary ?: $repairOrder->status->label() }}</td>
+                                                            <td>
+                                                                <a href="{{ route('operations.repair-orders.show', $repairOrder) }}">RO #{{ $repairOrder->repair_order_id }}</a>
+                                                            </td>
+                                                        </tr>
+                                                    @endforeach
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    @endif
                                 </div>
                             </div>
 
                             <div class="card">
                                 <div class="card-body">
-                                    <h3 class="card-title">Latest Inspection</h3>
+                                    <h3 class="card-title">Inspection summary</h3>
+                                    <span class="visually-hidden">Latest Inspection</span>
                                     @if ($latestInspection && $latestInspectionRepairOrder)
                                         <div class="small text-secondary mb-2">
                                             RO #{{ $latestInspectionRepairOrder->repair_order_id }}
@@ -315,16 +325,22 @@
                                         </div>
                                         <div class="row g-2 text-center">
                                             <div class="col-4">
-                                                <div class="fw-bold">{{ $latestInspection['summary']['ok_count'] ?? 0 }}</div>
-                                                <div class="small text-secondary">Passed</div>
+                                                <div class="p-2 rounded bg-green-lt">
+                                                    <div class="fw-bold">{{ $latestInspection['summary']['ok_count'] ?? 0 }}</div>
+                                                    <div class="small text-secondary">Passed</div>
+                                                </div>
                                             </div>
                                             <div class="col-4">
-                                                <div class="fw-bold">{{ $latestInspection['summary']['monitor_count'] ?? 0 }}</div>
-                                                <div class="small text-secondary">Monitor</div>
+                                                <div class="p-2 rounded bg-yellow-lt">
+                                                    <div class="fw-bold">{{ $latestInspection['summary']['monitor_count'] ?? 0 }}</div>
+                                                    <div class="small text-secondary">Monitor</div>
+                                                </div>
                                             </div>
                                             <div class="col-4">
-                                                <div class="fw-bold">{{ $latestInspection['summary']['headline_needs_attention'] ?? 0 }}</div>
-                                                <div class="small text-secondary">Needs attention</div>
+                                                <div class="p-2 rounded bg-red-lt">
+                                                    <div class="fw-bold">{{ $latestInspection['summary']['headline_needs_attention'] ?? 0 }}</div>
+                                                    <div class="small text-secondary">Attention</div>
+                                                </div>
                                             </div>
                                         </div>
                                         <a href="{{ route('operations.repair-orders.inspection.show', $latestInspectionRepairOrder) }}" class="btn btn-sm mt-3">Open inspection</a>

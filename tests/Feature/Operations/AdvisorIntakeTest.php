@@ -122,7 +122,7 @@ test('check in renders on tabler across the customer, vehicle, and open steps', 
     $find = $xpathFor(['q' => 'Intake']);
     $workspace = $find->query('//*[@data-intake-find-workspace]')->item(0);
 
-    expect(trim($find->query('//*['.$hasClass('page-title').']')->item(0)->textContent))->toBe('Check In')
+    expect(trim($find->query('//*['.$hasClass('page-title').']')->item(0)->textContent))->toBe('Vehicle check-in')
         ->and($workspace)->toBeInstanceOf(DOMElement::class)
         ->and($workspace->getAttribute('x-data'))->toContain('arkIntakeFindCustomer(')
         ->and($find->query('ancestor-or-self::*['.$hasClass('ark-legacy').']', $workspace)->length)->toBe(0)

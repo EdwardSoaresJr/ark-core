@@ -14,8 +14,12 @@
         </x-slot:actions>
 
         <div class="ark-ro-job" data-ro-job data-concern-id="{{ $concern->id }}" @if (request()->boolean('complete')) data-job-complete-view @endif>
+            @include('operations.repair-orders.partials.repair-order-adaptive-header', [
+                'repairOrder' => $repairOrder,
+                'surface' => 'job',
+            ])
             @include('operations.repair-orders.partials.job-phone-focus')
-            <p class="text-secondary mb-3" data-job-identity>
+            <p class="text-secondary mb-3 visually-hidden" data-job-identity>
                 {{ $repairOrder->customer?->name }}
                 @if ($vehicleLabel !== '')
                     · {{ $vehicleLabel }}
@@ -1331,5 +1335,8 @@
                 <a href="{{ \App\Ark\Operations\Workboard\ShopBoardReturn::url() }}" class="btn btn-primary" data-job-return-board>Return to Shop Board</a>
             </div>
         </div>
+        @include('operations.repair-orders.partials.repair-order-persistent-footer', [
+            'repairOrder' => $repairOrder,
+        ])
     </x-tabler.page>
 </x-operations.app>

@@ -21,6 +21,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'call_session_id',
     'notes',
     'due_at',
+    'snoozed_until',
     'completed_at',
 ])]
 class AdvisorTask extends Model
@@ -29,8 +30,16 @@ class AdvisorTask extends Model
     {
         return [
             'due_at' => 'datetime',
+            'snoozed_until' => 'datetime',
             'completed_at' => 'datetime',
         ];
+    }
+
+    public function isSnoozed(): bool
+    {
+        return $this->completed_at === null
+            && $this->snoozed_until !== null
+            && $this->snoozed_until->isFuture();
     }
 
     public function creator(): BelongsTo

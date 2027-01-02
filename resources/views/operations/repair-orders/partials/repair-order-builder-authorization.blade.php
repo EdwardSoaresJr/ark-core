@@ -15,6 +15,9 @@
     $openAuthorization = request()->query('panel') === 'authorization';
     $approvalEvents = $repairOrder->approvalEvents ?? collect();
     $firstApproved = $reviewConcerns->first(fn ($reviewConcern) => $reviewConcern->disposition === \App\Ark\Operations\RepairOrders\RepairOrderConcernDisposition::Approved);
+    $allApproved = $reviewCounts['all'] > 0 && $reviewCounts['approved'] === $reviewCounts['all'];
+    $presentationRevision = app(\App\Ark\Operations\Presentation\PresentedEstimateSnapshotBuilder::class)->currentRevision($repairOrder);
+    $displayTimezone = config('app.display_timezone') ?: config('app.timezone');
 @endphp
 <div
     class="ark-ro-builder-drawer"
@@ -38,6 +41,7 @@
                 <div class="small text-secondary">RO #{{ $repairOrder->repair_order_id }} · {{ $customerName }}</div>
                 <h2 class="h2 mb-0" id="ro-builder-authorization-title">Authorization review</h2>
                 <div class="text-secondary">{{ $vehicleTitle }}</div>
+                <div class="small text-secondary mt-1">Version {{ $repairOrder->estimate_version ?: 1 }} · Customer portal</div>
             </div>
             <button type="button" class="btn btn-sm" x-on:click="close()" aria-label="Close authorization review">Close</button>
         </div>
@@ -72,6 +76,7 @@
                                 <div class="d-flex justify-content-between gap-3">
                                     <div>
                                         <div class="fw-semibold">{{ $reviewConcern->summary }}</div>
+                                        <div class="small text-secondary">{{ filled($reviewConcern->customer_states) ? $reviewConcern->customer_states : 'Customer concern not recorded' }}</div>
                                         <div class="small text-secondary">{{ $decisionLabel }}</div>
                                     </div>
                                     <div class="ark-money">{{ $totals->format($totals->concernSubtotalCents($reviewConcern->id)) }}</div>
@@ -90,16 +95,26 @@
                         <h3 class="card-title">Portal history</h3>
                     </div>
                     <div class="list-group list-group-flush">
+                        @if ($presentationRevision)
+                            <div class="list-group-item">
+                                <div class="fw-semibold">Estimate presented</div>
+                                <div class="small text-secondary">{{ $presentationRevision->presented_at?->timezone($displayTimezone)->format('M j, Y g:i A') ?? 'time not recorded' }}</div>
+                            </div>
+                        @else
+                            <div class="list-group-item small text-secondary">Estimate presented not recorded.</div>
+                        @endif
                         @forelse ($approvalEvents as $approvalEvent)
                             <div class="list-group-item">
                                 <div class="fw-semibold">{{ \App\Ark\Operations\Approvals\ApprovalEventStaffPresentation::headline($approvalEvent) }}</div>
                                 <div class="small text-secondary">
                                     {{ $approvalEvent->approved_by ?: 'Customer' }}
-                                    · {{ $approvalEvent->approved_at?->timezone(config('app.display_timezone'))->format('M j, Y g:i A') ?? 'time not recorded' }}
+                                    · {{ $approvalEvent->approved_at?->timezone($displayTimezone)->format('M j, Y g:i A') ?? 'time not recorded' }}
                                 </div>
                             </div>
                         @empty
                             <div class="list-group-item small text-secondary">No customer approval has been recorded yet.</div>
+                            <div class="list-group-item small text-secondary">Customer response not recorded.</div>
+                            <div class="list-group-item small text-secondary">View signed record not recorded.</div>
                         @endforelse
                     </div>
                 </div>
@@ -114,7 +129,7 @@
                             <span class="ark-money">{{ $totals->format($totals->taxCents()) }}</span>
                         </div>
                         <div class="d-flex justify-content-between gap-3 fw-bold">
-                            <span>Estimate total</span>
+                            <span>{{ $allApproved ? 'Authorized total' : 'Estimate total' }}</span>
                             <span class="ark-money">{{ $totals->format($totals->totalCents()) }}</span>
                         </div>
                     </div>

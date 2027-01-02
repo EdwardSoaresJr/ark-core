@@ -25,7 +25,7 @@
             ? route('operations.repair-orders.partstech.prepare', $repairOrder)
             : '';
         $canImportPartstechQuote = $partsTechLauncher->usesRemoteCartPreparation(auth()->user());
-        $repairOrder->loadMissing('customer');
+        $repairOrder->loadMissing(['customer', 'assignedTechnician', 'appointments.workstation', 'concerns.lines']);
         $partstechShopSettings = App\Ark\Operations\Settings\ShopSettings::current();
         $defaultPartsMatrixKey = $partstechShopSettings->defaultPartsMatrix()['key'];
         $partstechCatalogUrl = $partsTechLauncher->launchUrl($repairOrder);
@@ -698,10 +698,6 @@
         @include('operations.repair-orders.partials.repair-order-worksheet-collaboration-banners')
 
         @if ($roBuilderView)
-            @include('operations.repair-orders.partials.repair-order-builder-header', [
-                'repairOrder' => $repairOrder,
-                'totals' => $totals,
-            ])
             @include('operations.repair-orders.partials.repair-order-builder-send', [
                 'repairOrder' => $repairOrder,
                 'totals' => $totals,
@@ -715,20 +711,16 @@
                 'totals' => $totals,
                 'estimateVersion' => $estimateVersion,
                 'isTerminal' => $isTerminal,
+                'technicians' => $technicians ?? collect(),
             ])
         @endif
 
-        @include('operations.repair-orders.partials.repair-order-workspace-header', [
+        @include('operations.repair-orders.partials.repair-order-adaptive-header', [
             'repairOrder' => $repairOrder,
             'totals' => $totals,
-        ])
-
-        @include('operations.repair-orders.partials.operational-identity-band', [
-            'repairOrder' => $repairOrder,
-            'identityVariant' => 'staff',
             'estimateVersion' => $estimateVersion,
-            'totals' => $totals,
             'visitCommands' => $visitCommands,
+            'surface' => $roBuilderView ? 'builder' : 'workspace',
         ])
 
         <div class="ops-estimate-layout gap-2 mt-2">
@@ -888,12 +880,21 @@
                             $phoneApprovedTotals = app(\App\Ark\Operations\Financial\EstimateTotalsCalculator::class)->approvedTotalsForRead($repairOrder);
                             $phoneCanProduce = auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::RepairOrdersManage->value)
                                 || auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::ProductionAccess->value);
+                            $phoneInspection = \App\Ark\Operations\Inspections\InspectionCoverageProjection::for($repairOrder, auth()->user());
                         @endphp
                         <div class="ark-ro-phone-jobs mb-3" data-ro-phone-jobs>
                             @forelse ($worksheetConcerns as $phoneConcern)
                                 @php
                                     $phoneConcernApproved = $phoneConcern->disposition === \App\Ark\Operations\RepairOrders\RepairOrderConcernDisposition::Approved;
                                     $phoneConcernStatus = $phoneConcern->productionStatus();
+                                    $phoneConcernLine = $phoneConcern->lines->first()?->description;
+                                    $phoneLaborLines = $phoneConcern->lines->filter(fn ($line) => $line->type === \App\Ark\Operations\RepairOrders\RepairOrderLineType::Labor);
+                                    $phonePartLines = $phoneConcern->lines->filter(fn ($line) => $line->type === \App\Ark\Operations\RepairOrders\RepairOrderLineType::Part);
+                                    $phoneLaborHours = $phoneLaborLines->sum(fn ($line) => (float) $line->quantity);
+                                    $phoneLaborCents = (int) $phoneLaborLines->sum(fn ($line) => (int) $line->total_cents);
+                                    $phonePartsCents = (int) $phonePartLines->sum(fn ($line) => (int) $line->total_cents);
+                                    $phoneLaborHoursLabel = rtrim(rtrim(number_format($phoneLaborHours, 2), '0'), '.').' '.($phoneLaborHours == 1.0 ? 'hr' : 'hrs');
+                                    $phonePartsLabel = $phonePartLines->pluck('description')->filter()->implode(', ');
                                 @endphp
                                 <article class="card mb-3" data-view-job="{{ $phoneConcern->id }}">
                                     <div class="card-body">
@@ -901,7 +902,20 @@
                                             <h2 class="card-title mb-1">{{ $phoneConcern->summary }}</h2>
                                             <span class="badge {{ $phoneConcernApproved ? 'bg-green-lt' : 'bg-secondary-lt' }}">{{ $phoneConcern->disposition?->label() ?? 'Draft' }}</span>
                                         </div>
-                                        <p class="text-secondary mb-2">{{ $phoneConcernStatus->label() }}</p>
+                                        <p class="text-secondary mb-1" data-ro-phone-job-meta>
+                                            @if (filled($phoneConcernLine))
+                                                {{ $phoneConcernLine }} ·
+                                            @endif
+                                            {{ $repairOrder->assignedTechnician?->name ?: 'Unassigned' }} · {{ $phoneConcernStatus->label() }}
+                                        </p>
+                                        <div class="d-flex justify-content-between gap-3" data-ro-phone-labor>
+                                            <span>Labor · {{ $phoneLaborLines->isEmpty() ? 'No labor recorded' : $phoneLaborHoursLabel }}</span>
+                                            <strong>{{ $totals->format($phoneLaborCents) }}</strong>
+                                        </div>
+                                        <div class="d-flex justify-content-between gap-3" data-ro-phone-parts>
+                                            <span>Parts · {{ $phonePartLines->isEmpty() ? 'No parts recorded' : ($phonePartsLabel !== '' ? $phonePartsLabel : 'Parts recorded') }}</span>
+                                            <strong>{{ $totals->format($phonePartsCents) }}</strong>
+                                        </div>
                                         <div class="d-flex justify-content-between gap-3">
                                             <span>Job subtotal</span>
                                             <strong>{{ $totals->format($totals->concernSubtotalCents($phoneConcern->id)) }}</strong>
@@ -919,7 +933,7 @@
                                                     @csrf
                                                     @method('PATCH')
                                                     <input type="hidden" name="opened_estimate_version" value="{{ $estimateVersion }}">
-                                                    <button type="submit" name="production_status" value="in_progress" class="btn btn-primary">Start work</button>
+                                                    <button type="submit" name="production_status" value="in_progress" class="btn btn-primary">Start job</button>
                                                 </form>
                                             @endif
                                             @if (! $repairOrder->isTerminal() && $phoneConcernApproved && $phoneConcernStatus === \App\Ark\Operations\RepairOrders\ScopeProductionStatus::InProgress && $phoneCanProduce)
@@ -942,12 +956,22 @@
                                     </div>
                                 </div>
                                 <div class="card-body">
-                                    {{ ($recordedFindingCount ?? 0) === 1 ? '1 recorded finding' : (($recordedFindingCount ?? 0).' recorded findings') }}
+                                    <div class="d-flex flex-wrap gap-3 mb-2" data-ro-phone-inspection-counts>
+                                        <span>{{ $phoneInspection['checked'] }} checked</span>
+                                        <span>{{ $phoneInspection['remaining'] }} remaining</span>
+                                        <span>{{ $phoneInspection['attention_count'] }} attention</span>
+                                    </div>
+                                    <div class="small text-secondary" data-ro-phone-inspection-status>
+                                        {{ ($recordedFindingCount ?? 0) === 1 ? '1 recorded finding' : (($recordedFindingCount ?? 0).' recorded findings') }}
+                                        @if (! $phoneInspection['started'])
+                                            · Inspection not started
+                                        @endif
+                                    </div>
                                 </div>
                             </section>
 
                             <section class="card mb-3" data-ro-phone-approved-subtotal>
-                                <div class="card-body d-flex justify-content-between gap-3">
+                                <div class="card-body d-flex justify-content-between align-items-center gap-3">
                                     <div>
                                         <div class="fw-semibold">Approved subtotal</div>
                                         <div class="small text-secondary">Before taxes and fees</div>
@@ -1073,6 +1097,27 @@
                             @endif
                         @endforelse
                         </div>
+                        @php
+                            $workspaceNoteLines = $repairOrder->lines->filter(
+                                fn ($line) => $line->type === \App\Ark\Operations\RepairOrders\RepairOrderLineType::Note
+                            );
+                        @endphp
+                        <section class="card mt-3" data-ro-technician-notes>
+                            <div class="card-header">
+                                <h2 class="card-title">Technician notes</h2>
+                                <div class="card-actions">{{ $workspaceNoteLines->count() }}</div>
+                            </div>
+                            <div class="list-group list-group-flush">
+                                @forelse ($workspaceNoteLines as $noteLine)
+                                    <div class="list-group-item" data-ro-technician-note="{{ $noteLine->id }}">
+                                        <div>{{ $noteLine->description }}</div>
+                                        <div class="small text-secondary">{{ $noteLine->is_private ? 'Private note' : 'Customer-visible note' }}</div>
+                                    </div>
+                                @empty
+                                    <div class="list-group-item text-secondary">No technician notes on this repair order.</div>
+                                @endforelse
+                            </div>
+                        </section>
                 </div>
                 </x-operations.repair-order-workspace-tabs>
             </div>
@@ -1103,20 +1148,19 @@
                     :lines-needing-authorization="$linesNeedingAuthorization ?? collect()"
                     :tax-jurisdiction-interactive="$taxJurisdictionInteractive"
                 >
-                    @if ($financial['showFinancialRail'])
-                        @include('operations.repair-orders.partials.financial-payment-strip', [
-                            'repairOrder' => $repairOrder,
-                            'financial' => $financial,
-                            'estimateVersion' => $estimateVersion,
-                        ])
-                    @else
+                    @unless ($financial['showFinancialRail'])
                         <p class="small text-secondary mb-0">
                             {{ session('status') ? session('status').' Totals refreshed.' : ($repairOrder->lines->isNotEmpty() ? 'Review concerns and line totals before approval.' : 'Add at least one estimate line before approval review.') }}
                         </p>
-                    @endif
+                    @endunless
 
                     @if ($financial['showFinancialRail'])
                         <x-slot:closeout>
+                            @include('operations.repair-orders.partials.financial-payment-strip', [
+                                'repairOrder' => $repairOrder,
+                                'financial' => $financial,
+                                'estimateVersion' => $estimateVersion,
+                            ])
                             @include('operations.repair-orders.partials.financial-rail')
                         </x-slot:closeout>
                     @endif

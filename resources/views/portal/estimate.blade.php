@@ -44,12 +44,24 @@
             default => 'review',
         };
         $presentedVehicleName = (string) (data_get($snapshot, 'vehicle.display_name') ?: ($repairOrder->vehicle?->display_name ?? 'Vehicle'));
+        $approvedConcerns = $concerns->filter(fn ($concern): bool => is_array($concern) && ($concern['disposition'] ?? '') === 'approved');
+        $pendingDecisionConcerns = $concerns->filter(fn ($concern): bool => is_array($concern) && ($concern['disposition'] ?? '') === 'recommended');
+        $hasApprovedWork = $approvedConcerns->isNotEmpty();
+        $decisionHeading = ($canAuthorize && $hasApprovedWork) ? 'Review additional work' : 'Repair estimate';
+        $approvedWorkLabel = $approvedConcerns
+            ->map(fn ($concern): string => (string) ($concern['customer_title'] ?? $concern['summary'] ?? ''))
+            ->filter()
+            ->implode(', ');
+        $additionalTotalLabel = $pendingDecisionConcerns->isNotEmpty()
+            ? ($financialSummary['pending']['total'] ?? $pendingDecisionConcerns->first()['charge_subtotal'] ?? $pendingDecisionConcerns->first()['subtotal'] ?? null)
+            : null;
     @endphp
 
     <section @class([
         'portal-estimate-shell customer-panel customer-panel--flush overflow-hidden',
         'portal-estimate-shell--mobile-bar' => $concerns->isNotEmpty() || $canAuthorize || $showDeposit,
-    ])>
+        'portal-estimate-shell--decision' => $canAuthorize,
+    ]) data-customer-decision="{{ $canAuthorize ? '1' : '0' }}">
         <div class="portal-estimate-hero border-b border-slate-200/80 px-4 py-6 sm:px-6 lg:px-8 lg:py-7">
             @if ($staffPreview ?? false)
                 <div class="portal-estimate-staff-banner mb-5 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
@@ -66,8 +78,16 @@
 
             <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
                 <div class="min-w-0">
-                    <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-[color:var(--public-link)]">Repair estimate</p>
-                    <h1 class="mt-1.5 text-2xl font-bold tracking-tight text-slate-950 sm:text-[1.75rem] lg:text-[2rem]">{{ $presentedVehicleName }}</h1>
+                    @if ($canAuthorize)
+                        <h1 class="text-2xl font-bold tracking-tight text-slate-950 sm:text-[1.75rem] lg:text-[2rem]">{{ $decisionHeading }}</h1>
+                        @if (filled($customerFirstName ?? null))
+                            <p class="mt-1 text-base font-semibold text-slate-800">Hi {{ $customerFirstName }}</p>
+                        @endif
+                        <p class="mt-1 text-sm text-slate-600">{{ $presentedVehicleName }} · RO #{{ $repairOrder->repair_order_id }}</p>
+                    @else
+                        <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-[color:var(--public-link)]">Repair estimate</p>
+                        <h1 class="mt-1.5 text-2xl font-bold tracking-tight text-slate-950 sm:text-[1.75rem] lg:text-[2rem]">{{ $presentedVehicleName }}</h1>
+                    @endif
                 </div>
 
                 @if ($estimatePdfAvailable ?? false)
@@ -127,6 +147,11 @@
                     'depositEnabled' => $depositEnabled,
                     'class' => 'mt-5',
                 ])
+                @if ($hasApprovedWork)
+                    <p class="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900" data-already-approved>
+                        Your {{ $approvedWorkLabel !== '' ? $approvedWorkLabel : 'approved' }} work is already approved.
+                    </p>
+                @endif
             @endif
 
             @if (is_array($portalAuthorization))
@@ -384,7 +409,7 @@
                         'repairOrder' => $repairOrder,
                     ])
 
-                    <div>
+                    <div data-recommended-work>
                         <div class="flex items-end justify-between gap-3">
                             <h2 class="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">Recommended Work</h2>
                             <span class="text-xs font-semibold tabular-nums text-slate-500">{{ $concerns->count() }} {{ $concerns->count() === 1 ? 'service' : 'services' }}</span>
@@ -397,6 +422,7 @@
                                     'serviceNumber' => $index + 1,
                                     'suppressPendingLabel' => $canAuthorize,
                                     'evidenceByConcern' => $evidenceByConcern ?? [],
+                                    'showLineDetails' => false,
                                 ])
                             @endforeach
                         </div>
@@ -405,6 +431,13 @@
                             <div class="mt-6">
                                 <h3 class="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">Additional evidence</h3>
                                 @include('operations.evidence.partials.evidence-items', ['items' => $generalEvidence])
+                            </div>
+                        @endif
+
+                        @if ($canAuthorize && filled($additionalTotalLabel))
+                            <div class="mt-4 flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3" data-additional-total>
+                                <span class="text-sm font-semibold text-emerald-950">Additional total</span>
+                                <span class="text-base font-black tabular-nums text-emerald-950">{{ $additionalTotalLabel }}</span>
                             </div>
                         @endif
                     </div>

@@ -11,6 +11,7 @@
             'title' => 'Shop setup',
             'detail' => 'Core shop information and operations.',
             'tone' => 'teal',
+            'icon' => 'building',
             'items' => [
                 ['label' => 'Business details', 'detail' => 'Shop name, address, contact info, and branding', 'search' => 'business details shop name address contact branding logo identity', 'section' => 'general'],
                 ['label' => 'Hours & holidays', 'detail' => 'Business hours, special hours, and holiday closures', 'search' => 'hours holidays business hours closures', 'section' => 'hours'],
@@ -22,6 +23,7 @@
             'title' => 'Team',
             'detail' => 'People, access, and time tracking.',
             'tone' => 'blue',
+            'icon' => 'users',
             'items' => array_values(array_filter([
                 $canManageStaff ? ['label' => 'Employees', 'detail' => 'Add and manage shop employees', 'search' => 'employees staff team logins', 'section' => 'staff'] : null,
                 $canManageStaff ? ['label' => 'Roles & permissions', 'detail' => 'Access levels and what team members can do. Inherited role permissions stay locked.', 'search' => 'roles permissions inherited locked access', 'section' => 'staff'] : null,
@@ -33,6 +35,7 @@
             'title' => 'Repair orders',
             'detail' => 'Pricing, taxes, and payment requirements.',
             'tone' => 'green',
+            'icon' => 'receipt',
             'items' => [
                 ['label' => 'Labor rates', 'detail' => 'Labor categories, rates, and shop labor settings', 'search' => 'labor rates categories matrix', 'financial' => 'labor'],
                 ['label' => 'Parts pricing', 'detail' => 'Parts markups, sources, and pricing rules', 'search' => 'parts pricing markups matrices', 'financial' => 'parts'],
@@ -45,6 +48,7 @@
             'title' => 'Communications',
             'detail' => 'Customer contact and automated messaging.',
             'tone' => 'orange',
+            'icon' => 'message',
             'items' => array_values(array_filter([
                 $communicationsSettings
                     ? ['label' => 'Phone system', 'detail' => 'Shop phone number, call routing, and greetings', 'search' => 'phone system voice routing greetings stations', 'section' => 'communications']
@@ -83,6 +87,10 @@
 @endphp
 
 <div class="ark-settings-hub" x-show="active === 'hub'" data-settings-hub>
+    <header class="ark-settings-hub__header">
+        <p class="ark-settings-hub__shop">{{ \App\Ark\Operations\Settings\ShopSettings::current()->displayName() }}</p>
+        <h1 class="ark-settings-hub__title-page">Shop settings</h1>
+    </header>
     <label class="visually-hidden" for="shop-settings-search">Search shop settings</label>
     <div class="ark-settings-hub__search">
         <input
@@ -99,7 +107,10 @@
         @foreach ($hubGroups as $group)
             <section class="card ark-settings-hub__group ark-settings-hub__group--{{ $group['tone'] }}" data-settings-hub-group="{{ $group['key'] }}">
                 <div class="card-body">
-                    <h2 class="ark-settings-hub__title">{{ $group['title'] }}</h2>
+                    <h2 class="ark-settings-hub__title">
+                        <x-tabler.icon :name="$group['icon']" />
+                        {{ $group['title'] }}
+                    </h2>
                     <p class="ark-settings-hub__detail">{{ $group['detail'] }}</p>
                     <div class="list-group list-group-flush">
                         @foreach ($group['items'] as $item)

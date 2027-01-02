@@ -1,5 +1,9 @@
 <?php
 
+use App\Ark\Operations\Inspections\EnsureInspectionAction;
+use App\Ark\Operations\Inspections\InspectionItem;
+use App\Ark\Operations\Inspections\InspectionItemCategory;
+use App\Ark\Operations\Inspections\InspectionObservedState;
 use App\Ark\Operations\Recommendations\Recommendation;
 use App\Ark\Runtime\Authorization\ArkRole;
 use App\Models\User;
@@ -36,9 +40,49 @@ test('recommendation flow screens reuse existing records without contacting the 
 
     expect($addHtml)
         ->toContain('data-recommendation-add')
+        ->toContain('data-recommendation-add-back')
+        ->toContain('Complete job')
         ->toContain('Add recommendation')
+        ->toContain('From this inspection')
+        ->toContain('Other options')
+        ->toContain('New finding')
+        ->toContain('Canned job')
+        ->toContain('Deferred work')
         ->toContain('Front wiper blades')
         ->toContain('Back to completion');
+
+    $inspection = app(EnsureInspectionAction::class)->execute($repairOrder, $advisor);
+    $item = InspectionItem::query()->create([
+        'inspection_id' => $inspection->id,
+        'category' => InspectionItemCategory::Steering->value,
+        'label' => 'LF Brake pads',
+        'observed_state' => InspectionObservedState::Fail,
+        'notes' => '[Safety] Pads are worn',
+        'position' => 1,
+    ]);
+
+    $findingHtml = $this->actingAs($advisor)
+        ->get(route('operations.repair-orders.jobs.findings.show', [$repairOrder, $concern, $item]))
+        ->assertOk()
+        ->getContent();
+
+    expect($findingHtml)
+        ->toContain('data-recommendation-finding')
+        ->toContain('data-finding-back')
+        ->toContain('Add recommendation')
+        ->toContain('LF Brake pads')
+        ->toContain('data-finding-visit')
+        ->toContain('Mileage not recorded')
+        ->toContain('Linked inspection')
+        ->toContain('Priority')
+        ->toContain('Finding')
+        ->toContain('Recommendation')
+        ->toContain('Photos & video')
+        ->toContain('Camera')
+        ->toContain('Video')
+        ->toContain('Review recommendation')
+        ->toContain('does not contact the customer')
+        ->toContain('Pads are worn');
 
     $reviewHtml = $this->actingAs($advisor)
         ->get(route('operations.repair-orders.recommendations.review', [$repairOrder, $recommendation, 'concern_id' => $concern->id]))
@@ -47,9 +91,15 @@ test('recommendation flow screens reuse existing records without contacting the 
 
     expect($reviewHtml)
         ->toContain('data-recommendation-review')
+        ->toContain('data-review-back')
+        ->toContain('data-review-visit')
+        ->toContain('Mileage not recorded')
         ->toContain('Review recommendation')
+        ->toContain('Finding')
+        ->toContain('Recommended work')
         ->toContain('Send to advisor')
         ->toContain('does not contact the customer')
+        ->toContain('No work is authorized')
         ->toContain('Internal note: Internal only');
 
     $advisorHtml = $this->actingAs($advisor)
@@ -59,11 +109,15 @@ test('recommendation flow screens reuse existing records without contacting the 
 
     expect($advisorHtml)
         ->toContain('data-recommendation-advisor')
-        ->toContain('Finding review')
+        ->toContain('data-advisor-back')
+        ->toContain('Needs attention')
+        ->toContain('Advisor review')
+        ->toContain('data-advisor-visit')
+        ->toContain('Mileage not recorded')
+        ->toContain('Choose next step')
         ->toContain('Build estimate')
         ->toContain('Keep on file')
         ->toContain('does not record a customer decision')
-        ->not->toContain('Advisor Review')
         ->not->toContain('Send to Technician');
 
     $this->actingAs($advisor)
@@ -80,9 +134,14 @@ test('recommendation flow screens reuse existing records without contacting the 
 
     expect($addonHtml)
         ->toContain('data-recommendation-addon')
+        ->toContain('data-addon-back')
+        ->toContain('Advisor review')
         ->toContain('Estimate add-on')
+        ->toContain('Mileage not recorded')
+        ->toContain('RO summary')
         ->toContain('Approved subtotal')
         ->toContain('Proposed subtotal')
+        ->toContain('Subtotal if approved')
         ->toContain('Customer preview');
 
     $previewHtml = $this->actingAs($advisor)
@@ -92,8 +151,12 @@ test('recommendation flow screens reuse existing records without contacting the 
 
     expect($previewHtml)
         ->toContain('data-customer-preview')
+        ->toContain('data-preview-back')
         ->toContain('Customer preview')
+        ->toContain('Preview')
         ->toContain('Return to edit')
+        ->toContain('Continue to send')
+        ->toContain('Additional total')
         ->toContain('Private notes, cost, and margin stay off this screen')
         ->not->toContain('Internal only');
 
@@ -104,8 +167,13 @@ test('recommendation flow screens reuse existing records without contacting the 
 
     expect($approvedHtml)
         ->toContain('data-job-approved')
+        ->toContain('data-job-approved-back')
         ->toContain('Work approved')
-        ->toContain('does not start labor');
+        ->toContain('does not start labor')
+        ->toContain('Open job')
+        ->toContain('View RO #')
+        ->toContain('Approval history')
+        ->toContain('ark-ro-approved-actions');
 
     $followHtml = $this->actingAs($advisor)
         ->get(route('operations.repair-orders.recommendations.follow-up.show', [$repairOrder, $recommendation]))
@@ -114,9 +182,23 @@ test('recommendation flow screens reuse existing records without contacting the 
 
     expect($followHtml)
         ->toContain('data-recommendation-follow-up')
+        ->toContain('data-follow-up-back')
         ->toContain('Deferred follow-up')
+        ->toContain('Schedule follow-up')
+        ->toContain('Approved subtotal stays')
+        ->toContain('Schedule draft review')
+        ->toContain('Skip follow-up')
         ->toContain('does not send a message')
-        ->toContain('No automatic delivery');
+        ->toContain('No automatic delivery')
+        ->toContain('data-follow-up-schedule')
+        ->toContain('data-follow-up-status')
+        ->toContain('Recommended')
+        ->not->toContain('badge bg-yellow-lt">Deferred')
+        ->not->toContain('The deferred item stays on file');
+
+    expect($concern->fresh()->disposition->value)->toBe('recommended')
+        ->and($recommendation->fresh()->lifecycle->value)->toBe('open')
+        ->and($recommendation->fresh()->follow_up_at)->toBeNull();
 
     $verifyHtml = $this->actingAs($advisor)
         ->get(route('operations.repair-orders.verification', $repairOrder))
@@ -125,7 +207,20 @@ test('recommendation flow screens reuse existing records without contacting the 
 
     expect($verifyHtml)
         ->toContain('data-repair-verification')
+        ->toContain('data-visit-verification-actions')
         ->toContain('Repair verification')
+        ->toContain('Verify repair')
+        ->toContain('Bay not recorded')
+        ->toContain('Unassigned')
+        ->toContain('View all media')
+        ->toContain('data-verification-evidence')
+        ->toContain('Review quality checks')
+        ->toContain('Review invoice')
+        ->toContain('Final checks not recorded')
+        ->toContain('Wheel torque not recorded')
+        ->toContain('Brake pedal not recorded')
+        ->toContain('Road test not recorded')
+        ->toContain('Not ready for final review')
         ->toContain('Original inspection evidence');
 
     $roHtml = $this->actingAs($advisor)

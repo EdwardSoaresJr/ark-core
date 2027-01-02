@@ -17,7 +17,7 @@ final class RepairOrderVisitFlowController
 {
     public function diagnosis(Request $request, RepairOrder $repairOrder, EstimateTotalsCalculator $calculator): View
     {
-        $repairOrder->loadMissing(['customer', 'vehicle', 'assignedTechnician', 'concerns.lines', 'lines', 'appointments.serviceTruck']);
+        $repairOrder->loadMissing(['customer', 'vehicle', 'assignedTechnician', 'concerns.lines', 'lines', 'appointments.serviceTruck', 'appointments.workstation']);
         $findings = InspectionItem::query()
             ->whereHas('inspection', fn ($query) => $query->where('repair_order_id', $repairOrder->id))
             ->with(['measurements', 'photos'])
@@ -37,13 +37,15 @@ final class RepairOrderVisitFlowController
         ]);
     }
 
-    public function supplement(Request $request, RepairOrder $repairOrder, ApprovalForecastProjection $forecast): View
+    public function supplement(Request $request, RepairOrder $repairOrder, ApprovalForecastProjection $forecast, EstimateTotalsCalculator $calculator): View
     {
-        $repairOrder->loadMissing(['customer', 'vehicle', 'concerns']);
+        $repairOrder->loadMissing(['customer', 'vehicle', 'concerns.lines']);
 
         return view('operations.repair-orders.visit-supplement', [
             'repairOrder' => $repairOrder,
             'forecast' => $forecast->for($repairOrder),
+            'totals' => $calculator->totalsFor($repairOrder),
+            'canSeeFinancials' => (bool) $request->user()?->can(ArkCapability::FinancialView->value),
             'recommended' => $repairOrder->concerns
                 ->filter(fn (RepairOrderConcern $concern): bool => $concern->disposition === RepairOrderConcernDisposition::Recommended)
                 ->sortBy('position'),
@@ -71,7 +73,7 @@ final class RepairOrderVisitFlowController
 
     public function payment(Request $request, RepairOrder $repairOrder, BalanceDueCalculator $balanceDue, RepairOrderConcurrency $concurrency, EstimateTotalsCalculator $calculator): View
     {
-        $repairOrder->loadMissing(['customer', 'vehicle', 'concerns', 'lines', 'estimateDocuments']);
+        $repairOrder->loadMissing(['customer', 'vehicle', 'concerns.lines', 'lines', 'estimateDocuments']);
         $balance = $balanceDue->forRepairOrder($repairOrder);
         $totals = $calculator->totalsFor($repairOrder);
 
@@ -79,6 +81,7 @@ final class RepairOrderVisitFlowController
             'repairOrder' => $repairOrder,
             'balance' => $balance,
             'totals' => $totals,
+            'approvedTotals' => $calculator->approvedTotalsForRead($repairOrder),
             'estimateVersion' => $concurrency->openedVersion($repairOrder),
             'financialIntent' => (string) Str::uuid(),
             'methods' => array_merge(
@@ -92,7 +95,7 @@ final class RepairOrderVisitFlowController
 
     public function complete(Request $request, RepairOrder $repairOrder, BalanceDueCalculator $balanceDue): View
     {
-        $repairOrder->loadMissing(['customer', 'vehicle', 'assignedTechnician', 'concerns', 'estimateDocuments', 'appointments.serviceTruck', 'appointments.technician']);
+        $repairOrder->loadMissing(['customer', 'vehicle', 'assignedTechnician', 'concerns', 'estimateDocuments', 'appointments.serviceTruck', 'appointments.technician', 'appointments.workstation']);
         $balance = $balanceDue->forRepairOrder($repairOrder);
         $issuedInvoice = $repairOrder->estimateDocuments
             ->first(fn (EstimateDocument $document): bool => $document->isIssuedInvoice());

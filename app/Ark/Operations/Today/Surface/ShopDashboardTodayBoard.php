@@ -76,7 +76,7 @@ final class ShopDashboardTodayBoard
             };
             $action = match ($status->value) {
                 RepairOrderStatus::WaitingApproval->value => 'Follow up',
-                RepairOrderStatus::ReadyPickup->value => 'Ready for pickup',
+                RepairOrderStatus::ReadyPickup->value => 'Notify customer',
                 RepairOrderStatus::Estimate->value => 'Finish estimate',
                 RepairOrderStatus::Draft->value => 'Needs diagnosis',
                 RepairOrderStatus::WaitingParts->value => 'Review parts',

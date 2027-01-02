@@ -9,7 +9,7 @@
     $pdfDownloadUrl = $token !== null ? route('portal.estimates.pdf.download', ['token' => $token]) : route('operations.repair-orders.estimate.pdf.download', $repairOrder);
 @endphp
 
-<div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+<div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm" data-estimate-pdf-actions>
     <a
         href="{{ $pdfViewUrl }}"
         target="_blank"

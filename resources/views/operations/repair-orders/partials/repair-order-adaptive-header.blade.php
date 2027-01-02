@@ -1,0 +1,194 @@
+@php
+    $surface = $surface ?? 'workspace';
+    $lane = \App\Ark\Operations\RepairOrders\ServiceLaneIdentityPresenter::forRepairOrder($repairOrder, $totals ?? null);
+    $identity = $identity ?? \App\Ark\Operations\RepairOrders\OperationalIdentityPresenter::forRepairOrder($repairOrder);
+    $nextCommitment = $repairOrder->operationalCommitments()->open()->orderBy('due_at')->orderBy('id')->first();
+    $dueLabel = $nextCommitment?->due_at
+        ? 'Due '.$nextCommitment->due_at->timezone(config('app.display_timezone'))->format('M j, g:i A')
+        : 'No due time';
+    $shopName = \App\Ark\Operations\Settings\ShopSettings::current()->displayName();
+    $phoneHref = $lane['customer']['phoneHref'] ?? null;
+    $phone = $lane['customer']['phone'] ?? null;
+    $mileage = $lane['vehicle']['scanMileage'] ?? null;
+    $advisor = $lane['ownership']['advisor'] ?? null;
+    $technician = $lane['ownership']['technician'] ?? 'Unassigned';
+    $bayLabel = $repairOrder->shopBoardBayLabel();
+    $vehicleLines = collect($identity['vehicle']['lines'] ?? []);
+    $vin = $vehicleLines->firstWhere('label', 'VIN')['value'] ?? ($repairOrder->vehicle?->authoritativeVin() ?: null);
+    $plate = $lane['vehicle']['plate'] ?? ($vehicleLines->firstWhere('label', 'Plate')['value'] ?? null);
+    $trim = $repairOrder->vehicle?->trim;
+    $engine = $repairOrder->vehicle?->engine;
+    $vehicleBits = collect([
+        $identity['vehicle']['title'] ?? $lane['vehicle']['title'],
+        filled($trim) ? $trim : null,
+        filled($engine) ? $engine : null,
+    ])->filter()->implode(' · ');
+    $history = \App\Ark\Operations\RepairOrders\Workspace\RepairOrderServiceHistoryPresenter::history($repairOrder);
+    $historyCounts = $history['counts'] ?? [];
+    $customerAlert = $repairOrder->customerIdentityPressure()->showsChip();
+    $vehicleAlert = $repairOrder->vehicleIdentityPressure()->showsChip();
+    $partsAlert = $repairOrder->partsPressure()->showsChip();
+    $pinnedAlerts = app(\App\Ark\Operations\ScopedNotes\Queries\ScopedNotesQuery::class)->pinnedAlertsForRepairOrder($repairOrder);
+    $hasAlert = $customerAlert || $vehicleAlert || $partsAlert || $pinnedAlerts->isNotEmpty();
+    $workspaceUrl = route('operations.repair-orders.show', $repairOrder);
+    $builderUrl = route('operations.repair-orders.show', ['repairOrder' => $repairOrder, 'view' => 'builder']);
+    $previewUrl = route('operations.repair-orders.portal-preview', $repairOrder);
+    $sendUrl = $workspaceUrl.'?view=builder&panel=send';
+    $authorizationUrl = $workspaceUrl.'?view=builder&panel=authorization';
+    $backHref = $surface === 'builder'
+        ? $workspaceUrl
+        : \App\Ark\Operations\Workboard\ShopBoardReturn::url();
+    $backLabel = $surface === 'builder' ? 'Repair order workspace' : 'Shop Board';
+    $title = $surface === 'builder'
+        ? 'RO Builder · #'.$repairOrder->repair_order_id
+        : 'Repair order #'.$repairOrder->repair_order_id;
+@endphp
+<header
+    class="ark-ro-adaptive-header"
+    data-ro-adaptive-header
+    data-ro-workspace-header
+    @if ($surface === 'builder') data-ro-builder-header @endif
+    data-ro-header-surface="{{ $surface }}"
+    data-ro-header-expanded="false"
+    data-ro-header-sheet="false"
+    data-ro-header-section="customer"
+    x-data="arkRoAdaptiveHeader({ repairOrderId: @js((string) $repairOrder->repair_order_id) })"
+    x-bind:data-ro-header-expanded="expanded ? 'true' : 'false'"
+    x-bind:data-ro-header-sheet="sheetOpen ? 'true' : 'false'"
+>
+    <div class="ark-ro-adaptive-header__nav">
+        <a href="{{ $backHref }}" class="ark-ro-adaptive-header__back">
+            <x-tabler.icon name="arrow-left" />
+            {{ $backLabel }}
+        </a>
+        <p class="ark-ro-adaptive-header__shop">{{ $shopName }}</p>
+    </div>
+
+    <div class="ark-ro-adaptive-header__title-row">
+        <h1 class="ark-ro-adaptive-header__title">
+            <span class="ark-ro-adaptive-header__title-desktop">{{ $title }}</span>
+            <span class="ark-ro-adaptive-header__title-phone">{{ $surface === 'builder' ? 'RO Builder · #'.$repairOrder->repair_order_id : 'RO #'.$repairOrder->repair_order_id }}</span>
+            @if ($surface === 'builder')
+                <span class="visually-hidden">Repair order #{{ $repairOrder->repair_order_id }}</span>
+            @endif
+        </h1>
+        <span class="badge bg-teal-lt" data-ro-workspace-status @if ($surface === 'builder') data-ro-builder-status @endif>{{ $repairOrder->statusDisplayLabel() }}</span>
+        <div class="ark-ro-adaptive-header__workflow">
+            @if ($surface === 'builder')
+                <a href="{{ $previewUrl }}" class="btn btn-sm" data-ro-builder-preview>Preview</a>
+                <a href="{{ $authorizationUrl }}" class="btn btn-sm" data-ro-builder-authorization>Authorization review</a>
+                <a href="{{ $sendUrl }}" class="btn btn-sm btn-primary" data-ro-builder-send>Send estimate</a>
+            @else
+                <a href="{{ $builderUrl }}" class="btn btn-sm" data-ro-open-builder>RO Builder</a>
+                <a href="{{ route('operations.repair-orders.release.show', $repairOrder) }}" class="btn btn-sm" data-ro-open-release>Vehicle release</a>
+            @endif
+        </div>
+        <button
+            type="button"
+            class="btn btn-sm"
+            data-ro-header-expand
+            @click="toggle()"
+            x-bind:aria-expanded="(mobile ? sheetOpen : expanded) ? 'true' : 'false'"
+        >
+            <span class="ark-ro-adaptive-header__expand-desktop" x-text="expanded ? 'Hide details' : 'Expand details'">Expand details</span>
+            <span class="ark-ro-adaptive-header__expand-phone">View details</span>
+        </button>
+    </div>
+
+    <div class="ark-ro-adaptive-header__identity">
+        <button type="button" class="ark-ro-adaptive-header__customer" data-ro-workspace-customer data-ro-header-section="customer" @click="openSection('customer')" title="{{ $lane['customer']['name'] }}{{ filled($phone) ? ' · '.$phone : '' }}">
+            <span>
+                <span class="ark-ro-adaptive-header__customer-name">{{ $lane['customer']['name'] }}</span>
+                @if (filled($phone))
+                    <span class="small text-secondary d-block" data-ro-workspace-phone>{{ $phone }}</span>
+                @endif
+            </span>
+        </button>
+        <div class="ark-ro-adaptive-header__actions">
+            @if (filled($phoneHref))
+                <a href="{{ $phoneHref }}" class="btn btn-icon" aria-label="Call {{ $lane['customer']['name'] }}" title="Call">
+                    <x-tabler.icon name="phone" />
+                </a>
+            @endif
+            <a href="#communication-rail" class="btn btn-icon" aria-label="Message {{ $lane['customer']['name'] }}" title="Message">
+                <x-tabler.icon name="message" />
+            </a>
+        </div>
+
+        <button type="button" class="ark-ro-adaptive-header__vehicle" data-ro-workspace-vehicle data-ro-header-section="vehicle" @click="openSection('vehicle')" title="{{ $vehicleBits }}">
+            <span class="fw-semibold">{{ $vehicleBits !== '' ? $vehicleBits : 'Vehicle not recorded' }}</span>
+            <span class="small text-secondary ark-ro-adaptive-header__vehicle-meta">
+                <span>{{ filled($plate) ? $plate : 'Plate not recorded' }}</span>
+                <span aria-hidden="true"> · </span>
+                <span>{{ $mileage ?: 'Mileage not recorded' }}</span>
+                <span aria-hidden="true"> · </span>
+                <span>{{ $bayLabel ?: 'Bay not recorded' }}</span>
+            </span>
+        </button>
+        <div class="ark-ro-adaptive-header__vin" data-ro-header-vin>
+            @if (filled($vin))
+                <x-tabler.vin-copy-chip :vin="$vin" :phonetic="false" :legacy="false" />
+            @else
+                <span class="small text-secondary">VIN not recorded</span>
+            @endif
+        </div>
+
+        <dl class="ark-ro-adaptive-header__people">
+            <div>
+                <dt>Due</dt>
+                <dd data-ro-workspace-due>{{ $dueLabel }}</dd>
+            </div>
+            <div>
+                <dt>Advisor</dt>
+                <dd data-ro-workspace-advisor>{{ filled($advisor) ? $advisor : 'Unassigned' }}</dd>
+            </div>
+            <div>
+                <dt>Technician</dt>
+                <dd data-ro-workspace-technician>{{ $technician }}</dd>
+            </div>
+        </dl>
+    </div>
+
+    <div class="ark-ro-adaptive-header__signals">
+        <button type="button" class="btn btn-sm" data-ro-header-section="service-history" @click="openSection('service-history')">
+            History {{ (int) ($historyCounts['repairs'] ?? 0) }}
+        </button>
+        <button type="button" class="btn btn-sm" data-ro-header-section="service-history" @click="openSection('service-history')">
+            Deferred {{ (int) ($historyCounts['deferred'] ?? 0) }}
+        </button>
+        @if ($hasAlert)
+            <button type="button" class="badge bg-orange-lt" data-ro-header-alert @click="openSection('customer')">
+                Alert
+            </button>
+        @endif
+        @if ($surface === 'builder')
+            <span class="small text-secondary" data-ro-builder-billing>{{ $repairOrder->customer?->customer_type ?: 'Retail' }}</span>
+            <span class="visually-hidden" data-ro-builder-identity>
+                <span data-ro-builder-customer>{{ $lane['customer']['name'] }}</span>
+                <span data-ro-builder-vehicle>{{ $lane['vehicle']['title'] }}</span>
+                <span data-ro-builder-mileage>{{ filled($mileage) ? $mileage : 'Mileage not recorded' }}</span>
+                <span data-ro-builder-advisor>{{ filled($advisor) ? $advisor : 'Unassigned' }}</span>
+            </span>
+        @endif
+    </div>
+
+    <div class="ark-ro-adaptive-header__details" data-ro-header-details>
+        <div class="ark-ro-adaptive-header__sheet-bar" x-show="sheetOpen" x-cloak>
+            <strong>Repair order details</strong>
+            <button type="button" class="btn btn-sm" data-ro-header-section="customer" @click="openSection('customer')">Customer</button>
+            <button type="button" class="btn btn-sm" data-ro-header-section="vehicle" @click="openSection('vehicle')">Vehicle</button>
+            <button type="button" class="btn btn-sm" data-ro-header-section="visit" @click="openSection('visit')">Visit and assignment</button>
+            <button type="button" class="btn btn-sm" data-ro-header-section="service-history" @click="openSection('service-history')">Service history</button>
+            <button type="button" class="btn-close" aria-label="Close repair order details" data-ro-header-close @click="closeSheet()"></button>
+        </div>
+        @include('operations.repair-orders.partials.operational-identity-band', [
+            'repairOrder' => $repairOrder,
+            'identity' => $identity,
+            'identityVariant' => 'staff',
+            'estimateVersion' => $estimateVersion ?? null,
+            'totals' => $totals ?? null,
+            'visitCommands' => $visitCommands ?? null,
+            'adaptiveHeader' => true,
+        ])
+    </div>
+</header>

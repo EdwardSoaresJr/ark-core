@@ -79,6 +79,7 @@ test('hybrid phone schedule keeps the day board and opens assign without moving 
         ->toContain('data-schedule-board="day"')
         ->toContain('data-schedule-phone')
         ->toContain('Service Schedule')
+        ->toContain('data-schedule-phone-day')
         ->toContain('Shop bays')
         ->toContain('Service trucks')
         ->toContain('Unassigned')
@@ -97,7 +98,8 @@ test('hybrid phone schedule keeps the day board and opens assign without moving 
         ->toContain('Truck 1')
         ->toContain('Edward Tech')
         ->toContain('Cancel')
-        ->toContain('Saving rechecks the technician, bay, and truck');
+        ->toContain('Saving rechecks the technician, bay, and truck')
+        ->toContain('data-assign-conflicts');
 
     $this->actingAs($advisor)
         ->patch(route('operations.appointments.assign', $appointment), [
@@ -138,8 +140,11 @@ test('visit diagnosis, supplement, approval, payment, and complete reuse existin
 
     expect($diagnosis)
         ->toContain('data-visit-diagnosis')
+        ->toContain('Repair order')
         ->toContain('Add recommendation')
         ->toContain('Complete diagnosis')
+        ->toContain('Time not recorded')
+        ->toContain('Finding photo not recorded')
         ->toContain('does not authorize additional work');
 
     $supplement = $this->actingAs($advisor)
@@ -149,11 +154,16 @@ test('visit diagnosis, supplement, approval, payment, and complete reuse existin
 
     expect($supplement)
         ->toContain('data-visit-supplement')
+        ->toContain('data-visit-supplement-actions')
         ->toContain('Approved')
+        ->toContain('Approved diagnosis')
         ->toContain('Additional request')
         ->toContain('Projected total')
+        ->toContain('New total')
         ->toContain('Preview estimate')
-        ->toContain('Send for approval');
+        ->toContain('Send for approval')
+        ->toContain('data-visit-supplement-labor')
+        ->toContain('Labor ·');
 
     $approved = $this->actingAs($advisor)
         ->get(route('operations.repair-orders.visit.approved', $repairOrder))
@@ -162,9 +172,11 @@ test('visit diagnosis, supplement, approval, payment, and complete reuse existin
 
     expect($approved)
         ->toContain('data-visit-approved')
+        ->toContain('data-visit-approved-actions')
         ->toContain('Work approved')
         ->toContain('does not start labor')
-        ->toContain('Approval history');
+        ->toContain('Approval history')
+        ->toContain('Customer approval not recorded');
 
     $payment = $this->actingAs($advisor)
         ->get(route('operations.repair-orders.visit.payment', $repairOrder))
@@ -173,7 +185,16 @@ test('visit diagnosis, supplement, approval, payment, and complete reuse existin
 
     expect($payment)
         ->toContain('data-visit-payment')
+        ->toContain('data-visit-payment-actions')
         ->toContain('Collect payment')
+        ->toContain('RO #'.$repairOrder->repair_order_id)
+        ->not->toContain('Mobile service visit')
+        ->toContain('Invoice not issued')
+        ->toContain('Payment method not recorded')
+        ->toContain('Terminal reference not recorded')
+        ->toContain('Total')
+        ->toContain('Travel')
+        ->toContain($concern->summary)
         ->toContain('Records a payment already taken. No new charge.');
 
     $complete = $this->actingAs($advisor)
@@ -183,8 +204,14 @@ test('visit diagnosis, supplement, approval, payment, and complete reuse existin
 
     expect($complete)
         ->toContain('data-visit-complete')
+        ->toContain('data-visit-complete-actions')
         ->toContain('Visit complete')
+        ->not->toContain('Mobile service visit')
         ->toContain('Back to schedule')
+        ->toContain('Keys not recorded')
+        ->toContain('Vehicle not released')
+        ->toContain('Travel time not recorded')
+        ->toContain('Receipt not recorded')
         ->toContain('A payment entry alone never releases a vehicle.');
 
     $verify = $this->actingAs($advisor)
@@ -193,7 +220,17 @@ test('visit diagnosis, supplement, approval, payment, and complete reuse existin
         ->getContent();
 
     expect($verify)
+        ->toContain('Verify repair')
+        ->toContain('Unassigned')
+        ->toContain('data-visit-verification-actions')
         ->toContain('Collect payment')
+        ->toContain('Final checks not recorded')
+        ->toContain('Wheel torque not recorded')
+        ->toContain('Brake pedal not recorded')
+        ->toContain('Road test not recorded')
+        ->toContain('Review invoice')
+        ->toContain('Travel')
+        ->toContain('Service')
         ->not->toContain('Terminal secure')
         ->not->toContain('Battery light off');
 
@@ -207,4 +244,86 @@ test('visit diagnosis, supplement, approval, payment, and complete reuse existin
         ->toContain('Review estimate')
         ->toContain('Collect payment')
         ->toContain($concern->summary);
+});
+
+test('hybrid phone schedule reports an empty day without claiming appointments are assigned', function (): void {
+    $advisor = User::factory()->create(['name' => 'Lane Advisor'])->assignRole(ArkRole::Advisor->value);
+    Workstation::query()->create([
+        'shop_settings_id' => ShopSettings::current()->id,
+        'name' => 'Bay 1',
+        'is_active' => true,
+        'accepts_scheduled_work' => true,
+    ]);
+
+    $html = $this->actingAs($advisor)
+        ->get(route('operations.appointments.index', ['day' => '2026-09-15', 'view' => 'day']))
+        ->assertOk()
+        ->getContent();
+
+    expect($html)
+        ->toContain('data-schedule-phone-day')
+        ->toContain('No appointments on this day')
+        ->toContain('data-schedule-phone-now')
+        ->toContain('Current shop time · 8:00 AM')
+        ->not->toContain('All appointments assigned');
+});
+
+test('assign appointment reports a recorded bay overlap instead of no scheduling conflicts', function (): void {
+    $advisor = User::factory()->create(['name' => 'Lane Advisor'])->assignRole(ArkRole::Advisor->value);
+    $bayOne = Workstation::query()->create([
+        'shop_settings_id' => ShopSettings::current()->id,
+        'name' => 'Bay 1',
+        'is_active' => true,
+        'accepts_scheduled_work' => true,
+    ]);
+    $bayTwo = Workstation::query()->create([
+        'shop_settings_id' => ShopSettings::current()->id,
+        'name' => 'Bay 2',
+        'is_active' => true,
+        'accepts_scheduled_work' => true,
+    ]);
+    $customer = Customer::query()->create([
+        'first_name' => 'Jordan',
+        'last_name' => 'Lee',
+        'phone' => '5550103112',
+    ]);
+    $vehicle = Vehicle::query()->create([
+        'customer_id' => $customer->id,
+        'year' => 2016,
+        'make' => 'Honda',
+        'model' => 'Odyssey',
+    ]);
+    $starts = ShopDisplayTimezone::parseLocal('2026-09-15 09:00')->utc();
+    $ends = ShopDisplayTimezone::parseLocal('2026-09-15 10:30')->utc();
+    $appointment = Appointment::query()->create([
+        'customer_id' => $customer->id,
+        'vehicle_id' => $vehicle->id,
+        'created_by_user_id' => $advisor->id,
+        'starts_at' => $starts,
+        'ends_at' => $ends,
+        'concern' => 'Front brakes',
+        'status' => AppointmentStatus::Scheduled,
+        'workstation_id' => $bayOne->id,
+    ]);
+    Appointment::query()->create([
+        'customer_id' => $customer->id,
+        'vehicle_id' => $vehicle->id,
+        'created_by_user_id' => $advisor->id,
+        'starts_at' => ShopDisplayTimezone::parseLocal('2026-09-15 10:00')->utc(),
+        'ends_at' => ShopDisplayTimezone::parseLocal('2026-09-15 11:30')->utc(),
+        'concern' => 'Alignment',
+        'status' => AppointmentStatus::Scheduled,
+        'workstation_id' => $bayTwo->id,
+    ]);
+
+    $html = $this->actingAs($advisor)
+        ->get(route('operations.appointments.assign.show', $appointment))
+        ->assertOk()
+        ->getContent();
+
+    expect($html)
+        ->toContain('Bay 2')
+        ->toContain('Overlap')
+        ->toContain('Bay 2 overlaps another appointment on the current day board')
+        ->not->toContain('No scheduling conflicts on the current day board');
 });

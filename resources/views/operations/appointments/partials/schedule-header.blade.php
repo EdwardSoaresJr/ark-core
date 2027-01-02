@@ -1,6 +1,9 @@
 @php
     $shopName = \App\Ark\Operations\Settings\ShopSettings::current()->displayName();
     $focusLabel = $w['focus_label'] ?? '';
+    if (($w['view'] ?? 'day') === 'day' && ($w['focus_date'] ?? '') === ($w['today_date'] ?? '')) {
+        $focusLabel = 'Today, '.$focusLabel;
+    }
 @endphp
 <header class="ark-schedule-header" data-schedule-header>
     <div class="ark-schedule-header__copy">

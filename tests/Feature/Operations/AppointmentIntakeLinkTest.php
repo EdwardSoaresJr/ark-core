@@ -66,6 +66,7 @@ test('check in from an appointment links the new repair order', function () {
         ->assertSee('Appointment details')
         ->assertSee('Customer & location', false)
         ->assertSee('Service notes')
+        ->assertSee('Access notes')
         ->assertSee('Reschedule')
         ->assertSee('Reassign')
         ->assertSee('Start service visit');
@@ -73,9 +74,43 @@ test('check in from an appointment links the new repair order', function () {
     $this->get(route('operations.appointments.show', [$appointment, 'visit' => 1]))
         ->assertOk()
         ->assertSee('Start service visit')
+        ->assertSee('Appointment details')
+        ->assertSee('Travel')
+        ->assertSee('Location not recorded')
+        ->assertSee('Map not recorded')
+        ->assertSee('Travel time not recorded')
+        ->assertSee('ETA not recorded')
+        ->assertSee('Access notes not recorded')
         ->assertSee('Mark arrived')
         ->assertSee('Check In / Create RO', false)
-        ->assertDontSee('Customer & location', false);
+        ->assertDontSee('Customer & location', false)
+        ->assertDontSee('On the way');
+
+    $this->get(route('operations.appointments.show', [$appointment, 'visit' => 1, 'trip' => 1]))
+        ->assertOk()
+        ->assertSee('On the way')
+        ->assertSee('Map not recorded')
+        ->assertSee('Mark arrived');
+
+    $appointment->update([
+        'status' => AppointmentStatus::Arrived,
+        'arrived_at' => Carbon::parse('2026-09-14 15:12:00', 'UTC'),
+    ]);
+
+    $this->get(route('operations.appointments.show', [$appointment, 'visit' => 1]))
+        ->assertOk()
+        ->assertSee('Arrived on site')
+        ->assertSee('Travel time not recorded')
+        ->assertSee('Location not recorded')
+        ->assertSee('Access notes not recorded')
+        ->assertSee('Notes not recorded')
+        ->assertSee('Check in vehicle')
+        ->assertDontSee('Map not recorded');
+
+    $appointment->update([
+        'status' => AppointmentStatus::Scheduled,
+        'arrived_at' => null,
+    ]);
 
     $this->followingRedirects()
         ->get(route('operations.intake.create', IntakeEntryQuery::fromAppointment($appointment)))
@@ -83,7 +118,13 @@ test('check in from an appointment links the new repair order', function () {
         ->assertSee('name="appointment_id"', false)
         ->assertSee('value="'.$appointment->id.'"', false)
         ->assertSee('Vehicle check-in')
-        ->assertSee('Customer concern');
+        ->assertSee('Appointment details')
+        ->assertSee('Customer concern')
+        ->assertSee('VIN not recorded')
+        ->assertSee('Arrival photos not recorded')
+        ->assertSee('Diagnostic authorization not recorded')
+        ->assertSee('data-intake-visit-steps', false)
+        ->assertSee('Check-in');
 
     $this->post(route('operations.intake.store'), [
         'customer_id' => $customer->id,

@@ -36,6 +36,8 @@ test('the repair order workspace keeps customer, vehicle, due time, and assignme
     expect($html)
         ->toContain('data-ark-ro-workspace')
         ->toContain('data-ro-workspace-header')
+        ->toContain('data-ro-adaptive-header')
+        ->toContain('Expand details')
         ->toContain('Repair order #'.$repairOrder->repair_order_id)
         ->toContain('RO #'.$repairOrder->repair_order_id)
         ->toContain('Rosa Garcia')
@@ -46,6 +48,8 @@ test('the repair order workspace keeps customer, vehicle, due time, and assignme
         ->toContain('data-ro-workspace-technician')
         ->toContain('Unassigned')
         ->toContain('data-identity-band')
+        ->toContain('data-identity-band-summary')
+        ->toContain('Show details')
         ->toContain('data-identity-present="customer"')
         ->toContain('data-identity-present="vehicle"')
         ->toContain('data-identity-present="visit"')
@@ -59,6 +63,7 @@ test('the repair order workspace keeps customer, vehicle, due time, and assignme
         ->toContain('Authorization history')
         ->toContain('Assigned technician')
         ->toContain('Customer concern')
+        ->toContain('Technician notes')
         ->toContain('Call')
         ->toContain('Message');
 });
@@ -83,4 +88,16 @@ test('the repair order workspace still exposes visit commands, print, and identi
         ->assertSee('Recommendations', false)
         ->assertSee('History', false)
         ->assertSee('data-workspace-tab-panel="parts"', false);
+});
+
+test('the repair order workspace keeps the first viewport compact enough for authorization history', function (): void {
+    $theme = (string) file_get_contents(resource_path('css/ark-theme.css'));
+    $shell = (string) file_get_contents(resource_path('css/tabler.css'));
+
+    expect($theme)
+        ->toContain('[data-ark-ro-workspace]:not([data-ro-builder]) [data-approval-forecast] {')
+        ->toContain('[data-ark-ro-workspace]:not([data-ro-builder]) #estimate-balance-region dt .d-block {')
+        ->toContain('[data-ark-ro-workspace]:not([data-ro-builder]) #estimate-totals-region > dl.card-body {')
+        ->and($shell)
+        ->toContain(".ark-topbar-global {\n    flex-shrink: 1;\n    min-width: 0;\n    overflow: hidden;\n}");
 });

@@ -76,7 +76,7 @@
         {{-- Global chrome (left) → page context → global account cluster (right). Record actions stay in ark-page-context. --}}
         <header class="navbar navbar-expand d-print-none ark-topbar" data-ark-topbar>
             <div class="container-fluid gap-2 flex-nowrap">
-                <div class="navbar-nav flex-row align-items-center gap-1 flex-shrink-0 ark-topbar-global" data-ark-topbar-global>
+                <div class="navbar-nav flex-row align-items-center gap-1 ark-topbar-global" data-ark-topbar-global>
                     <button
                         class="navbar-toggler ark-topbar-hamburger d-lg-none"
                         type="button"

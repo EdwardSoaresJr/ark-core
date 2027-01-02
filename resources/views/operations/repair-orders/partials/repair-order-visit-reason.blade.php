@@ -19,7 +19,7 @@
                 @if ($visitReasonText !== '')
                     <p class="mb-0" style="white-space: pre-line">{!! \App\Ark\Operations\RepairOrders\RepairOrderMention::html($visitReasonText, $priorVisitMentions['href_by_number'] ?? []) !!}</p>
                 @else
-                    <p class="mb-0 text-secondary fst-italic">Not recorded yet.</p>
+                    <p class="mb-0 text-secondary fst-italic">Customer concern not recorded</p>
                 @endif
             </div>
             @if ($visitReasonEditable)

@@ -40,11 +40,11 @@
     $statusValue = $repairOrder->status instanceof \BackedEnum
         ? $repairOrder->status->value
         : (string) ($repairOrder->status?->value ?? $repairOrder->status);
-    $notifyCustomer = $statusValue === \App\Ark\Operations\RepairOrders\RepairOrderStatus::ReadyPickup->value
-        && filled($surface->textCustomerUrl);
+    $notifyCustomer = $statusValue === \App\Ark\Operations\RepairOrders\RepairOrderStatus::ReadyPickup->value;
+    $desktopNotifyUrl = $notifyCustomer ? $card->href : null;
     $phoneActionUrl = $followUp
         ? ($surface->customerHubUrl ?: $builderUrl)
-        : ($notifyCustomer ? $surface->textCustomerUrl : null);
+        : ($notifyCustomer && filled($surface->textCustomerUrl) ? $surface->textCustomerUrl : ($notifyCustomer ? $card->href : null));
     $phoneActionLabel = $followUp ? 'Follow up' : ($notifyCustomer ? 'Notify customer' : null);
 @endphp
 
@@ -103,6 +103,12 @@
             @endif
         </div>
 
+        <div class="ark-job-board-card-band ark-job-board-card-band--bay small text-secondary" data-job-card-bay-due>
+            <span>{{ $bayLabel ?: 'Bay not recorded' }}</span>
+            <span>·</span>
+            <span>{{ $promiseLabel ?: 'Due not recorded' }}</span>
+        </div>
+
         <div class="ark-job-board-card-band ark-job-board-card-band--state d-flex align-items-center gap-2 flex-wrap">
             <a href="{{ $builderUrl }}" class="text-decoration-none" data-job-board-row-status data-job-card-status>
                 <x-tabler.status-badge :tone="$statusTone">{{ $statusLabel }}</x-tabler.status-badge>
@@ -116,7 +122,9 @@
         </div>
 
         <div class="ark-job-board-card-band ark-job-board-card-band--next" data-job-board-row-attention data-attention="{{ $surface->attention }}">
-            @if ($nextPresentation['kind'] === 'action')
+            @if ($desktopNotifyUrl)
+                <a href="{{ $desktopNotifyUrl }}" class="btn btn-outline-success btn-sm" data-job-board-notify-customer>Notify customer</a>
+            @elseif ($nextPresentation['kind'] === 'action')
                 <span
                     class="ark-job-board-card-next text-body"
                     data-job-board-card-next
@@ -213,7 +221,10 @@
                 </div>
                 @if ($bayLabel)
                     <span class="ark-job-board-phone-card__bay">{{ $bayLabel }}</span>
-                @elseif ($waitLabel && in_array($row->laneKey, ['waiting_approval', 'completed'], true))
+                @else
+                    <span class="ark-job-board-phone-card__bay">Bay not recorded</span>
+                @endif
+                @if ($waitLabel && in_array($row->laneKey, ['waiting_approval', 'completed'], true))
                     <span class="ark-job-board-phone-card__wait"><x-tabler.icon name="clock" /> {{ $waitLabel }}</span>
                 @endif
                 <details class="ark-job-board-phone-card__menu" data-job-board-phone-stop>
@@ -247,9 +258,7 @@
                 @else
                     <span class="ark-job-board-phone-card__tech">Unassigned</span>
                 @endif
-                @if ($promiseLabel)
-                    <span class="ark-job-board-phone-card__due"><x-tabler.icon name="clock" /> {{ $promiseLabel }}</span>
-                @endif
+                <span class="ark-job-board-phone-card__due"><x-tabler.icon name="clock" /> {{ $promiseLabel ?: 'Due not recorded' }}</span>
                 @if ($phoneActionUrl && $phoneActionLabel)
                     <a href="{{ $phoneActionUrl }}" class="btn btn-outline-primary btn-sm ark-job-board-phone-card__action" data-job-board-phone-stop>{{ $phoneActionLabel }}</a>
                 @elseif ($nextPresentation['kind'] !== 'none' && filled($nextPresentation['label']))

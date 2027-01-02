@@ -34,16 +34,27 @@
         @php
             $performance = $snapshot['performance'];
             $series = $performance['series'] ?? [];
-            $maxCumulative = max(1, (int) collect($series)->max('cumulative_cents'));
+            $maxCumulative = max(100, (int) collect($series)->max('cumulative_cents'));
             $chartWidth = 640;
-            $chartHeight = 180;
+            $chartHeight = 220;
+            $chartPadLeft = 58;
+            $chartPadRight = 10;
+            $chartPadTop = 10;
+            $chartPadBottom = 12;
+            $plotWidth = $chartWidth - $chartPadLeft - $chartPadRight;
+            $plotHeight = $chartHeight - $chartPadTop - $chartPadBottom;
             $pointCount = max(1, count($series) - 1);
-            $chartPoints = collect($series)->values()->map(function (array $point, int $index) use ($chartWidth, $chartHeight, $pointCount, $maxCumulative): string {
-                $x = $pointCount === 0 ? 0 : ($index / $pointCount) * $chartWidth;
-                $y = $chartHeight - (((int) $point['cumulative_cents'] / $maxCumulative) * ($chartHeight - 12)) - 6;
+            $chartMoney = fn (int $cents): string => \Brick\Money\Money::ofMinor($cents, 'USD')->formatTo('en_US');
+            $chartY = function (int $cents) use ($chartPadTop, $plotHeight, $maxCumulative): float {
+                return $chartPadTop + $plotHeight - (($cents / $maxCumulative) * $plotHeight);
+            };
+            $chartPoints = collect($series)->values()->map(function (array $point, int $index) use ($chartPadLeft, $plotWidth, $pointCount, $chartY): string {
+                $x = $chartPadLeft + ($pointCount === 0 ? 0 : ($index / $pointCount) * $plotWidth);
+                $y = $chartY((int) $point['cumulative_cents']);
 
                 return round($x, 1).','.round($y, 1);
             })->implode(' ');
+            $chartTicks = [0, (int) round($maxCumulative / 2), $maxCumulative];
         @endphp
 
         <p class="subheader mb-2">{{ $snapshot['period']['label'] }} business performance</p>
@@ -94,7 +105,7 @@
             </div>
         </div>
 
-        <div class="row row-cards mb-3">
+        <div class="row row-cards mb-3" data-scoreboard-charts>
             <div class="col-12 col-xl-8">
                 <section class="card h-100" data-scoreboard-sales-chart>
                     <div class="card-header">
@@ -104,7 +115,13 @@
                         @if ($series === [])
                             <p class="text-secondary mb-0">No posted sales in this period.</p>
                         @else
-                            <svg class="ark-scoreboard-chart" viewBox="0 0 {{ $chartWidth }} {{ $chartHeight }}" role="img" aria-label="Cumulative posted sales">
+                            <svg class="ark-scoreboard-chart" viewBox="0 0 {{ $chartWidth }} {{ $chartHeight }}" role="img" aria-label="Cumulative posted sales from {{ $chartMoney(0) }} to {{ $chartMoney($maxCumulative) }}">
+                                @foreach ($chartTicks as $tick)
+                                    @php $tickY = $chartY($tick); @endphp
+                                    <line x1="{{ $chartPadLeft }}" y1="{{ round($tickY, 1) }}" x2="{{ $chartWidth - $chartPadRight }}" y2="{{ round($tickY, 1) }}" stroke="currentColor" stroke-opacity="0.18"></line>
+                                    <text x="{{ $chartPadLeft - 6 }}" y="{{ round($tickY + 4, 1) }}" text-anchor="end" fill="currentColor" fill-opacity="0.72" font-size="11">{{ $chartMoney($tick) }}</text>
+                                @endforeach
+                                <polygon fill="currentColor" fill-opacity="0.16" points="{{ $chartPadLeft }},{{ $chartY(0) }} {{ $chartPoints }} {{ $chartPadLeft + $plotWidth }},{{ $chartY(0) }}"></polygon>
                                 <polyline fill="none" stroke="currentColor" stroke-width="3" points="{{ $chartPoints }}"></polyline>
                             </svg>
                             <div class="d-flex justify-content-between small text-secondary mt-2">
@@ -121,15 +138,18 @@
             <div class="col-12 col-xl-4">
                 <section class="card h-100" data-scoreboard-goal>
                     <div class="card-header">
-                        <h3 class="card-title">Period goal</h3>
+                        <h3 class="card-title">{{ ($snapshot['period']['key'] ?? '') === 'this_month' ? 'Monthly goal' : 'Period goal' }}</h3>
                     </div>
                     <div class="card-body">
                         @if ($performance['goal_label'])
-                            <div class="h1 mb-1">{{ $performance['goal_percent'] }}%</div>
+                            <div class="ark-scoreboard-goal-ring mb-2" style="--ark-goal-percent: {{ (int) $performance['goal_percent'] }}">
+                                <span>{{ $performance['goal_percent'] }}%</span>
+                            </div>
                             <div class="small text-secondary">{{ $performance['goal_remaining_label'] }} to go</div>
                         @else
                             <div class="h1 mb-1">{{ $performance['posted_sales_label'] }}</div>
                             <div class="small text-secondary">Posted sales this period</div>
+                            <div class="small text-secondary mt-2">No monthly sales goal is set.</div>
                             <div class="small text-secondary mt-2">{{ $performance['remaining_days'] }} days left in this period</div>
                         @endif
                     </div>
@@ -149,6 +169,7 @@
                             <th>Available hours</th>
                             <th>Billed hours</th>
                             <th>Labor</th>
+                            <th>Productivity</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -158,10 +179,11 @@
                                 <td class="text-secondary">n/a</td>
                                 <td>{{ $technician['hours'] }}</td>
                                 <td>{{ $technician['labor'] }}</td>
+                                <td class="text-secondary">n/a</td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="4" class="text-secondary">No posted labor assigned in this period.</td>
+                                <td colspan="5" class="text-secondary">No posted labor assigned in this period.</td>
                             </tr>
                         @endforelse
                         @if ($performance['technicians'] !== [])
@@ -170,6 +192,7 @@
                                 <td class="text-secondary">n/a</td>
                                 <td class="fw-bold">{{ $performance['billed_hours_label'] }}</td>
                                 <td></td>
+                                <td class="text-secondary">n/a</td>
                             </tr>
                         @endif
                     </tbody>
@@ -179,6 +202,11 @@
                 <p class="small text-secondary mb-0">Available hours stay blank until time-clock totals are recorded. Productivity is billed hours on posted labor.</p>
             </div>
         </section>
+    @endif
+
+    @if ($access['financial'] && isset($snapshot['performance']))
+        <details class="mb-3" data-scoreboard-more>
+            <summary class="fw-medium">More scoreboard</summary>
     @endif
 
     @if ($access['operational'] || $access['financial'])
@@ -445,5 +473,14 @@
                 </section>
             </div>
         </div>
+    @endif
+
+    @if ($access['financial'] && isset($snapshot['performance']))
+            @if ($dashboard)
+                <div class="mt-3">
+                    @include('operations.dashboard.partials.preserved-financials', ['dashboard' => $dashboard])
+                </div>
+            @endif
+        </details>
     @endif
 </div>

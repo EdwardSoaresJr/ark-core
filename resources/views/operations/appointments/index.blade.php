@@ -58,11 +58,13 @@
             ])
 
             @if (session('status'))
-                <div class="alert alert-success" role="status" data-schedule-assigned>
-                    <div>{{ session('status') }}</div>
-                    @if (filled(session('assignment_summary')))
-                        <div>{{ session('assignment_summary') }}</div>
-                    @endif
+                <div class="alert alert-success d-flex justify-content-between gap-3" role="status" data-schedule-assigned>
+                    <div>
+                        <div class="fw-semibold">{{ session('status') }}</div>
+                        @if (filled(session('assignment_summary')))
+                            <div>{{ session('assignment_summary') }}</div>
+                        @endif
+                    </div>
                 </div>
             @endif
             @if (session('schedule_warnings'))
@@ -114,6 +116,18 @@
 
             @if ($boardView === 'day')
                 @include('operations.appointments.partials.schedule-phone', ['w' => $w])
+            @else
+                @php
+                    $shopNow = \App\Ark\Operations\Settings\ShopDisplayTimezone::now();
+                    $todayDate = $shopNow->toDateString();
+                    $boardDates = $boardView === 'month'
+                        ? collect($w['month_weeks'] ?? [])->flatMap(fn (array $week) => collect($week['days'] ?? [])->pluck('date'))
+                        : collect($w['week_days'] ?? [])->pluck('date');
+                    $showBoardNow = $boardDates->contains($todayDate);
+                @endphp
+                @if ($showBoardNow)
+                    <div class="d-md-none small text-secondary mb-2" data-schedule-board-now>Current shop time · {{ $shopNow->format('g:i A') }}</div>
+                @endif
             @endif
 
             <div class="d-flex flex-column gap-3">

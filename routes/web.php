@@ -328,9 +328,13 @@ use App\Ark\Operations\Vehicles\VehicleStoreController;
 use App\Ark\Operations\Vehicles\VehicleUpdateController;
 use App\Ark\Operations\Vehicles\VehicleVinDecodeController;
 use App\Ark\Operations\Vendors\Http\VendorPickerController;
+use App\Ark\Operations\Work\AdvisorFollowUpAssignController;
 use App\Ark\Operations\Work\AdvisorFollowUpCompleteController;
+use App\Ark\Operations\Work\AdvisorFollowUpSnoozeController;
 use App\Ark\Operations\Work\AdvisorFollowUpStoreController;
+use App\Ark\Operations\Work\AdvisorTaskAssignController;
 use App\Ark\Operations\Work\AdvisorTaskCompleteController;
+use App\Ark\Operations\Work\AdvisorTaskSnoozeController;
 use App\Ark\Operations\Work\AdvisorTaskStoreController;
 use App\Ark\Operations\Work\ConversationFollowUpController;
 use App\Ark\Operations\Work\CustomerDecisionScheduleClearController;
@@ -737,11 +741,23 @@ SurfaceRouting::appRoutes(function (): void {
             Route::patch('/app/work/follow-ups/{followUp}/complete', AdvisorFollowUpCompleteController::class)
                 ->name('operations.work.follow-ups.complete');
 
+            Route::patch('/app/work/follow-ups/{followUp}/assign', AdvisorFollowUpAssignController::class)
+                ->name('operations.work.follow-ups.assign');
+
+            Route::patch('/app/work/follow-ups/{followUp}/snooze', AdvisorFollowUpSnoozeController::class)
+                ->name('operations.work.follow-ups.snooze');
+
             Route::post('/app/work/tasks', AdvisorTaskStoreController::class)
                 ->name('operations.work.tasks.store');
 
             Route::patch('/app/work/tasks/{task}/complete', AdvisorTaskCompleteController::class)
                 ->name('operations.work.tasks.complete');
+
+            Route::patch('/app/work/tasks/{task}/assign', AdvisorTaskAssignController::class)
+                ->name('operations.work.tasks.assign');
+
+            Route::patch('/app/work/tasks/{task}/snooze', AdvisorTaskSnoozeController::class)
+                ->name('operations.work.tasks.snooze');
 
             Route::post('/app/work/decision-schedules', CustomerDecisionScheduleStoreController::class)
                 ->name('operations.work.decision-schedules.store');

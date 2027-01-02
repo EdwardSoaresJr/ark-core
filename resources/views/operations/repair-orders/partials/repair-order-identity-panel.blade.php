@@ -53,10 +53,23 @@
     $visitParties = \App\Ark\Operations\RepairOrders\Workspace\RepairOrderServiceHistoryPresenter::visit($repairOrder);
     $contactSummary = \App\Ark\Operations\RepairOrders\Workspace\RepairOrderServiceHistoryPresenter::contacts($repairOrder);
     $openOverlay = fn (string $name, array $detail = []): string => "window.dispatchEvent(new CustomEvent('ark-ro-overlay', { detail: ".json_encode(['name' => $name] + $detail, JSON_HEX_APOS | JSON_HEX_QUOT)." }))";
+    $adaptiveHeader = (bool) ($adaptiveHeader ?? false);
 @endphp
 
 {{-- Worksheet continuity replaces this card by its id. --}}
-<div class="card mb-3" id="ro-identity-band" data-identity-band>
+<div class="card mb-3" id="ro-identity-band" data-identity-band @if ($adaptiveHeader) data-identity-adaptive @endif>
+    <div class="card-body py-2 d-flex flex-wrap align-items-center justify-content-between gap-2" data-identity-band-summary @if ($adaptiveHeader) hidden @endif>
+        <span class="small text-secondary">Customer, vehicle, visit, and service history stay available here.</span>
+        <button
+            type="button"
+            class="btn btn-sm"
+            data-bs-toggle="collapse"
+            data-bs-target="#ro-identity-details"
+            aria-expanded="false"
+            aria-controls="ro-identity-details"
+        >Show details</button>
+    </div>
+    <div @class(['collapse' => ! $adaptiveHeader]) id="ro-identity-details">
     <div class="row g-0 ark-identity-panel">
         <section class="col-12 col-md-6 col-lg-3 px-2 py-1 px-md-3 py-md-2 min-w-0" data-identity-present="customer" aria-labelledby="ro-identity-customer-heading">
             <h3 class="subheader mb-0" id="ro-identity-customer-heading">Customer</h3>
@@ -193,7 +206,7 @@
         </section>
 
         <section class="col-12 col-md-6 col-lg-3 px-2 py-1 px-md-3 py-md-2 min-w-0 ark-identity-panel__visit" data-identity-present="visit" aria-labelledby="ro-identity-visit-heading">
-            <h3 class="subheader mb-0" id="ro-identity-visit-heading">Visit</h3>
+            <h3 class="subheader mb-0" id="ro-identity-visit-heading">Visit and assignment</h3>
             <div class="ark-ro-visit">
                 {{-- On the RO editor (with visit commands) the top bar carries the RO number and Visit actions. --}}
                 @unless (isset($visitCommands))
@@ -223,10 +236,10 @@
                             @if ($canEditVisitPosture)
                                 <button
                                     type="button"
-                                    class="ops-visit-inline-trigger fw-medium"
+                                    class="ark-visit-inline-trigger fw-medium"
                                     title="Open to Edit Visit Type"
                                     @click="window.dispatchEvent(new CustomEvent('ark-workspace-modal-open', { detail: { task: 'visit-posture', invokeEl: $event.currentTarget } }))"
-                                ><span class="ops-visit-inline-value">{{ $visitMode?->label() ?? 'Not set' }}</span></button>
+                                ><span class="ark-visit-inline-value">{{ $visitMode?->label() ?? 'Not set' }}</span></button>
                             @else
                                 {{ $visitMode?->label() ?? 'Not set' }}
                             @endif
@@ -332,6 +345,12 @@
         @include('operations.repair-orders.partials.repair-order-customer-notes-band', [
             'repairOrder' => $repairOrder,
         ])
+    @elseif ($adaptiveHeader)
+        <div class="card-footer py-2" data-customer-notes-band data-identity-present="customer-notes">
+            <span class="subheader text-warning">Customer notes</span>
+            <span class="small text-secondary">No customer notes recorded</span>
+        </div>
     @endif
     @include('operations.scoped-notes.partials.pinned-alerts', ['repairOrder' => $repairOrder])
+    </div>
 </div>

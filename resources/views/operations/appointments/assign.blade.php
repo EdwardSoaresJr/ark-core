@@ -7,6 +7,19 @@
     $usesTrucks = \App\Ark\Operations\Settings\ShopSettings::current()->serviceOperationMode()->usesTrucks();
     $usesBays = \App\Ark\Operations\Settings\ShopSettings::current()->serviceOperationMode()->usesBays();
     $cards = collect($dayCards);
+    $appointmentStart = \App\Ark\Operations\Settings\ShopDisplayTimezone::present($appointment->starts_at)->format('Y-m-d H:i:s');
+    $appointmentEnd = \App\Ark\Operations\Settings\ShopDisplayTimezone::present($appointment->ends_at)->format('Y-m-d H:i:s');
+    $cardOverlaps = function (array $card) use ($appointment, $appointmentStart, $appointmentEnd): bool {
+        return (int) ($card['id'] ?? 0) !== (int) $appointment->id
+            && ($card['starts_at'] ?? '') < $appointmentEnd
+            && ($card['ends_at'] ?? '') > $appointmentStart;
+    };
+    $currentBayConflict = filled($appointment->workstation_id) && $cards->contains(
+        fn (array $card): bool => (int) ($card['workstation_id'] ?? 0) === (int) $appointment->workstation_id && $cardOverlaps($card)
+    );
+    $currentTruckConflict = filled($appointment->service_truck_id) && $cards->contains(
+        fn (array $card): bool => (int) ($card['service_truck_id'] ?? 0) === (int) $appointment->service_truck_id && $cardOverlaps($card)
+    );
 @endphp
 <x-operations.app title="Assign appointment" ui="tabler">
     <x-tabler.page layout="focused" title="Assign appointment" :pretitle="$appointment->displayName()">
@@ -74,17 +87,39 @@
                 @endif
 
                 @if ($usesBays)
-                    <section class="card mb-3">
+                    @php
+                        $bayOptions = collect($assignOptions['workstations'] ?? []);
+                        $availableBayCount = $bayOptions->filter(function (array $bay) use ($cards, $cardOverlaps): bool {
+                            return ! $cards->contains(fn (array $card): bool => (int) ($card['workstation_id'] ?? 0) === (int) $bay['id'] && $cardOverlaps($card));
+                        })->count();
+                    @endphp
+                    <section class="card mb-3" data-assign-bays>
                         <div class="card-header">
                             <h2 class="card-title">Bay</h2>
+                            <div class="card-actions">{{ $availableBayCount }} available</div>
                         </div>
-                        <div class="card-body">
-                            <select name="workstation_id" class="form-select">
-                                <option value="">Unassigned</option>
-                                @foreach (($assignOptions['workstations'] ?? []) as $bay)
-                                    <option value="{{ $bay['id'] }}" @selected((int) $appointment->workstation_id === (int) $bay['id'])>{{ $bay['label'] }}</option>
-                                @endforeach
-                            </select>
+                        <div class="list-group list-group-flush">
+                            <label class="list-group-item">
+                                <input class="form-check-input me-2" type="radio" name="workstation_id" value="" @checked(empty($appointment->workstation_id))>
+                                <span class="fw-medium">Unassigned</span>
+                            </label>
+                            @foreach ($bayOptions as $bay)
+                                @php
+                                    $bayStops = $cards->filter(fn (array $card): bool => (int) ($card['workstation_id'] ?? 0) === (int) $bay['id'] && (int) ($card['id'] ?? 0) !== (int) $appointment->id);
+                                    $overlap = $bayStops->contains(fn (array $card): bool => $cardOverlaps($card));
+                                @endphp
+                                <label class="list-group-item">
+                                    <input class="form-check-input me-2" type="radio" name="workstation_id" value="{{ $bay['id'] }}" @checked((int) $appointment->workstation_id === (int) $bay['id'])>
+                                    <span class="fw-medium">{{ $bay['label'] }}</span>
+                                    @if ($overlap)
+                                        <span class="badge bg-yellow-lt ms-2">Overlap</span>
+                                        <span class="d-block small text-warning">Overlaps another appointment in this bay</span>
+                                    @else
+                                        <span class="badge bg-green-lt ms-2">Available</span>
+                                        <span class="d-block small text-secondary" data-assign-bay-clear>No overlap on the current day board. Saving rechecks the booking.</span>
+                                    @endif
+                                </label>
+                            @endforeach
                         </div>
                     </section>
                 @endif
@@ -104,8 +139,26 @@
                 </section>
 
                 <p class="text-secondary">Saving rechecks the technician, bay, and truck. A conflict leaves the booking unchanged. Assignment does not authorize repairs.</p>
-                <button type="submit" class="btn btn-primary">Assign appointment</button>
-                <a href="{{ route('operations.appointments.index', ['day' => $focusDate, 'view' => 'day']) }}" class="btn">Cancel</a>
+                @php
+                    $overlappingBayLabels = $usesBays
+                        ? collect($assignOptions['workstations'] ?? [])->filter(function (array $bay) use ($cards, $cardOverlaps): bool {
+                            return $cards->contains(fn (array $card): bool => (int) ($card['workstation_id'] ?? 0) === (int) $bay['id'] && $cardOverlaps($card));
+                        })->pluck('label')->values()
+                        : collect();
+                @endphp
+                <p class="mb-3" data-assign-conflicts>
+                    @if ($currentBayConflict || $currentTruckConflict)
+                        The current assignment overlaps another booking. Saving rechecks the booking.
+                    @elseif ($overlappingBayLabels->isNotEmpty())
+                        {{ $overlappingBayLabels->join(', ') }} {{ $overlappingBayLabels->count() === 1 ? 'overlaps' : 'overlap' }} another appointment on the current day board. Saving rechecks the booking.
+                    @else
+                        No scheduling conflicts on the current day board. Saving rechecks the booking.
+                    @endif
+                </p>
+                <div class="ark-assign-appointment__actions">
+                    <button type="submit" class="btn btn-primary">Assign appointment</button>
+                    <a href="{{ route('operations.appointments.index', ['day' => $focusDate, 'view' => 'day']) }}" class="btn">Cancel</a>
+                </div>
             </form>
         </div>
     </x-tabler.page>

@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'vehicle_id',
     'notes',
     'due_at',
+    'snoozed_until',
     'completed_at',
     'assigned_to_user_id',
     'conversation_id',
@@ -32,6 +33,7 @@ class AdvisorFollowUp extends Model
     {
         return [
             'due_at' => 'datetime',
+            'snoozed_until' => 'datetime',
             'completed_at' => 'datetime',
             'cancelled_at' => 'datetime',
         ];

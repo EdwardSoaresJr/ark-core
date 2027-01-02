@@ -585,7 +585,26 @@
 
 .ark-job-board-cards .ark-job-board-card-vehicle {
     color: var(--tblr-body-color);
-    font-size: 0.9375rem;
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.ark-job-board-summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.25rem;
+    margin-top: 0.75rem;
+    padding: 0.7rem 0.9rem;
+    border: 1px solid var(--tblr-border-color);
+    border-radius: 0.5rem;
+    background: var(--tblr-bg-surface, #fff);
+}
+
+@media (max-width: 767.98px) {
+    .ark-job-board-summary {
+        display: none;
+    }
 }
 
 .ark-job-board-cards .ark-job-board-card-band--concern {
@@ -2531,6 +2550,27 @@ body:has([data-ro-orientation-header]) .page-body {
     height: var(--ark-cal-grid-height, 540px);
 }
 
+.ark-cal-now {
+    position: absolute;
+    left: 0;
+    right: 0;
+    z-index: 3;
+    height: 0;
+    border-top: 2px solid var(--tblr-red);
+    pointer-events: none;
+}
+
+.ark-cal-now__label {
+    position: absolute;
+    left: 0.25rem;
+    top: -0.7rem;
+    padding: 0 0.25rem;
+    background: var(--tblr-bg-surface);
+    color: var(--tblr-red);
+    font-size: 0.7rem;
+    font-weight: 600;
+}
+
 .ark-cal-slot {
     display: block;
     border-bottom: 1px dashed var(--tblr-border-color-translucent);
@@ -2993,6 +3033,7 @@ html:has([data-ark-topbar]) {
     margin-bottom: 0 !important;
 }
 
+.ark-ro-visit__details .ark-visit-inline-trigger,
 .ark-ro-visit__details .ops-visit-inline-trigger {
     line-height: inherit;
 }
@@ -3034,6 +3075,13 @@ html:has([data-ark-topbar]) {
 
 /* Global chrome (hamburger / fold / search) stays left of page context; record actions stay in ark-page-context. */
 .ark-topbar-global {
+    flex-shrink: 1;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.ark-topbar-global > .btn,
+.ark-topbar-global > .navbar-toggler {
     flex-shrink: 0;
 }
 
@@ -3073,7 +3121,7 @@ body:is(.ops-deposit-modal-open, :has(.ops-review-rail--payment-open)) .ark-topb
     flex: 1 1 auto;
     align-items: center;
     gap: 0.75rem;
-    min-width: 0;
+    min-width: min-content;
 }
 
 .ark-page-context__heading {
@@ -3542,6 +3590,7 @@ body:is(.ops-deposit-modal-open, :has(.ops-review-rail--payment-open)) .ark-topb
 
 /* Inline click-to-edit text (Sales Tax, Visit Status/Technician): unstyled trigger + dotted value. */
 .ops-tax-jurisdiction-trigger,
+.ark-visit-inline-trigger,
 .ops-visit-inline-trigger {
     display: inline !important;
     margin: 0 !important;
@@ -3566,6 +3615,8 @@ body:is(.ops-deposit-modal-open, :has(.ops-review-rail--payment-open)) .ark-topb
 
 .ops-tax-jurisdiction-trigger:hover,
 .ops-tax-jurisdiction-trigger:focus-visible,
+.ark-visit-inline-trigger:hover,
+.ark-visit-inline-trigger:focus-visible,
 .ops-visit-inline-trigger:hover,
 .ops-visit-inline-trigger:focus-visible {
     color: inherit;
@@ -3574,6 +3625,7 @@ body:is(.ops-deposit-modal-open, :has(.ops-review-rail--payment-open)) .ark-topb
 }
 
 .ops-tax-jurisdiction-trigger:focus-visible,
+.ark-visit-inline-trigger:focus-visible,
 .ops-visit-inline-trigger:focus-visible {
     outline: 2px solid var(--tblr-primary);
     outline-offset: 2px;
@@ -3638,6 +3690,7 @@ body:is(.ops-deposit-modal-open, :has(.ops-review-rail--payment-open)) .ark-topb
 }
 
 .ops-tax-jurisdiction-label,
+.ark-visit-inline-value,
 .ops-visit-inline-value {
     text-decoration-line: underline;
     text-decoration-style: dotted;
@@ -3645,11 +3698,13 @@ body:is(.ops-deposit-modal-open, :has(.ops-review-rail--payment-open)) .ark-topb
     text-underline-offset: 0.18em;
 }
 
+.ark-visit-inline-value.is-warning,
 .ops-visit-inline-value.is-warning {
     color: var(--tblr-warning);
 }
 
 /* VIN: copyable text + compact readback; teleported tooltip above sticky RO tabs. */
+.ark-vin-copyable,
 .ops-vin-copyable {
     text-decoration-line: underline;
     text-decoration-style: dotted;
@@ -3660,16 +3715,21 @@ body:is(.ops-deposit-modal-open, :has(.ops-review-rail--payment-open)) .ark-topb
     line-height: inherit;
 }
 
+.ark-vin-copyable:hover,
+.ark-vin-copyable:focus-visible,
 .ops-vin-copyable:hover,
 .ops-vin-copyable:focus-visible {
     color: inherit;
 }
 
+.ark-vin-readback-btn,
 .ops-vin-readback-btn {
     min-width: 1.25rem;
     min-height: 1.25rem;
 }
 
+.ark-vin-tooltip-layer,
+.ark-vin-readback-popover,
 .ops-vin-tooltip-layer,
 .ops-vin-readback-popover {
     z-index: 1085 !important;
@@ -3678,10 +3738,12 @@ body:is(.ops-deposit-modal-open, :has(.ops-review-rail--payment-open)) .ark-topb
     max-width: min(22rem, calc(100vw - 1rem));
 }
 
+.ark-vin-readback-backdrop,
 .ops-vin-readback-backdrop {
     z-index: 1084 !important;
 }
 
+.ark-vin-readback-sheet,
 .ops-vin-readback-sheet {
     z-index: 1085 !important;
     max-height: min(70dvh, 28rem);

@@ -4,4 +4,5 @@
     'estimateVersion' => $estimateVersion ?? null,
     'mileageEditable' => $mileageEditable ?? true,
     'visitCommands' => $visitCommands ?? null,
+    'adaptiveHeader' => $adaptiveHeader ?? false,
 ])

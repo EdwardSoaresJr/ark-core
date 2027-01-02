@@ -13,6 +13,7 @@
     $mileageLabel = $repairOrder->mileage_out !== null
         ? number_format((int) $repairOrder->mileage_out).' mi'
         : ($repairOrder->mileage_in !== null ? number_format((int) $repairOrder->mileage_in).' mi' : 'Mileage not recorded');
+    $phoneHref = \App\Ark\Operations\PhoneNumber::telUri($repairOrder->customer?->phone);
 @endphp
 <x-operations.app :title="'Vehicle release · RO #'.$repairOrder->repair_order_id" ui="tabler">
     <x-tabler.page layout="focused" title="Vehicle release" :pretitle="'RO #'.$repairOrder->repair_order_id">
@@ -26,27 +27,39 @@
         </x-slot:actions>
 
         <div class="ark-vehicle-release" data-vehicle-release>
+            @include('operations.repair-orders.partials.repair-order-adaptive-header', [
+                'repairOrder' => $repairOrder,
+                'surface' => 'release',
+            ])
+            <a href="{{ route('operations.repair-orders.show', $repairOrder) }}" class="ark-vehicle-release__back" data-release-back>Back to RO #{{ $repairOrder->repair_order_id }}</a>
             @if (session('status'))
                 <div class="alert alert-success" role="status">{{ session('status') }}</div>
             @endif
 
-            <div class="card mb-3" data-release-identity>
-                <div class="card-body">
-                    <div class="fw-semibold">{{ $repairOrder->customer?->name ?? 'Customer' }}</div>
-                    <div class="text-secondary">{{ $vehicleLabel !== '' ? $vehicleLabel : 'Vehicle' }} · {{ $mileageLabel }}</div>
+            <div class="card mb-3 visually-hidden" data-release-identity>
+                <div class="card-body d-flex justify-content-between align-items-center gap-3">
+                    <div>
+                        <div class="fw-semibold">{{ $repairOrder->customer?->name ?? 'Customer' }}</div>
+                        <div class="text-secondary">{{ $vehicleLabel !== '' ? $vehicleLabel : 'Vehicle' }} · {{ $mileageLabel }}</div>
+                    </div>
+                    @if (filled($phoneHref))
+                        <a href="{{ $phoneHref }}" class="btn btn-icon" data-release-call aria-label="Call {{ $repairOrder->customer?->name }}" title="Call">
+                            <x-tabler.icon name="phone" />
+                        </a>
+                    @endif
                 </div>
             </div>
 
             <div class="card mb-3" data-release-quality>
                 <div class="card-header">
                     <h2 class="card-title">Quality control</h2>
-                    <div class="card-actions">{{ $releaseReadyCount }}/{{ $releaseJobs->count() }}</div>
+                    <div class="card-actions"><span class="badge {{ $releaseReadyCount === $releaseJobs->count() && $releaseJobs->isNotEmpty() ? 'bg-green-lt' : 'bg-secondary-lt' }}">{{ $releaseReadyCount }}/{{ $releaseJobs->count() }}</span></div>
                 </div>
                 <div class="list-group list-group-flush">
                     @forelse ($releaseJobs as $releaseJob)
                         <a href="{{ route('operations.repair-orders.jobs.show', [$repairOrder, $releaseJob]) }}" class="list-group-item list-group-item-action d-flex justify-content-between">
                             <span>{{ $releaseJob->summary }}</span>
-                            <span class="small text-secondary">{{ $releaseJob->productionStatus()->label() }}</span>
+                            <span class="small text-secondary">{{ $releaseJob->productionStatus()->label() }} ›</span>
                         </a>
                     @empty
                         <div class="list-group-item text-secondary">No jobs on this repair order.</div>
@@ -55,13 +68,15 @@
             </div>
 
             <div class="card mb-3" data-release-invoice>
-                <div class="card-body">
-                    <div class="d-flex justify-content-between gap-3">
-                        <span>Invoice</span>
-                        <span>{{ $invoicePaid ? 'Paid' : ($balance->hasIssuedInvoice ? 'Issued' : 'Not issued') }}</span>
+                <div class="card-header">
+                    <h2 class="card-title">Invoice</h2>
+                    <div class="card-actions d-flex align-items-center gap-2">
+                        <span class="badge {{ $invoicePaid ? 'bg-green-lt' : 'bg-secondary-lt' }}">{{ $invoicePaid ? 'Paid' : ($balance->hasIssuedInvoice ? 'Issued' : 'Not issued') }}</span>
                     </div>
+                </div>
+                <div class="card-body ark-vehicle-release__invoice-body">
                     @if ($canSeeFinancials)
-                        <div class="d-flex justify-content-between gap-3 mt-2">
+                        <div class="d-flex justify-content-between gap-3">
                             <span>Balance due</span>
                             <span class="fw-semibold">{{ $money($balance->balanceDueCents) }}</span>
                         </div>
@@ -69,7 +84,7 @@
                     @if ($issuedInvoice)
                         <a href="{{ route('operations.repair-orders.estimate-documents.pdf.show', [$repairOrder, $issuedInvoice]) }}" class="btn btn-sm mt-2">View receipt</a>
                     @endif
-                    <a href="{{ route('operations.repair-orders.show', $repairOrder) }}#financial-rail" class="btn btn-sm mt-2">Open payment workspace</a>
+                    <a href="{{ route('operations.repair-orders.show', $repairOrder) }}#financial-rail" class="btn btn-sm">Open payment workspace</a>
                 </div>
             </div>
 
@@ -78,10 +93,16 @@
                     <h2 class="card-title">Pickup checklist</h2>
                 </div>
                 <div class="list-group list-group-flush">
-                    <div class="list-group-item">Customer identity confirmed</div>
-                    <div class="list-group-item">Repairs reviewed with {{ $repairOrder->customer?->first_name ?: 'the customer' }}</div>
+                    <div class="list-group-item d-flex justify-content-between gap-3">
+                        <span>Customer identity confirmed</span>
+                        <span class="small text-secondary">Not confirmed</span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between gap-3">
+                        <span>Repairs reviewed with {{ $repairOrder->customer?->first_name ?: 'the customer' }}</span>
+                        <span class="small text-secondary">Not confirmed</span>
+                    </div>
                 </div>
-                <div class="card-body">
+                <div class="card-body ark-vehicle-release__picked-up">
                     <label class="form-label" for="release-picked-up-by">Picked up by</label>
                     <input id="release-picked-up-by" class="form-control" value="{{ $repairOrder->customer?->name }}" readonly>
                     <div class="small text-secondary mt-1">Advisor · {{ $advisorName ?? 'Unassigned' }}</div>
@@ -95,7 +116,7 @@
                     </div>
                     <div class="card-body">
                         <p class="text-secondary" data-release-mileage-out-required>Enter mileage out before quality check or vehicle release.</p>
-                        <form method="post" action="{{ route('operations.repair-orders.mileage.update', $repairOrder) }}">
+                        <form method="post" action="{{ route('operations.repair-orders.mileage.update', $repairOrder) }}" class="ark-vehicle-release__mileage-form">
                             @csrf
                             @method('PATCH')
                             <input type="hidden" name="opened_estimate_version" value="{{ $estimateVersion }}">
@@ -110,7 +131,6 @@
 
             <div class="card mb-3" data-release-confirm>
                 <div class="card-body">
-                    <p class="text-secondary">Confirm after handing over the keys. Payment and repair-order closure stay separate. Record payment before releasing the vehicle.</p>
                     @if ($canCloseout && ! $repairOrder->isTerminal() && $closeVariants !== [])
                         <form method="post" action="{{ route('operations.repair-orders.lifecycle.update', $repairOrder) }}" data-release-form>
                             @csrf
@@ -131,14 +151,23 @@
                             </select>
                             <label class="form-label" for="release-lost-note">Lost reason note</label>
                             <input id="release-lost-note" name="lost_reason_note" class="form-control mb-2" maxlength="500">
-                            <button type="submit" class="btn btn-primary w-100">Confirm vehicle release</button>
+                            <div class="ark-vehicle-release__confirm">
+                                <p class="text-secondary ark-vehicle-release__confirm-note" data-release-confirm-note>Confirm after handing over the keys. Payment and repair-order closure stay separate. Record payment before releasing the vehicle.</p>
+                                <button type="submit" class="btn btn-primary w-100">Confirm vehicle release</button>
+                            </div>
                         </form>
                     @elseif ($repairOrder->isTerminal())
+                        <p class="text-secondary" data-release-confirm-note>Confirm after handing over the keys. Payment and repair-order closure stay separate. Record payment before releasing the vehicle.</p>
                         <p class="mb-0">This repair order is already closed.</p>
+                    @else
+                        <p class="text-secondary" data-release-confirm-note>Confirm after handing over the keys. Payment and repair-order closure stay separate. Record payment before releasing the vehicle.</p>
                     @endif
                     <a href="{{ route('operations.repair-orders.show', $repairOrder) }}" class="btn btn-link mt-2 px-0">Back to RO</a>
                 </div>
             </div>
         </div>
+        @include('operations.repair-orders.partials.repair-order-persistent-footer', [
+            'repairOrder' => $repairOrder,
+        ])
     </x-tabler.page>
 </x-operations.app>

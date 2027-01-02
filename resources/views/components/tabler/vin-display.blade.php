@@ -16,7 +16,7 @@
         <button
             type="button"
             x-ref="trigger"
-            class="btn btn-link p-0 font-monospace text-reset ops-vin-copyable"
+            class="btn btn-link p-0 font-monospace text-reset ark-vin-copyable"
             @click="copy()"
             title="Click to Copy VIN"
             :aria-label="'Copy VIN ' + vin"
@@ -29,7 +29,7 @@
         <button
             type="button"
             x-ref="readback"
-            class="btn btn-sm btn-ghost-secondary btn-icon p-0 ops-vin-readback-btn"
+            class="btn btn-sm btn-ghost-secondary btn-icon p-0 ark-vin-readback-btn"
             @click.stop="toggleReadback()"
             @mouseenter="onReadbackHoverEnter()"
             @mouseleave="onReadbackHoverLeave()"
@@ -52,15 +52,15 @@
                     x-ref="backdrop"
                     x-show="sheetMode"
                     x-cloak
-                    class="offcanvas-backdrop fade show ops-vin-readback-backdrop"
+                    class="offcanvas-backdrop fade show ark-vin-readback-backdrop"
                     @click="closeReadback()"
                 ></div>
                 <div
                     id="{{ $readbackPanelId }}"
                     x-ref="panel"
                     :class="sheetMode
-                        ? 'offcanvas offcanvas-bottom h-auto show ops-vin-readback-sheet'
-                        : 'card card-sm shadow position-fixed p-2 ops-vin-tooltip-layer ops-vin-readback-popover'"
+                        ? 'offcanvas offcanvas-bottom h-auto show ark-vin-readback-sheet'
+                        : 'card card-sm shadow position-fixed p-2 ark-vin-tooltip-layer ark-vin-readback-popover'"
                     :style="sheetMode ? '' : tooltipStyle"
                     role="dialog"
                     aria-modal="true"

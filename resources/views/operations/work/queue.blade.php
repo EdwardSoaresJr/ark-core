@@ -3,7 +3,9 @@
 
     $taskCount = (int) ($tasks['total_count'] ?? 0);
     $scheduleCount = (int) ($schedule['total_count'] ?? 0);
-    $taskBandCount = $taskCount + (($appointments_enabled ?? false) ? $scheduleCount : 0);
+    $taskBandCount = $taskCount;
+    $snoozedTaskCount = (int) ($snoozed_tasks['total_count'] ?? 0);
+    $snoozedFollowUpCount = (int) ($snoozed_follow_ups['total_count'] ?? 0);
     $followUpCount = (int) ($follow_ups['total_count'] ?? 0);
     $followUpOverdueCount = (int) ($follow_ups['overdue_count'] ?? 0);
     $followUpOverdueOpportunity = $follow_ups['overdue_opportunity_label'] ?? null;
@@ -79,14 +81,17 @@
     };
 
     $attentionGroups = match ($work_queue) {
-        \App\Ark\Operations\Work\WorkQueue::Tasks => $attentionTab === 'completed'
-            ? $filterAttentionGroups($completed_tasks ?? [])
-            : $filterAttentionGroups($tasks ?? []),
-        \App\Ark\Operations\Work\WorkQueue::FollowUps => $filterAttentionGroups($follow_ups ?? []),
+        \App\Ark\Operations\Work\WorkQueue::Tasks => match ($attentionTab) {
+            'completed' => $filterAttentionGroups($completed_tasks ?? []),
+            'snoozed' => $filterAttentionGroups($snoozed_tasks ?? []),
+            default => $filterAttentionGroups($tasks ?? []),
+        },
+        \App\Ark\Operations\Work\WorkQueue::FollowUps => $attentionTab === 'snoozed'
+            ? $filterAttentionGroups($snoozed_follow_ups ?? [])
+            : $filterAttentionGroups($follow_ups ?? []),
         default => [],
     };
     $attentionSelected = in_array($work_queue, [\App\Ark\Operations\Work\WorkQueue::Tasks, \App\Ark\Operations\Work\WorkQueue::FollowUps], true)
-        && ! ($work_queue === \App\Ark\Operations\Work\WorkQueue::Tasks && $attentionTab === 'snoozed')
         ? $findAttentionItem($attentionGroups, $attentionSelectedId)
         : null;
     if ($attentionSelected !== null) {
@@ -170,22 +175,20 @@
                                 'attentionTab' => $attentionTab,
                                 'attentionScope' => $attentionScope,
                                 'openCount' => (int) ($tasks['total_count'] ?? 0),
-                                'snoozedCount' => $scheduledDecisionCount,
+                                'snoozedCount' => $snoozedTaskCount,
                                 'completedCount' => (int) ($completed_tasks['total_count'] ?? 0),
                             ])
                             @if ($attentionTab === 'snoozed')
                                 <div class="card-body text-secondary" data-attention-snoozed>
-                                    Customer decisions snoozed until a future day stay on Scheduled. Opening a task does not contact the customer.
+                                    Snoozed tasks stay here until their snooze ends. Customer decisions scheduled for a future day stay on Scheduled. Opening a task does not contact the customer.
                                 </div>
-                                @include('operations.work.partials.queue-scheduled-body')
-                            @else
-                                @include('operations.work.partials.queue-tasks-body', [
-                                    'tasks' => $tasksForList,
-                                    'attentionScope' => $attentionScope,
-                                    'attentionSelectedId' => $attentionSelectedId,
-                                    'attentionTab' => $attentionTab,
-                                ])
                             @endif
+                            @include('operations.work.partials.queue-tasks-body', [
+                                'tasks' => $tasksForList,
+                                'attentionScope' => $attentionScope,
+                                'attentionSelectedId' => $attentionSelectedId,
+                                'attentionTab' => $attentionTab,
+                            ])
                         </div>
                         @include('operations.work.partials.attention-detail', ['attentionSelected' => $attentionSelected])
                     </div>
