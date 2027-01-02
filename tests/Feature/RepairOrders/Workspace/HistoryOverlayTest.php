@@ -149,6 +149,25 @@ test('the overlay is staff only and respects permissions', function () {
     $this->actingAs($outsider)->deleteJson(route('operations.repair-orders.history.notes.unlink', [$current, $note->id]))->assertForbidden();
 });
 
+test('a technician can open history without estimate amounts or document links', function () {
+    $current = workspaceRepairOrder();
+    [$prior] = workspacePriorVisitWithDeferred($current);
+    $technician = User::factory()->create()->assignRole(ArkRole::Technician->value);
+
+    $html = $this->actingAs($technician)
+        ->getJson(route('operations.repair-orders.history-overlay', ['repairOrder' => $current, 'tab' => 'repairs']))
+        ->assertOk()
+        ->json('html');
+
+    expect($html)
+        ->toContain('RO #'.$prior->repair_order_id)
+        ->toContain('Rear pad labor')
+        ->not->toContain('$260.00')
+        ->not->toContain('View Estimate')
+        ->not->toContain('Print Estimate')
+        ->not->toContain('View Invoice');
+});
+
 test('pagination keeps pages small and reports totals', function () {
     $current = workspaceRepairOrder();
     foreach (range(1, 10) as $i) {

@@ -57,6 +57,8 @@ final class RepairOrderHistoryOverlayController
             'rows' => $data,
             'canManage' => $canManage,
             'canAddToEstimate' => $canAddToEstimate,
+            'canSeeFinancials' => (bool) $user?->can(ArkCapability::FinancialView->value),
+            'canViewEstimates' => (bool) $user?->can(ArkCapability::EstimatesView->value),
             'linkedNoteIds' => $tab === 'notes' ? $this->linkedNoteIds($repairOrder) : [],
         ])->render();
 

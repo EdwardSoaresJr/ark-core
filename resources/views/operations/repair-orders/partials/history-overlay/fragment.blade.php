@@ -3,6 +3,8 @@
     use App\Ark\Operations\RepairOrders\RepairOrderLineType;
 
     $money = fn (?int $cents): string => '$'.number_format(((int) $cents) / 100, 2);
+    $canSeeFinancials = (bool) ($canSeeFinancials ?? auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::FinancialView->value));
+    $canViewEstimates = (bool) ($canViewEstimates ?? auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::EstimatesView->value));
     $isCustomerScope = $scope->isCustomerScope();
     $paginator = $rows;
     $hasFilters = collect($filters ?? [])->contains(fn ($value): bool => $value !== null);
@@ -23,15 +25,18 @@
                             <span class="badge bg-secondary-lt">{{ $prior->vehicle->display_name }}</span>
                         @endif
                         <span class="badge bg-secondary-lt">{{ $prior->statusDisplayLabel() }}</span>
+                        @if ($canSeeFinancials)
                         <span class="ms-auto small fw-medium" data-history-total title="Approved work total{{ $row['estimate_total_cents'] !== $row['approved_total_cents'] ? '; estimate total '.$money($row['estimate_total_cents']) : '' }}">
                             {{ $money($row['approved_total_cents'] > 0 ? $row['approved_total_cents'] : $row['estimate_total_cents']) }}
                         </span>
+                        @endif
                     </div>
                     <div class="small text-secondary text-truncate" data-history-summary>{{ \Illuminate\Support\Str::limit($prior->visit_reason ?: $prior->concern_summary, 140) ?: 'No summary' }}</div>
                 </summary>
                 <div class="px-3 pb-3 small">
                     <div class="d-flex flex-wrap gap-2 mb-2" data-history-documents>
                         <a class="btn btn-sm" href="{{ route('operations.repair-orders.show', $prior) }}" target="_blank" rel="noopener">Open RO in New Tab</a>
+                        @if ($canViewEstimates)
                         @forelse ($row['estimates'] as $estimate)
                             <a class="btn btn-sm" href="{{ $estimate['view_url'] }}" target="_blank" rel="noopener">View Estimate</a>
                             <a class="btn btn-sm" href="{{ $estimate['print_url'] }}" target="_blank" rel="noopener">Print Estimate</a>
@@ -44,12 +49,15 @@
                         @empty
                             <span class="text-secondary align-self-center">No invoice</span>
                         @endforelse
+                        @endif
                     </div>
                     <div class="text-secondary mb-2">
                         Mileage in {{ $row['mileage_in'] !== null ? number_format($row['mileage_in']) : '-' }}
                         · out {{ $row['mileage_out'] !== null ? number_format($row['mileage_out']) : '-' }}
+                        @if ($canSeeFinancials)
                         · Estimate {{ $money($row['estimate_total_cents']) }}
                         · Approved {{ $money($row['approved_total_cents']) }}
+                        @endif
                     </div>
                     @forelse ($prior->concerns as $concern)
                         <div class="mb-2" data-history-job>
@@ -65,7 +73,9 @@
                                         <li class="d-flex gap-2">
                                             <span class="text-secondary text-capitalize" style="min-width: 4rem;">{{ $line->type instanceof RepairOrderLineType ? $line->type->value : $line->type }}</span>
                                             <span class="flex-fill">{{ $line->description }}</span>
-                                            <span>{{ $money($line->total_cents) }}</span>
+                                            @if ($canSeeFinancials)
+                                                <span>{{ $money($line->total_cents) }}</span>
+                                            @endif
                                         </li>
                                     @endforeach
                                 </ul>
@@ -111,9 +121,9 @@
                             @if ($item['safety'])<span class="badge bg-red-lt ms-1">Safety</span>@endif
                         </div>
                         <div class="small text-secondary">
-                            {{ implode(' · ', array_values(array_filter([$item['detail'], $isCustomerScope ? $item['vehicle_label'] : null, $item['amount_cents'] > 0 ? 'Was '.$money($item['amount_cents']) : null]))) }}
+                            {{ implode(' · ', array_values(array_filter([$item['detail'], $isCustomerScope ? $item['vehicle_label'] : null, $canSeeFinancials && $item['amount_cents'] > 0 ? 'Was '.$money($item['amount_cents']) : null]))) }}
                         </div>
-                        @if ($item['price_differs'])
+                        @if ($canSeeFinancials && $item['price_differs'])
                             <div class="small text-warning-emphasis" data-history-price-differs>Price differs: {{ $money($item['current_amount_cents']) }} on this estimate vs {{ $money($item['amount_cents']) }} when deferred. Review before sending.</div>
                         @endif
                     </div>
