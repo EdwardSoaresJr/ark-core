@@ -3075,6 +3075,12 @@ html:has([data-ark-topbar]) {
 
 /* Global chrome (hamburger / fold / search) stays left of page context; record actions stay in ark-page-context. */
 .ark-topbar-global {
+    flex-shrink: 1;
+    min-width: min-content;
+}
+
+.ark-topbar-global > .btn,
+.ark-topbar-global > .navbar-toggler {
     flex-shrink: 0;
 }
 
@@ -3114,7 +3120,7 @@ body:is(.ops-deposit-modal-open, :has(.ops-review-rail--payment-open)) .ark-topb
     flex: 1 1 auto;
     align-items: center;
     gap: 0.75rem;
-    min-width: 0;
+    min-width: min-content;
 }
 
 .ark-page-context__heading {

@@ -31,6 +31,7 @@ test('vehicle show uses the shared Tabler shell and identity', function () {
         ->get(route('operations.vehicles.show', $vehicle))
         ->assertOk()
         ->assertSee('data-ark-topbar-global', false)
+        ->assertDontSee('flex-shrink-0 ark-topbar-global', false)
         ->assertSee('data-bs-toggle="sidebar-folded"', false)
         ->assertSee('data-ops-global-search-open', false)
         ->assertSee('Jordan Hale', false)
@@ -49,6 +50,22 @@ test('vehicle show uses the shared Tabler shell and identity', function () {
         ->assertSee('Mileage not recorded', false)
         ->assertSee('2.5i Premium', false)
         ->assertSee('vehicle:'.$vehicle->id, false);
+});
+
+test('staff topbar search can shrink so vehicle actions stay clear of Inbox', function (): void {
+    $theme = (string) file_get_contents(resource_path('css/ark-theme.css'));
+    $shell = (string) file_get_contents(resource_path('css/tabler.css'));
+
+    expect($theme)
+        ->toContain('flex: 1 1 26rem;')
+        ->toContain('min-width: 11.5rem;')
+        ->toContain('.ark-topbar-search span {')
+        ->toContain('min-width: 0;')
+        ->toContain('text-overflow: ellipsis;')
+        ->and($shell)
+        ->toContain('.ark-topbar-global {')
+        ->toContain('flex-shrink: 1;')
+        ->toContain('min-width: min-content;');
 });
 
 test('vehicle show requires vehicles.manage', function () {
