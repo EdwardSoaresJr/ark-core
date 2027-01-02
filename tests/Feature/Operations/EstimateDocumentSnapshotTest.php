@@ -401,14 +401,11 @@ test('estimate document routes are permission protected', function () {
 
     $this->actingAs($technician)
         ->get(route('operations.repair-orders.estimate-documents.show', [$repairOrder, $document]))
-        ->assertOk()
-        ->assertSee('Estimate')
-        ->assertSee('Back to RO Review')
-        ->assertDontSee('Edit Estimate');
+        ->assertForbidden();
 
     $this->actingAs($technician)
         ->get(route('operations.repair-orders.estimate.pdf', $repairOrder))
-        ->assertOk();
+        ->assertForbidden();
 
     $this->actingAs($technician)
         ->post(route('operations.repair-orders.estimate-documents.store', $repairOrder))
@@ -515,7 +512,7 @@ test('unauthorized users cannot generate or access estimate pdf artifacts', func
 
     $this->actingAs($technician)
         ->get(route('operations.repair-orders.estimate-documents.pdf.show', [$repairOrder, $document]))
-        ->assertOk();
+        ->assertForbidden();
 
     $this->actingAs($customer)
         ->get(route('operations.repair-orders.estimate-documents.pdf.show', [$repairOrder, $document]))
