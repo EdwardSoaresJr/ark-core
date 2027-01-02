@@ -281,7 +281,9 @@
             <div class="card mb-3" data-job-labor>
                 <div class="card-header">
                     <h2 class="card-title">Labor</h2>
-                    <div class="card-actions fw-bold">{{ $money($laborCents) }}</div>
+                    @if ($canSeeFinancials)
+                        <div class="card-actions fw-bold">{{ $money($laborCents) }}</div>
+                    @endif
                 </div>
                 <div class="list-group list-group-flush">
                     @forelse ($lines->where('type', \App\Ark\Operations\RepairOrders\RepairOrderLineType::Labor) as $line)
@@ -294,14 +296,18 @@
                                         if ($line->labor_entered_hours !== null) {
                                             $laborHoursLabel .= ' · '.rtrim(rtrim(number_format((float) $line->labor_entered_hours, 2), '0'), '.').' entered hrs';
                                         }
-                                        $laborHoursLabel .= ' · '.$money((int) $line->unit_price_cents).'/hr';
+                                        if ($canSeeFinancials) {
+                                            $laborHoursLabel .= ' · '.$money((int) $line->unit_price_cents).'/hr';
+                                        }
                                         if (filled($line->labor_category_key)) {
                                             $laborHoursLabel .= ' · '.$line->labor_category_key;
                                         }
                                     @endphp
                                     <div class="small text-secondary">{{ $laborHoursLabel }}</div>
                                 </div>
-                                <div class="text-nowrap">{{ $money((int) $line->total_cents) }}</div>
+                                @if ($canSeeFinancials)
+                                    <div class="text-nowrap">{{ $money((int) $line->total_cents) }}</div>
+                                @endif
                             </div>
                             @if ($canEdit)
                                 <form method="post" action="{{ route('operations.repair-orders.lines.update', [$repairOrder, $line]) }}" class="mt-2" data-job-labor-edit="{{ $line->id }}">
@@ -445,7 +451,9 @@
             <div class="card mb-3" data-job-parts>
                 <div class="card-header">
                     <h2 class="card-title">Parts</h2>
-                    <div class="card-actions fw-bold">{{ $money($partsCents) }}</div>
+                    @if ($canSeeFinancials)
+                        <div class="card-actions fw-bold">{{ $money($partsCents) }}</div>
+                    @endif
                 </div>
                 <div class="list-group list-group-flush">
                     @forelse ($lines->where('type', \App\Ark\Operations\RepairOrders\RepairOrderLineType::Part) as $line)
@@ -454,14 +462,19 @@
                                 <div>
                                     <div>{{ $line->description }}</div>
                                     @php
-                                        $partMeta = rtrim(rtrim(number_format((float) $line->quantity, 2), '0'), '.').' · '.$money((int) $line->unit_price_cents);
+                                        $partMeta = rtrim(rtrim(number_format((float) $line->quantity, 2), '0'), '.');
+                                        if ($canSeeFinancials) {
+                                            $partMeta .= ' · '.$money((int) $line->unit_price_cents);
+                                        }
                                         if (filled($line->part_number)) {
                                             $partMeta .= ' · '.$line->part_number;
                                         }
                                     @endphp
                                     <div class="small text-secondary">{{ $partMeta }}</div>
                                 </div>
-                                <div class="text-nowrap">{{ $money((int) $line->total_cents) }}</div>
+                                @if ($canSeeFinancials)
+                                    <div class="text-nowrap">{{ $money((int) $line->total_cents) }}</div>
+                                @endif
                             </div>
                             @if ($canEdit)
                                 <form method="post" action="{{ route('operations.repair-orders.lines.update', [$repairOrder, $line]) }}" class="mt-2" data-job-part-edit="{{ $line->id }}">
@@ -631,19 +644,23 @@
                                     <div>{{ $line->description }}</div>
                                     <div class="small text-secondary">{{ $line->type->staffLabel() }}</div>
                                 </div>
-                                <div class="text-nowrap">{{ $money((int) $line->total_cents) }}</div>
+                                @if ($canSeeFinancials)
+                                    <div class="text-nowrap">{{ $money((int) $line->total_cents) }}</div>
+                                @endif
                             </div>
                         @endforeach
                     </div>
                 </div>
             @endif
 
-            <div class="card mb-3" data-job-subtotal>
-                <div class="card-body d-flex justify-content-between">
-                    <span class="fw-bold">Job subtotal</span>
-                    <span class="fw-bold">{{ $money($jobSubtotalCents) }}</span>
+            @if ($canSeeFinancials)
+                <div class="card mb-3" data-job-subtotal>
+                    <div class="card-body d-flex justify-content-between">
+                        <span class="fw-bold">Job subtotal</span>
+                        <span class="fw-bold">{{ $money($jobSubtotalCents) }}</span>
+                    </div>
                 </div>
-            </div>
+            @endif
 
             <div class="card mb-3" data-job-warranty>
                 <div class="card-header">
@@ -775,19 +792,21 @@
                 </div>
             @endif
 
-            <div class="card mb-3" data-job-ro-totals>
-                <div class="card-header">
-                    <h2 class="card-title">Repair order totals</h2>
+            @if ($canSeeFinancials)
+                <div class="card mb-3" data-job-ro-totals>
+                    <div class="card-header">
+                        <h2 class="card-title">Repair order totals</h2>
+                    </div>
+                    <div class="list-group list-group-flush">
+                        <div class="list-group-item d-flex justify-content-between"><span>Labor</span><span>{{ $money($totals->laborCents()) }}</span></div>
+                        <div class="list-group-item d-flex justify-content-between"><span>Parts</span><span>{{ $money($totals->partsCents()) }}</span></div>
+                        <div class="list-group-item d-flex justify-content-between"><span>Fees</span><span>{{ $money($totals->feesCents()) }}</span></div>
+                        <div class="list-group-item d-flex justify-content-between"><span>Discount</span><span>{{ $money($totals->standingDiscountCents()) }}</span></div>
+                        <div class="list-group-item d-flex justify-content-between"><span>Tax</span><span>{{ $money($totals->taxCents()) }}</span></div>
+                        <div class="list-group-item d-flex justify-content-between fw-bold"><span>Total</span><span>{{ $money($totals->totalCents()) }}</span></div>
+                    </div>
                 </div>
-                <div class="list-group list-group-flush">
-                    <div class="list-group-item d-flex justify-content-between"><span>Labor</span><span>{{ $money($totals->laborCents()) }}</span></div>
-                    <div class="list-group-item d-flex justify-content-between"><span>Parts</span><span>{{ $money($totals->partsCents()) }}</span></div>
-                    <div class="list-group-item d-flex justify-content-between"><span>Fees</span><span>{{ $money($totals->feesCents()) }}</span></div>
-                    <div class="list-group-item d-flex justify-content-between"><span>Discount</span><span>{{ $money($totals->standingDiscountCents()) }}</span></div>
-                    <div class="list-group-item d-flex justify-content-between"><span>Tax</span><span>{{ $money($totals->taxCents()) }}</span></div>
-                    <div class="list-group-item d-flex justify-content-between fw-bold"><span>Total</span><span>{{ $money($totals->totalCents()) }}</span></div>
-                </div>
-            </div>
+            @endif
 
             <div class="card mb-3" id="recommendation" data-job-recommendation>
                 <div class="card-header">
@@ -895,7 +914,9 @@
                         <div class="list-group-item{{ $reviewConcern->id === $concern->id ? ' active' : '' }}" data-job-authorization-job="{{ $reviewConcern->id }}">
                             <div class="d-flex justify-content-between gap-3">
                                 <a href="{{ route('operations.repair-orders.jobs.show', [$repairOrder, $reviewConcern]) }}" class="{{ $reviewConcern->id === $concern->id ? 'text-white' : '' }}">{{ $reviewConcern->summary }}</a>
-                                <span>{{ $money($totals->concernSubtotalCents($reviewConcern->id)) }}</span>
+                                @if ($canSeeFinancials)
+                                    <span>{{ $money($totals->concernSubtotalCents($reviewConcern->id)) }}</span>
+                                @endif
                             </div>
                             <div class="small mt-1">{{ $reviewConcern->disposition?->decisionLabel() ?? 'Draft' }}</div>
                             @if ($canEdit)
@@ -917,10 +938,12 @@
                             @endif
                         </div>
                     @endforeach
-                    <div class="list-group-item d-flex justify-content-between"><span>Estimate total</span><span>{{ $money($totals->totalCents()) }}</span></div>
-                    <div class="list-group-item d-flex justify-content-between"><span>Approved subtotal</span><span data-job-approved-subtotal>{{ $money($approvedTotals->subtotalBeforeTaxCents()) }}</span></div>
-                    <div class="list-group-item d-flex justify-content-between"><span>Tax</span><span data-job-approved-tax>{{ $money($approvedTotals->taxCents()) }}</span></div>
-                    <div class="list-group-item d-flex justify-content-between fw-bold"><span>Authorized total</span><span data-job-authorized-total>{{ $money($approvedTotals->totalCents()) }}</span></div>
+                    @if ($canSeeFinancials)
+                        <div class="list-group-item d-flex justify-content-between"><span>Estimate total</span><span>{{ $money($totals->totalCents()) }}</span></div>
+                        <div class="list-group-item d-flex justify-content-between"><span>Approved subtotal</span><span data-job-approved-subtotal>{{ $money($approvedTotals->subtotalBeforeTaxCents()) }}</span></div>
+                        <div class="list-group-item d-flex justify-content-between"><span>Tax</span><span data-job-approved-tax>{{ $money($approvedTotals->taxCents()) }}</span></div>
+                        <div class="list-group-item d-flex justify-content-between fw-bold"><span>Authorized total</span><span data-job-authorized-total>{{ $money($approvedTotals->totalCents()) }}</span></div>
+                    @endif
                 </div>
                 <div class="card-body border-top">
                     <div class="subheader mb-2">Authorization history</div>
@@ -1118,10 +1141,12 @@
                                 <span>Invoice</span>
                                 <span>{{ $invoicePaid ? 'Paid' : ($balance->hasIssuedInvoice ? 'Issued' : 'Not issued') }}</span>
                             </div>
-                            <div class="d-flex justify-content-between gap-3 mt-2">
-                                <span>Balance due</span>
-                                <span class="fw-semibold">{{ $money($balance->balanceDueCents) }}</span>
-                            </div>
+                            @if ($canSeeFinancials)
+                                <div class="d-flex justify-content-between gap-3 mt-2">
+                                    <span>Balance due</span>
+                                    <span class="fw-semibold">{{ $money($balance->balanceDueCents) }}</span>
+                                </div>
+                            @endif
                             @if ($issuedInvoice)
                                 <a href="{{ route('operations.repair-orders.estimate-documents.pdf.show', [$repairOrder, $issuedInvoice]) }}" class="btn btn-sm mt-2">{{ $invoicePaid ? 'View receipt' : 'View invoice' }}</a>
                             @endif
@@ -1192,14 +1217,18 @@
                         <div class="list-group list-group-flush mb-3" data-job-visit-summary>
                             <div class="list-group-item px-0 d-flex justify-content-between"><span>Job progress</span><span>{{ $concern->productionStatus()->label() }}</span></div>
                             <div class="list-group-item px-0 d-flex justify-content-between"><span>Invoice</span><span>{{ $balance->hasIssuedInvoice ? 'Issued' : 'Not issued' }}</span></div>
-                            <div class="list-group-item px-0 d-flex justify-content-between"><span>Balance due</span><span>{{ $money($balance->balanceDueCents) }}</span></div>
+                            @if ($canSeeFinancials)
+                                <div class="list-group-item px-0 d-flex justify-content-between"><span>Balance due</span><span>{{ $money($balance->balanceDueCents) }}</span></div>
+                            @endif
                             <div class="list-group-item px-0 d-flex justify-content-between"><span>Repair order</span><span>{{ $repairOrder->statusDisplayLabel() }}</span></div>
                         </div>
                         <p class="text-secondary">Completing the visit does not close the repair order. Payment recording stays on this job and does not create a new charge.</p>
                         <div class="btn-list mb-3">
                             <a href="{{ route('operations.appointments.show', $visitAppointment) }}" class="btn btn-sm">Open appointment</a>
                             <a href="{{ route('operations.appointments.index') }}" class="btn btn-sm">Schedule</a>
-                            <a href="{{ route('operations.repair-orders.show', $repairOrder) }}#financial-rail" class="btn btn-sm">Open payment workspace</a>
+                            @if ($canSeeFinancials)
+                                <a href="{{ route('operations.repair-orders.show', $repairOrder) }}#financial-rail" class="btn btn-sm">Open payment workspace</a>
+                            @endif
                         </div>
                         @if ($visitAppointment->status->isUpcoming())
                             <form method="post" action="{{ route('operations.appointments.status', $visitAppointment) }}" class="mb-3" data-job-visit-check-in>
@@ -1230,7 +1259,9 @@
                 <div class="list-group list-group-flush">
                     <div class="list-group-item d-flex justify-content-between"><span>Status</span><span>{{ $repairOrder->statusDisplayLabel() }}</span></div>
                     <div class="list-group-item d-flex justify-content-between"><span>Invoice</span><span>{{ $balance->hasIssuedInvoice ? 'Issued' : 'Not issued' }}</span></div>
-                    <div class="list-group-item d-flex justify-content-between"><span>Balance due</span><span>{{ $money($balance->balanceDueCents) }}</span></div>
+                    @if ($canSeeFinancials)
+                        <div class="list-group-item d-flex justify-content-between"><span>Balance due</span><span>{{ $money($balance->balanceDueCents) }}</span></div>
+                    @endif
                 </div>
                 <div class="card-body">
                     <div class="btn-list mb-3">
@@ -1238,8 +1269,12 @@
                         @if ($issuedInvoice)
                             <a href="{{ route('operations.repair-orders.estimate-documents.pdf.show', [$repairOrder, $issuedInvoice]) }}" class="btn btn-sm" data-job-print-invoice>Print invoice</a>
                         @endif
-                        <a href="{{ route('operations.repair-orders.portal-preview', [$repairOrder, 'return_to' => 'job', 'concern_id' => $concern->id]) }}" class="btn btn-sm" data-job-customer-preview>Customer preview</a>
-                        <a href="{{ route('operations.repair-orders.show', $repairOrder) }}#financial-rail" class="btn btn-sm">Open payment workspace</a>
+                        @if ($canEdit)
+                            <a href="{{ route('operations.repair-orders.portal-preview', [$repairOrder, 'return_to' => 'job', 'concern_id' => $concern->id]) }}" class="btn btn-sm" data-job-customer-preview>Customer preview</a>
+                        @endif
+                        @if ($canSeeFinancials)
+                            <a href="{{ route('operations.repair-orders.show', $repairOrder) }}#financial-rail" class="btn btn-sm">Open payment workspace</a>
+                        @endif
                     </div>
                     @if ($canCloseout && ! $repairOrder->isTerminal())
                         @unless ($balance->hasIssuedInvoice)

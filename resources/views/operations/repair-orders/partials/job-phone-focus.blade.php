@@ -165,7 +165,9 @@
         <section class="card mb-3">
             <div class="card-header">
                 <h3 class="card-title">Labor</h3>
-                <div class="card-actions fw-bold">{{ $money($laborCents) }}</div>
+                @if ($canSeeFinancials)
+                    <div class="card-actions fw-bold">{{ $money($laborCents) }}</div>
+                @endif
             </div>
             <div class="list-group list-group-flush">
                 @forelse ($laborLines as $line)
@@ -173,9 +175,16 @@
                         <div class="d-flex justify-content-between gap-3">
                             <div>
                                 <div>{{ $line->description }}</div>
-                                <div class="small text-secondary">{{ rtrim(rtrim(number_format((float) $line->quantity, 2), '0'), '.') }} hrs × {{ $money((int) $line->unit_price_cents) }}/hr</div>
+                                <div class="small text-secondary">
+                                    {{ rtrim(rtrim(number_format((float) $line->quantity, 2), '0'), '.') }} hrs
+                                    @if ($canSeeFinancials)
+                                        × {{ $money((int) $line->unit_price_cents) }}/hr
+                                    @endif
+                                </div>
                             </div>
-                            <div>{{ $money((int) $line->total_cents) }}</div>
+                            @if ($canSeeFinancials)
+                                <div>{{ $money((int) $line->total_cents) }}</div>
+                            @endif
                         </div>
                     </div>
                 @empty
@@ -187,24 +196,35 @@
         <section class="card mb-3">
             <div class="card-header">
                 <h3 class="card-title">Parts</h3>
-                <div class="card-actions fw-bold">{{ $money($partsCents) }}</div>
+                @if ($canSeeFinancials)
+                    <div class="card-actions fw-bold">{{ $money($partsCents) }}</div>
+                @endif
             </div>
             <div class="list-group list-group-flush">
                 @forelse ($partLines as $line)
                     <div class="list-group-item d-flex justify-content-between gap-3">
                         <div>
                             <div>{{ $line->description }}</div>
-                            <div class="small text-secondary">{{ rtrim(rtrim(number_format((float) $line->quantity, 2), '0'), '.') }} × {{ $money((int) $line->unit_price_cents) }}</div>
+                            <div class="small text-secondary">
+                                {{ rtrim(rtrim(number_format((float) $line->quantity, 2), '0'), '.') }}
+                                @if ($canSeeFinancials)
+                                    × {{ $money((int) $line->unit_price_cents) }}
+                                @endif
+                            </div>
                         </div>
-                        <div>{{ $money((int) $line->total_cents) }}</div>
+                        @if ($canSeeFinancials)
+                            <div>{{ $money((int) $line->total_cents) }}</div>
+                        @endif
                     </div>
                 @empty
                     <div class="list-group-item text-secondary">No part lines on this job.</div>
                 @endforelse
-                <div class="list-group-item d-flex justify-content-between fw-bold">
-                    <span>Approved subtotal</span>
-                    <span>{{ $money($approvedTotals->subtotalBeforeTaxCents()) }}</span>
-                </div>
+                @if ($canSeeFinancials)
+                    <div class="list-group-item d-flex justify-content-between fw-bold">
+                        <span>Approved subtotal</span>
+                        <span>{{ $money($approvedTotals->subtotalBeforeTaxCents()) }}</span>
+                    </div>
+                @endif
             </div>
         </section>
 

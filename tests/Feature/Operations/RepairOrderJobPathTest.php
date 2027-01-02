@@ -1037,3 +1037,20 @@ it('keeps unsaved job edits after a failed save', function () {
         ->assertSee('Keep these unsaved findings')
         ->assertSee('Keep this unsaved recommendation');
 });
+
+it('hides job prices from a technician without financial access', function () {
+    $repairOrder = jobPathRepairOrder();
+    $concern = $repairOrder->concerns->first();
+    $technician = User::factory()->create()->assignRole(ArkRole::Technician->value);
+
+    $this->actingAs($technician)
+        ->get(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]))
+        ->assertOk()
+        ->assertSee('Replace front pads')
+        ->assertSee('1.2 billed hrs')
+        ->assertDontSee('$150.00/hr')
+        ->assertDontSee('$180.00')
+        ->assertDontSee('Job subtotal')
+        ->assertDontSee('Open payment workspace')
+        ->assertDontSee('data-ro-builder-send', false);
+});
