@@ -324,3 +324,13 @@ test('the estimate builder keeps Authorization review compact enough for the des
         ->toContain('[data-ro-builder-authorization-panel] .list-group-item {')
         ->toContain('[data-ro-builder-authorization-panel] .ark-ro-builder-drawer__footer .btn {');
 });
+
+test('the estimate builder keeps Send estimate Message and the first Included row on the desktop first viewport', function (): void {
+    $theme = (string) file_get_contents(resource_path('css/ark-theme.css'));
+
+    expect($theme)
+        ->toContain('Included heading and the first included row')
+        ->toContain('[data-ro-builder-send-panel] [data-send-estimate-included] .list-group-item {')
+        ->toContain('[data-ro-builder-send-panel] [data-send-estimate-to] .btn {')
+        ->toContain('@media (min-width: 992px) and (max-height: 850px)');
+});
