@@ -74,6 +74,27 @@ test('capacity projection shows unavailable when no resources exist', function (
     Carbon::setTestNow();
 });
 
+test('capacity projection says the shop is closed instead of missing resources', function () {
+    $advisor = actingAsLearnCurrentAdvisor();
+    Carbon::setTestNow(Carbon::parse('2026-06-13 08:00:00'));
+
+    $rail = app(OperationalCapacityProjection::class)->resolve(Carbon::parse('2026-06-13'), 'day');
+
+    expect($rail['shop']['available'])->toBeFalse()
+        ->and($rail['shop']['basis_used'])->toBe('closed')
+        ->and($rail['warnings'][0] ?? '')->toContain('The shop is closed on this day.')
+        ->and($rail['warnings'][0] ?? '')->not->toContain('add trucks or technicians')
+        ->and($rail['warnings'][0] ?? '')->not->toContain('Capacity unavailable');
+
+    $this->actingAs($advisor)
+        ->get(route('operations.appointments.index', ['day' => '2026-06-13', 'view' => 'day']))
+        ->assertOk()
+        ->assertSee('The shop is closed on this day.')
+        ->assertDontSee('add trucks or technicians');
+
+    Carbon::setTestNow();
+});
+
 test('capacity projection marks beyond target when overpacked past percent', function () {
     Carbon::setTestNow(Carbon::parse('2026-06-10 08:00:00'));
     $advisor = actingAsLearnCurrentAdvisor();

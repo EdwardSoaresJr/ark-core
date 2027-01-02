@@ -37,6 +37,24 @@ final class SchedulingCapacityCalculator
 
         $shopHours = $settings->schedulingHours();
         $shopOpenHours = $this->openHoursOnDay($focus, $shopHours);
+        $scheduled = $this->scheduledWorkloadHours($focus, $exclude);
+
+        if ($shopOpenHours <= 0) {
+            return new SchedulingCapacitySnapshot(
+                date: $focus->toDateString(),
+                available: false,
+                scheduledHours: $scheduled,
+                baseCapacityHours: null,
+                targetCapacityHours: null,
+                targetPercent: $targetPercent,
+                basis: $basis,
+                enforcement: $enforcement,
+                technicianCapacityHours: null,
+                bayCapacityHours: null,
+                basisUsed: 'closed',
+                unavailableReason: 'The shop is closed on this day.',
+            );
+        }
 
         $technicianCapacity = $this->technicianCapacityHours($focus, $shopHours);
         $bayCapacity = $this->bayCapacityHours($shopOpenHours);
@@ -48,8 +66,6 @@ final class SchedulingCapacityCalculator
             $bayCapacity,
             $truckCapacity,
         );
-
-        $scheduled = $this->scheduledWorkloadHours($focus, $exclude);
 
         if ($base === null) {
             return new SchedulingCapacitySnapshot(
