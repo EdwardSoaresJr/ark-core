@@ -22,6 +22,8 @@ test('customer index loads customers without a search query', function () {
         ->get(route('operations.customers.search'))
         ->assertOk()
         ->assertSee('Idle Browse')
+        ->assertSee('data-customer-search-guidance', false)
+        ->assertSee('Browse customers or search by name, phone, email, plate, or VIN - then open the hub.')
         ->assertSee('Customers', false)
         ->assertSee('Any Type', false)
         ->assertSee('From', false)
@@ -95,6 +97,8 @@ test('vehicle search finds by plate and opens customer hub on vehicle', function
         ->assertOk()
         ->assertSee('2019 Ford F-150')
         ->assertSee('Any Work', false)
+        ->assertSee('data-vehicle-search-guidance', false)
+        ->assertSee('Browse vehicles or search by plate, VIN, YMM, nickname, or customer - then open the hub.')
         ->assertDontSee('Start typing to find a vehicle.');
 
     $this->actingAs(actingAsLearnCurrentAdvisor())

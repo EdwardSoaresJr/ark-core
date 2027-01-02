@@ -146,6 +146,11 @@ test('search finds people and organizations by formatted phone, email, org name,
     $byOrg = $search(['q' => '', 'type' => 'person', 'organization_id' => $organization->id]);
     expect(collect($byOrg['people'])->pluck('id')->all())->toBe([$person->id]);
 
+    $this->actingAs($this->advisor)->get(route('operations.directory.index'))
+        ->assertOk()
+        ->assertSee('data-directory-guidance', false)
+        ->assertSee('People and organizations: warranty companies, suppliers, adjusters, and the contacts behind customers.');
+
     $this->actingAs($this->advisor)->get(route('operations.directory.index', ['q' => '5553034040']))
         ->assertOk()->assertSee('Dana Adjuster')->assertDontSee('Unrelated Person');
 });

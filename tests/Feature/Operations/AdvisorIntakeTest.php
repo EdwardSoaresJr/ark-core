@@ -123,6 +123,7 @@ test('check in renders on tabler across the customer, vehicle, and open steps', 
     $workspace = $find->query('//*[@data-intake-find-workspace]')->item(0);
 
     expect(trim($find->query('//*['.$hasClass('page-title').']')->item(0)->textContent))->toBe('Vehicle check-in')
+        ->and($find->query('//*[@data-intake-guidance]')->item(0)?->textContent)->toContain('then open the repair order')
         ->and($workspace)->toBeInstanceOf(DOMElement::class)
         ->and($workspace->getAttribute('x-data'))->toContain('arkIntakeFindCustomer(')
         ->and($find->query('ancestor-or-self::*['.$hasClass('ark-legacy').']', $workspace)->length)->toBe(0)

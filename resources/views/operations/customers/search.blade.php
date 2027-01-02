@@ -13,8 +13,8 @@
         layout="fluid"
         title="Customers"
         pretitle="Records"
-        subtitle="Browse customers or search by name, phone, email, plate, or VIN - then open the hub."
     >
+        <p class="text-secondary mb-3" data-customer-search-guidance>Browse customers or search by name, phone, email, plate, or VIN - then open the hub.</p>
         <x-slot:actions>
             <x-tabler.page-action :href="route('operations.vehicles.search')" icon="car" label="Vehicles" />
             <x-tabler.page-action :href="route('operations.workboard')" icon="layout-grid" label="Shop Board" />

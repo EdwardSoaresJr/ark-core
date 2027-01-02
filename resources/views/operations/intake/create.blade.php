@@ -5,7 +5,6 @@
     <x-tabler.page
         layout="fluid"
         title="Vehicle check-in"
-        subtitle="Verify the customer and vehicle, capture why they are here, then open the repair order."
         pretitle="Check In"
         actions-label="Check-In Navigation"
     >
@@ -14,6 +13,7 @@
             <x-tabler.page-action :href="route('operations.customers.search', ['intake' => 1])" icon="users" label="Customer Search" />
         </x-slot:actions>
 
+        <p class="text-secondary mb-3" data-intake-guidance>Verify the customer and vehicle, capture why they are here, then open the repair order.</p>
         <div class="d-flex flex-column gap-3" data-intake @if ($appointment ?? null) data-intake-checkin @endif>
             @if (session('status'))
                 <div class="alert alert-success mb-0" role="status">{{ session('status') }}</div>

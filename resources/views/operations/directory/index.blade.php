@@ -8,8 +8,8 @@
         layout="fluid"
         title="Contacts"
         pretitle="Records"
-        subtitle="People and organizations: warranty companies, suppliers, adjusters, and the contacts behind customers."
     >
+        <p class="text-secondary mb-3" data-directory-guidance>People and organizations: warranty companies, suppliers, adjusters, and the contacts behind customers.</p>
         <x-slot:actions>
             <x-tabler.page-action :href="route('operations.directory.organizations.create')" icon="building" label="New Organization" />
             <x-tabler.page-action :href="route('operations.directory.people.create')" icon="plus" label="New Contact" primary />
