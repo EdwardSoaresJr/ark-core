@@ -18,11 +18,15 @@ test('settings manager can list search create edit deactivate and reactivate ven
     $this->actingAs($this->manager)
         ->get(route('operations.settings.vendors.index'))
         ->assertOk()
-        ->assertSee('Add Vendor');
+        ->assertSee('Add Vendor')
+        ->assertSee('data-vendors-guidance', false)
+        ->assertSee('Shop vendors for parts and sublet work. Permanent records for repair orders and future purchasing.');
 
     $this->actingAs($this->manager)
         ->get(route('operations.settings.vendors.create'))
-        ->assertOk();
+        ->assertOk()
+        ->assertSee('data-vendor-form-guidance', false)
+        ->assertSee('Only the name is required. Add account and contact details when they help the shop.');
 
     $this->actingAs($this->manager)
         ->post(route('operations.settings.vendors.store'), [

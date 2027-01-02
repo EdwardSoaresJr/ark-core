@@ -3,11 +3,12 @@
         layout="fluid"
         title="{{ $vendor->exists ? 'Edit vendor' : 'Add vendor' }}"
         pretitle="Settings"
-        subtitle="Only the name is required. Add account and contact details when they help the shop."
     >
         <x-slot:actions>
             <a href="{{ route('operations.settings.vendors.index') }}" class="btn btn-ghost-secondary">Back to Vendors</a>
         </x-slot:actions>
+
+        <p class="text-secondary mb-3" data-vendor-form-guidance>Only the name is required. Add account and contact details when they help the shop.</p>
 
         @if ($errors->any())
             <div class="alert alert-danger" role="alert">

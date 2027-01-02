@@ -384,6 +384,12 @@ test('settings hold only the scheduling policy, and staff without settings acces
 });
 
 test('booking settings keeps the shop settings menu, with booking settings current', function (): void {
+    $this->actingAs($this->admin)
+        ->get(route('operations.settings.booking'))
+        ->assertOk()
+        ->assertSee('data-booking-settings-guidance', false)
+        ->assertSee('The scheduling rules every online booking passes before it reaches your Schedule.');
+
     $dom = new DOMDocument;
     @$dom->loadHTML($this->actingAs($this->admin)->get(route('operations.settings.booking'))->assertOk()->getContent());
     $xpath = new DOMXPath($dom);

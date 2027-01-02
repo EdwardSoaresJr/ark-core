@@ -51,6 +51,7 @@ test('admin can view operational shop settings defaults', function () {
 
     $response = $this->get(route('operations.settings.shop.edit'))
         ->assertOk()
+        ->assertSee('data-shop-settings-guidance', false)
         ->assertSee('How this shop runs: shop details, pricing, documents, workflow, and staff.')
         ->assertDontSee('Operational Settings')
         ->assertDontSee('Operational Domains')

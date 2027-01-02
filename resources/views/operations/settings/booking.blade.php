@@ -6,7 +6,7 @@
         $weekdays = ['monday' => 'Mon', 'tuesday' => 'Tue', 'wednesday' => 'Wed', 'thursday' => 'Thu', 'friday' => 'Fri', 'saturday' => 'Sat', 'sunday' => 'Sun'];
     @endphp
 
-    <x-tabler.page layout="fluid" title="Booking Settings" pretitle="Settings" subtitle="The scheduling rules every online booking passes before it reaches your Schedule.">
+    <x-tabler.page layout="fluid" title="Booking Settings" pretitle="Settings">
         <x-slot:actions>
             @if ($builderUrl)
                 <a href="{{ $builderUrl }}" class="btn btn-primary">
@@ -15,6 +15,8 @@
             @endif
             <a href="{{ route('operations.settings.shop.edit', ['section' => 'operations']) }}" class="btn btn-ghost-secondary">Appointment Settings</a>
         </x-slot:actions>
+
+        <p class="text-secondary mb-3" data-booking-settings-guidance>The scheduling rules every online booking passes before it reaches your Schedule.</p>
 
         @if (session('status'))
             <div class="alert alert-success" role="status">{{ session('status') }}</div>

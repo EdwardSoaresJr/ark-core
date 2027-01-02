@@ -1,10 +1,12 @@
 <x-operations.app title="Vendors" ui="tabler">
-    <x-tabler.page layout="fluid" title="Vendors" pretitle="Settings" subtitle="Shop vendors for parts and sublet work. Permanent records for repair orders and future purchasing.">
+    <x-tabler.page layout="fluid" title="Vendors" pretitle="Settings">
         <x-slot:actions>
             <a href="{{ route('operations.settings.vendors.create') }}" class="btn btn-primary">
                 <x-tabler.icon name="plus" /> Add Vendor
             </a>
         </x-slot:actions>
+
+        <p class="text-secondary mb-3" data-vendors-guidance>Shop vendors for parts and sublet work. Permanent records for repair orders and future purchasing.</p>
 
         @if (session('status'))
             <div class="alert alert-success" role="status">{{ session('status') }}</div>

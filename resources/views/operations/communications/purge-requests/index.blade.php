@@ -2,8 +2,9 @@
     <x-tabler.page
         layout="fluid"
         title="Permanent Deletion Requests"
-        subtitle="Review soft-deleted messages before ARK permanently removes their content. External provider copies may still exist."
     >
+        <p class="text-secondary mb-3" data-purge-requests-guidance>Review soft-deleted messages before ARK permanently removes their content. External provider copies may still exist.</p>
+
         @if (session('status'))
             <div class="alert alert-success" role="status">{{ session('status') }}</div>
         @endif

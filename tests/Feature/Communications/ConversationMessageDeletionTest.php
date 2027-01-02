@@ -270,3 +270,14 @@ test('SchemaPresence caches only positive deleted_at answers so a later migratio
         SchemaPresence::flush();
     }
 });
+
+test('purge request review shows its guidance in the page body', function () {
+    $reviewer = User::factory()->create()->assignRole(ArkRole::Admin->value);
+    $reviewer->givePermissionTo(ArkCapability::CommunicationsReviewPurge->value);
+
+    $this->actingAs($reviewer)
+        ->get(route('operations.communications.purge-requests.index'))
+        ->assertOk()
+        ->assertSee('data-purge-requests-guidance', false)
+        ->assertSee('Review soft-deleted messages before ARK permanently removes their content. External provider copies may still exist.');
+});

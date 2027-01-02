@@ -1,5 +1,6 @@
 <x-operations.app title="Shop Settings" ui="tabler">
-    <x-tabler.page layout="fluid" title="Shop Settings" pretitle="System" subtitle="How this shop runs: shop details, pricing, documents, workflow, and staff.">
+    <x-tabler.page layout="fluid" title="Shop Settings" pretitle="System">
+    <p class="text-secondary mb-3" data-shop-settings-guidance>How this shop runs: shop details, pricing, documents, workflow, and staff.</p>
     <section
         data-shop-settings
         x-data="{
