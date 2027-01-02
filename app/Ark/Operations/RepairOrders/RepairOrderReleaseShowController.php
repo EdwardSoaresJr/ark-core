@@ -21,11 +21,25 @@ final class RepairOrderReleaseShowController
         BalanceDueCalculator $balanceDue,
         RepairOrderStatusCatalog $statusCatalog,
         RepairOrderConcurrency $concurrency,
+        RepairOrderLifecycleTransition $lifecycle,
     ): View {
         $repairOrder->loadMissing(['customer', 'vehicle', 'assignedTechnician', 'concerns', 'estimateDocuments']);
         $balance = $balanceDue->forRepairOrder($repairOrder);
         $issuedInvoice = $repairOrder->estimateDocuments
             ->first(fn (EstimateDocument $document): bool => $document->isIssuedInvoice());
+        $closeVariants = $repairOrder->isTerminal()
+            ? []
+            : $statusCatalog->allowedCloseVariants($repairOrder->status, $request->user());
+        $closeBlockers = [];
+
+        foreach ($closeVariants as $variant) {
+            $closeBlockers[$variant->variant_key] = $lifecycle->blockingReason(
+                $repairOrder,
+                RepairOrderStatus::Closed,
+                $request->user(),
+                $variant->variant_key,
+            );
+        }
 
         return view('operations.repair-orders.release', [
             'repairOrder' => $repairOrder,
@@ -35,9 +49,8 @@ final class RepairOrderReleaseShowController
             'canCloseout' => (bool) $request->user()?->can(ArkCapability::RepairOrdersCloseout->value),
             'canManageMileage' => (bool) $request->user()?->can(ArkCapability::RepairOrdersManage->value),
             'canSeeFinancials' => (bool) $request->user()?->can(ArkCapability::FinancialView->value),
-            'closeVariants' => $repairOrder->isTerminal()
-                ? []
-                : $statusCatalog->allowedCloseVariants($repairOrder->status, $request->user()),
+            'closeVariants' => $closeVariants,
+            'closeBlockers' => $closeBlockers,
             'estimateVersion' => $concurrency->openedVersion($repairOrder),
         ]);
     }

@@ -3999,6 +3999,7 @@ body:has([data-ro-adaptive-header]) [data-release-identity] {
     flex-direction: column;
     gap: 0.75rem;
     max-width: 40rem;
+    padding-bottom: 6.5rem;
 }
 
 .ark-vehicle-release__back {

@@ -1,0 +1,37 @@
+<?php
+
+use App\Ark\Runtime\Authorization\ArkRole;
+use App\Models\User;
+use Database\Seeders\ArkAuthorizationSeeder;
+use Database\Seeders\RepairOrderStatusCatalogSeeder;
+
+beforeEach(function () {
+    $this->seed(ArkAuthorizationSeeder::class);
+    $this->seed(RepairOrderStatusCatalogSeeder::class);
+    $this->advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
+    $this->actingAs($this->advisor);
+});
+
+test('an unpaid issued invoice keeps vehicle release blocked and labels the document as an invoice', function () {
+    $repairOrder = financialCloseoutRepairOrder();
+    issueFinalInvoiceFor($repairOrder);
+
+    $this->get(route('operations.repair-orders.release.show', $repairOrder->fresh()))
+        ->assertOk()
+        ->assertSee('View invoice')
+        ->assertDontSee('View receipt')
+        ->assertSee('Collect the full balance due before closing paid')
+        ->assertSee('data-release-confirm-button disabled', false);
+});
+
+test('a paid invoice labels the issued document as a receipt and allows paid release', function () {
+    $repairOrder = financialCloseoutRepairOrder();
+    issueFinalInvoiceFor($repairOrder);
+    payRepairOrderInFull($repairOrder->fresh());
+
+    $this->get(route('operations.repair-orders.release.show', $repairOrder->fresh()))
+        ->assertOk()
+        ->assertSee('View receipt')
+        ->assertDontSee('Collect the full balance due before closing paid')
+        ->assertSee('Confirm vehicle release');
+});

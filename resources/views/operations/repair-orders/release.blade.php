@@ -9,6 +9,9 @@
     }
     $releaseReadyCount = $releaseJobs->filter(fn ($releaseJob) => $releaseJob->productionStatus()->value === 'completed')->count();
     $invoicePaid = $balance->hasIssuedInvoice && $balance->balanceDueCents <= 0;
+    $closeBlockers = $closeBlockers ?? [];
+    $defaultCloseKey = $closeVariants[0]->variant_key ?? null;
+    $defaultCloseBlocker = $defaultCloseKey !== null ? ($closeBlockers[$defaultCloseKey] ?? null) : null;
     $readyForPickup = $releaseJobs->isNotEmpty() && $releaseReadyCount === $releaseJobs->count() && $invoicePaid;
     $mileageLabel = $repairOrder->mileage_out !== null
         ? number_format((int) $repairOrder->mileage_out).' mi'
@@ -82,7 +85,7 @@
                         </div>
                     @endif
                     @if ($issuedInvoice)
-                        <a href="{{ route('operations.repair-orders.estimate-documents.pdf.show', [$repairOrder, $issuedInvoice]) }}" class="btn btn-sm mt-2">View receipt</a>
+                        <a href="{{ route('operations.repair-orders.estimate-documents.pdf.show', [$repairOrder, $issuedInvoice]) }}" class="btn btn-sm mt-2">{{ $invoicePaid ? 'View receipt' : 'View invoice' }}</a>
                     @endif
                     <a href="{{ route('operations.repair-orders.show', $repairOrder) }}#financial-rail" class="btn btn-sm">Open payment workspace</a>
                 </div>
@@ -153,9 +156,36 @@
                             <input id="release-lost-note" name="lost_reason_note" class="form-control mb-2" maxlength="500">
                             <div class="ark-vehicle-release__confirm">
                                 <p class="text-secondary ark-vehicle-release__confirm-note" data-release-confirm-note>Confirm after handing over the keys. Payment and repair-order closure stay separate. Record payment before releasing the vehicle.</p>
-                                <button type="submit" class="btn btn-primary w-100">Confirm vehicle release</button>
+                                @if ($errors->has('lifecycle'))
+                                    <p class="text-danger ark-vehicle-release__confirm-note" data-release-blocker role="alert">{{ $errors->first('lifecycle') }}</p>
+                                @else
+                                    <p class="text-danger ark-vehicle-release__confirm-note" data-release-blocker role="status" @if (! filled($defaultCloseBlocker)) hidden @endif>{{ $defaultCloseBlocker }}</p>
+                                @endif
+                                <button type="submit" class="btn btn-primary w-100" data-release-confirm-button @disabled(filled($defaultCloseBlocker))>Confirm vehicle release</button>
                             </div>
                         </form>
+                        <script type="application/json" data-release-close-blockers>@json($closeBlockers)</script>
+                        <script>
+                            (() => {
+                                const select = document.getElementById('release-status');
+                                const button = document.querySelector('[data-release-confirm-button]');
+                                const blocker = document.querySelector('[data-release-blocker]');
+                                const source = document.querySelector('[data-release-close-blockers]');
+                                if (! select || ! button || ! blocker || ! source) {
+                                    return;
+                                }
+                                const blockers = JSON.parse(source.textContent || '{}');
+                                const sync = () => {
+                                    const key = (select.value || '').replace(/^closed:/, '');
+                                    const reason = blockers[key] || '';
+                                    blocker.textContent = reason;
+                                    blocker.hidden = reason === '';
+                                    button.disabled = reason !== '';
+                                };
+                                select.addEventListener('change', sync);
+                                sync();
+                            })();
+                        </script>
                     @elseif ($repairOrder->isTerminal())
                         <p class="text-secondary" data-release-confirm-note>Confirm after handing over the keys. Payment and repair-order closure stay separate. Record payment before releasing the vehicle.</p>
                         <p class="mb-0">This repair order is already closed.</p>
