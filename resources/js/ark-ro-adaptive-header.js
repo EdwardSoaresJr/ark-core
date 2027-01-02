@@ -7,11 +7,25 @@ export function arkRoAdaptiveHeader(config = {}) {
         mobile: false,
         scrollY: 0,
         lastFocus: null,
+        compact: false,
         init() {
             this.mobile = this.isMobileLayout();
             if (! this.mobile) {
-                this.expanded = window.localStorage.getItem(this.storageKey()) === '1';
+                const stored = window.localStorage.getItem(this.storageKey());
+                this.expanded = stored === null ? true : stored === '1';
             }
+            this.onScroll = () => {
+                if (this.mobile) {
+                    this.compact = false;
+                } else {
+                    this.compact = window.scrollY > 72;
+                    if (this.compact && window.localStorage.getItem(this.storageKey()) !== '1') {
+                        this.expanded = false;
+                    }
+                }
+                this.sync();
+            };
+            window.addEventListener('scroll', this.onScroll, { passive: true });
             this.sync();
             this.onResize = () => {
                 const nextMobile = this.isMobileLayout();
@@ -38,6 +52,7 @@ export function arkRoAdaptiveHeader(config = {}) {
         destroy() {
             window.removeEventListener('resize', this.onResize);
             window.removeEventListener('keydown', this.onKey);
+            window.removeEventListener('scroll', this.onScroll);
         },
         storageKey() {
             return `ark:ro-header-expanded:${this.repairOrderId}`;
@@ -104,6 +119,7 @@ export function arkRoAdaptiveHeader(config = {}) {
             this.$el.dataset.roHeaderExpanded = this.expanded ? 'true' : 'false';
             this.$el.dataset.roHeaderSheet = this.sheetOpen ? 'true' : 'false';
             this.$el.dataset.roHeaderSection = this.section;
+            this.$el.dataset.roHeaderCompact = this.compact ? 'true' : 'false';
             document.body.classList.toggle('ark-ro-header-sheet-open', this.sheetOpen);
         },
     };

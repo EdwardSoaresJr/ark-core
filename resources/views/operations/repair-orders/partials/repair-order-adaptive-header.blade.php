@@ -39,9 +39,7 @@
         ? $workspaceUrl
         : \App\Ark\Operations\Workboard\ShopBoardReturn::url();
     $backLabel = $surface === 'builder' ? 'Repair order workspace' : 'Shop Board';
-    $title = $surface === 'builder'
-        ? 'RO Builder · #'.$repairOrder->repair_order_id
-        : 'Repair order #'.$repairOrder->repair_order_id;
+    $title = 'Repair order #'.$repairOrder->repair_order_id;
 @endphp
 <header
     class="ark-ro-adaptive-header"
@@ -67,21 +65,14 @@
     <div class="ark-ro-adaptive-header__title-row">
         <h1 class="ark-ro-adaptive-header__title">
             <span class="ark-ro-adaptive-header__title-desktop">{{ $title }}</span>
-            <span class="ark-ro-adaptive-header__title-phone">{{ $surface === 'builder' ? 'RO Builder · #'.$repairOrder->repair_order_id : 'RO #'.$repairOrder->repair_order_id }}</span>
-            @if ($surface === 'builder')
-                <span class="visually-hidden">Repair order #{{ $repairOrder->repair_order_id }}</span>
-            @endif
+            <span class="ark-ro-adaptive-header__title-phone">RO #{{ $repairOrder->repair_order_id }}</span>
         </h1>
         <span class="badge bg-teal-lt" data-ro-workspace-status @if ($surface === 'builder') data-ro-builder-status @endif>{{ $repairOrder->statusDisplayLabel() }}</span>
         <div class="ark-ro-adaptive-header__workflow">
-            @if ($surface === 'builder')
-                <a href="{{ $previewUrl }}" class="btn btn-sm" data-ro-builder-preview>Preview</a>
-                <a href="{{ $authorizationUrl }}" class="btn btn-sm" data-ro-builder-authorization>Authorization review</a>
-                <a href="{{ $sendUrl }}" class="btn btn-sm btn-primary" data-ro-builder-send>Send estimate</a>
-            @else
-                <a href="{{ $builderUrl }}" class="btn btn-sm" data-ro-open-builder>RO Builder</a>
-                <a href="{{ route('operations.repair-orders.release.show', $repairOrder) }}" class="btn btn-sm" data-ro-open-release>Vehicle release</a>
-            @endif
+            <a href="{{ $previewUrl }}" class="btn btn-sm" data-ro-builder-preview>Preview</a>
+            <a href="{{ $authorizationUrl }}" class="btn btn-sm" data-ro-builder-authorization>Authorization review</a>
+            <a href="{{ $sendUrl }}" class="btn btn-sm btn-primary" data-ro-builder-send>Send estimate</a>
+            <a href="{{ route('operations.repair-orders.release.show', $repairOrder) }}" class="btn btn-sm" data-ro-open-release>Vehicle release</a>
         </div>
         <button
             type="button"

@@ -1005,92 +1005,147 @@
                                 $concernDefaultLaborRate = $concernLaborDefaults['rate'];
                                 $concernDefaultLaborCategoryKey = $concernLaborDefaults['category_key'];
                             @endphp
-                            <section
+                            @php
+                                $jobWorksheetLines = $concern->lines->filter(
+                                    fn ($line) => $line->shouldDisplayOnEstimateWorksheet()
+                                );
+                                $jobLaborHours = $jobWorksheetLines
+                                    ->filter(fn ($line) => $line->type === \App\Ark\Operations\RepairOrders\RepairOrderLineType::Labor)
+                                    ->sum(fn ($line) => (float) $line->quantity);
+                                $jobPartCount = $jobWorksheetLines
+                                    ->filter(fn ($line) => $line->type === \App\Ark\Operations\RepairOrders\RepairOrderLineType::Part)
+                                    ->count();
+                                $jobExceptions = $concern->relationLoaded('authorizationExceptions')
+                                    ? $concern->authorizationExceptions
+                                    : collect();
+                                $jobActivityOpen = $jobExceptions->isNotEmpty()
+                                    || (string) old('authorization_exception_concern_id') === (string) $concern->id;
+                                $jobDetailsSummary = filled($concern->verified_findings)
+                                    ? \Illuminate\Support\Str::limit((string) $concern->verified_findings, 80)
+                                    : (filled($concern->customer_states) ? \Illuminate\Support\Str::limit((string) $concern->customer_states, 80) : 'Narrative');
+                                $jobLinesSummary = trim(($jobLaborHours > 0 ? rtrim(rtrim(number_format($jobLaborHours, 2, '.', ''), '0'), '.').' hr' : '').($jobLaborHours > 0 && $jobPartCount > 0 ? ' · ' : '').($jobPartCount > 0 ? $jobPartCount.' '.($jobPartCount === 1 ? 'part' : 'parts') : ''));
+                                if ($jobLinesSummary === '') {
+                                    $jobLinesSummary = $jobWorksheetLines->count().' '.($jobWorksheetLines->count() === 1 ? 'line' : 'lines');
+                                }
+                                $jobActivitySummary = $jobExceptions->isNotEmpty()
+                                    ? $jobExceptions->count().' authorization '.($jobExceptions->count() === 1 ? 'exception' : 'exceptions')
+                                    : $concern->disposition->label();
+                                $jobWarning = $jobExceptions->isNotEmpty()
+                                    ? 'Authorization exception recorded on this job.'
+                                    : null;
+                            @endphp
+                            <x-ark.ro.job
                                 id="concern-{{ $concern->id }}"
-                                class="card scroll-mt-24"
+                                class="scroll-mt-24"
+                                :concern-id="$concern->id"
+                                :details-summary="$jobDetailsSummary"
+                                :lines-summary="$jobLinesSummary"
+                                :activity-summary="$jobActivitySummary"
+                                :activity-open="$jobActivityOpen"
+                                :warning="$jobWarning"
                                 data-concern-priority="{{ $concern->presentation()->key() }}"
                                 data-concern-disposition="{{ $concern->disposition->value }}"
                                 data-concern-ordinal="{{ $loop->iteration }}"
                             >
-                                <x-operations.scope-header
-                                    ui="tabler"
-                                    class="ops-concern-header-accent"
-                                    :continuity-region="'concern-money-'.$concern->id"
-                                    :title="$concern->summary"
-                                    :total="$totals->format($totals->concernSubtotalCents($concern->id))"
-                                    :eyebrow="'Concern '.$loop->iteration.(($isTerminal || ! $concern->shouldSurfaceRecommendationStatus()) ? ' · '.$concern->presentation()->staffLabel() : '')"
-                                    eyebrow-class="text-secondary"
-                                >
-                                    <x-slot:subline>
-                                        @include('operations.repair-orders.partials.repair-order-concern-meaning-subline', [
-                                            'concern' => $concern,
-                                        ])
-                                    </x-slot:subline>
-                                    <x-slot:status>
-                                        @include('operations.repair-orders.partials.repair-order-concern-disposition-decision', [
-                                            'concern' => $concern,
-                                            'ui' => 'tabler',
-                                            'showDecision' => $isTerminal,
-                                        ])
-                                    </x-slot:status>
-                                    <x-slot:toolbar>
-                                            <a
-                                                href="{{ route('operations.repair-orders.jobs.show', [$repairOrder, $concern]) }}"
-                                                class="btn btn-sm"
-                                                data-view-job="{{ $concern->id }}"
-                                            >View job</a>
-                                    @unless ($isTerminal)
-                                            @include('operations.repair-orders.partials.repair-order-concern-scope-settings', [
-                                                'repairOrder' => $repairOrder,
+                                <x-slot:header>
+                                    <x-operations.scope-header
+                                        ui="tabler"
+                                        class="ops-concern-header-accent"
+                                        :continuity-region="'concern-money-'.$concern->id"
+                                        :title="$concern->summary"
+                                        :total="$totals->format($totals->concernSubtotalCents($concern->id))"
+                                        :eyebrow="'Concern '.$loop->iteration.(($isTerminal || ! $concern->shouldSurfaceRecommendationStatus()) ? ' · '.$concern->presentation()->staffLabel() : '')"
+                                        eyebrow-class="text-secondary"
+                                    >
+                                        <x-slot:subline>
+                                            @include('operations.repair-orders.partials.repair-order-concern-meaning-subline', [
                                                 'concern' => $concern,
-                                                'isTerminal' => $isTerminal,
-                                                'estimateVersion' => $estimateVersion,
-                                                'concernDefaultLaborRate' => $concernDefaultLaborRate,
-                                                'canMoveScopeToNewRo' => ! ($financial['hasIssuedInvoice'] ?? false),
-                                                'partsCatalogs' => $partsCatalogs,
-                                                'partsCatalogDefault' => $partsCatalogDefault,
-                                                'concernFinancialMayCustomize' => $concernFinancialMayCustomize,
-                                                'concernBillingOptions' => $concernBillingOptions,
-                                                'concernBillingPresentations' => $concernBillingPresentations,
-                                                'canAuthorRepairOrder' => $canAuthorRepairOrder,
                                             ])
-                                    @endunless
-                                    </x-slot:toolbar>
-                                </x-operations.scope-header>
+                                        </x-slot:subline>
+                                        <x-slot:status>
+                                            @include('operations.repair-orders.partials.repair-order-concern-disposition-decision', [
+                                                'concern' => $concern,
+                                                'ui' => 'tabler',
+                                                'showDecision' => $isTerminal,
+                                            ])
+                                        </x-slot:status>
+                                        <x-slot:toolbar>
+                                                <a
+                                                    href="{{ route('operations.repair-orders.jobs.show', [$repairOrder, $concern]) }}"
+                                                    class="btn btn-sm"
+                                                    data-view-job="{{ $concern->id }}"
+                                                >View job</a>
+                                        @unless ($isTerminal)
+                                                @include('operations.repair-orders.partials.repair-order-concern-scope-settings', [
+                                                    'repairOrder' => $repairOrder,
+                                                    'concern' => $concern,
+                                                    'isTerminal' => $isTerminal,
+                                                    'estimateVersion' => $estimateVersion,
+                                                    'concernDefaultLaborRate' => $concernDefaultLaborRate,
+                                                    'canMoveScopeToNewRo' => ! ($financial['hasIssuedInvoice'] ?? false),
+                                                    'partsCatalogs' => $partsCatalogs,
+                                                    'partsCatalogDefault' => $partsCatalogDefault,
+                                                    'concernFinancialMayCustomize' => $concernFinancialMayCustomize,
+                                                    'concernBillingOptions' => $concernBillingOptions,
+                                                    'concernBillingPresentations' => $concernBillingPresentations,
+                                                    'canAuthorRepairOrder' => $canAuthorRepairOrder,
+                                                ])
+                                        @endunless
+                                        </x-slot:toolbar>
+                                    </x-operations.scope-header>
+                                </x-slot:header>
 
-                                @include('operations.repair-orders.partials.repair-order-concern-narrative-card', [
-                                    'repairOrder' => $repairOrder,
-                                    'concern' => $concern,
-                                    'isTerminal' => $isTerminal,
-                                    'estimateVersion' => $estimateVersion,
-                                ])
+                                <x-slot:details>
+                                    @include('operations.repair-orders.partials.repair-order-concern-narrative-card', [
+                                        'repairOrder' => $repairOrder,
+                                        'concern' => $concern,
+                                        'isTerminal' => $isTerminal,
+                                        'estimateVersion' => $estimateVersion,
+                                    ])
+                                </x-slot:details>
 
-                                @include('operations.repair-orders.partials.repair-order-concern-work-section', [
-                                    'repairOrder' => $repairOrder,
-                                    'concern' => $concern,
-                                    'isTerminal' => $isTerminal,
-                                    'editingLineId' => $editingLineId,
-                                    'totals' => $totals,
-                                    'taxLabel' => $taxLabel,
-                                    'estimateVersion' => $estimateVersion,
-                                    'concernDefaultLaborRate' => $concernDefaultLaborRate,
-                                    'concernDefaultLaborCategoryKey' => $concernDefaultLaborCategoryKey,
-                                    'concernPartsMatrixKey' => $concernPartsMatrixKey,
-                                    'partsMatrices' => $partsMatrices,
-                                    'laborCategories' => $laborCategories,
-                                    'defaultLaborRate' => $defaultLaborRate,
-                                    'defaultNotesPrivate' => $defaultNotesPrivate,
-                                    'technicians' => $technicians ?? collect(),
-                                ])
+                                <x-slot:lines>
+                                    @include('operations.repair-orders.partials.repair-order-concern-work-section', [
+                                        'repairOrder' => $repairOrder,
+                                        'concern' => $concern,
+                                        'isTerminal' => $isTerminal,
+                                        'editingLineId' => $editingLineId,
+                                        'totals' => $totals,
+                                        'taxLabel' => $taxLabel,
+                                        'estimateVersion' => $estimateVersion,
+                                        'concernDefaultLaborRate' => $concernDefaultLaborRate,
+                                        'concernDefaultLaborCategoryKey' => $concernDefaultLaborCategoryKey,
+                                        'concernPartsMatrixKey' => $concernPartsMatrixKey,
+                                        'partsMatrices' => $partsMatrices,
+                                        'laborCategories' => $laborCategories,
+                                        'defaultLaborRate' => $defaultLaborRate,
+                                        'defaultNotesPrivate' => $defaultNotesPrivate,
+                                        'technicians' => $technicians ?? collect(),
+                                    ])
+                                </x-slot:lines>
 
-                                @include('operations.repair-orders.partials.repair-order-concern-authorization-exception', [
-                                    'repairOrder' => $repairOrder,
-                                    'concern' => $concern,
-                                    'isTerminal' => $isTerminal,
-                                    'estimateVersion' => $estimateVersion,
-                                    'totals' => $totals,
-                                ])
-                            </section>
+                                <x-slot:activity>
+                                    @include('operations.repair-orders.partials.repair-order-concern-authorization-exception', [
+                                        'repairOrder' => $repairOrder,
+                                        'concern' => $concern,
+                                        'isTerminal' => $isTerminal,
+                                        'estimateVersion' => $estimateVersion,
+                                        'totals' => $totals,
+                                    ])
+                                    @include('operations.repair-orders.partials.repair-order-concern-disposition-decision', [
+                                        'concern' => $concern,
+                                        'ui' => 'tabler',
+                                        'showDecision' => true,
+                                    ])
+                                </x-slot:activity>
+
+                                <x-slot:actions>
+                                    @include('operations.repair-orders.partials.repair-order-concern-job-actions', [
+                                        'concern' => $concern,
+                                        'isTerminal' => $isTerminal,
+                                    ])
+                                </x-slot:actions>
+                            </x-ark.ro.job>
                         @empty
                             @if ($isTerminal)
                                 <div class="card card-body text-secondary">No scopes on this estimate.</div>

@@ -6195,6 +6195,19 @@ body:has([data-settings-hub]) .ark-page-context__heading {
     background: var(--ark-surface);
 }
 
+@media (min-width: 768px) {
+    .ark-ro-adaptive-header {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+    }
+
+    .ark-ro-adaptive-header[data-ro-header-compact="true"] .ark-ro-adaptive-header__signals,
+    .ark-ro-adaptive-header[data-ro-header-compact="true"] .ark-ro-adaptive-header__people {
+        display: none;
+    }
+}
+
 .ark-ro-adaptive-header__nav,
 .ark-ro-adaptive-header__title-row,
 .ark-ro-adaptive-header__signals,

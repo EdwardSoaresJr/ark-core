@@ -234,3 +234,33 @@ test('the line editor the worksheet fetches is Tabler markup with the same form 
         ->and($fetchedXpath->query('.//*[contains(@class, "ops-field")]', $editor)->length)->toBe(0)
         ->and(worksheetTablerOuterHtml($fetchedXpath, 'worksheet-line-editor'))->toBe(worksheetTablerOuterHtml($pageXpath, 'worksheet-line-editor'));
 });
+
+test('each concern renders as one job card with independent sections and live line actions', function (): void {
+    [$advisor, $repairOrder, $concern] = worksheetTablerFixture();
+
+    $html = $this->actingAs($advisor)
+        ->get(route('operations.repair-orders.show', $repairOrder))
+        ->assertOk()
+        ->assertSee('Job details')
+        ->assertSee('Parts &amp; labor', false)
+        ->assertSee('Authorization &amp; activity', false)
+        ->assertSee('data-ro-job="'.$concern->id.'"', false)
+        ->assertSee('data-job-section="lines"', false)
+        ->assertSee('data-ro-job-add="labor"', false)
+        ->assertSee('View job')
+        ->assertDontSee('data-ro-open-builder', false)
+        ->getContent();
+
+    $xpath = worksheetTablerXpath($html);
+    $card = $xpath->query('//*[@id="worksheet-concerns"]/section[@id="concern-'.$concern->id.'"]')->item(0);
+
+    expect($card)->toBeInstanceOf(DOMElement::class)
+        ->and($xpath->query('.//details[@data-job-section="details"]', $card)->length)->toBe(1)
+        ->and($xpath->query('.//details[@data-job-section="lines"][@open]', $card)->length)->toBe(1)
+        ->and($xpath->query('.//details[@data-job-section="activity"]', $card)->length)->toBe(1)
+        ->and($xpath->query('.//*[@id="concern-lines-'.$concern->id.'"]', $card)->length)->toBe(1)
+        ->and($xpath->query('.//*[@data-ro-job-actions]//button[@aria-label="Add Labor"]', $card)->length)->toBe(1)
+        ->and($xpath->query('.//*[@data-ro-job-actions]//button[@aria-label="Add Part"]', $card)->length)->toBe(1)
+        ->and($xpath->query('.//*[@data-ro-job-actions]//button[@aria-label="Add Sublet"]', $card)->length)->toBe(1)
+        ->and($xpath->query('.//*[@data-ro-job-actions]//button[@aria-label="Add Note"]', $card)->length)->toBe(1);
+});

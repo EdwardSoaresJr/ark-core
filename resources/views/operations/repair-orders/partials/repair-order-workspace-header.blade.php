@@ -28,7 +28,8 @@
             <span class="ark-ro-workspace-header__title-phone">RO #{{ $repairOrder->repair_order_id }}</span>
         </h1>
         <span class="badge bg-teal-lt" data-ro-workspace-status>{{ $repairOrder->statusDisplayLabel() }}</span>
-        <a href="{{ route('operations.repair-orders.show', ['repairOrder' => $repairOrder, 'view' => 'builder']) }}" class="btn btn-sm" data-ro-open-builder>RO Builder</a>
+        <a href="{{ route('operations.repair-orders.portal-preview', $repairOrder) }}" class="btn btn-sm" data-ro-builder-preview>Preview</a>
+        <a href="{{ route('operations.repair-orders.show', ['repairOrder' => $repairOrder, 'view' => 'builder', 'panel' => 'send']) }}" class="btn btn-sm btn-primary" data-ro-builder-send>Send estimate</a>
         <a href="{{ route('operations.repair-orders.release.show', $repairOrder) }}" class="btn btn-sm" data-ro-open-release>Vehicle release</a>
     </div>
 

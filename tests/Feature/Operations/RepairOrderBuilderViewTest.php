@@ -26,8 +26,10 @@ test('the repair order workspace opens the estimate builder without dropping exi
     $this->actingAs($advisor)
         ->get(route('operations.repair-orders.show', $repairOrder))
         ->assertOk()
-        ->assertSee('data-ro-open-builder', false)
-        ->assertSee('RO Builder')
+        ->assertDontSee('data-ro-open-builder', false)
+        ->assertDontSee('RO Builder')
+        ->assertSee('Preview')
+        ->assertSee('Send estimate')
         ->assertSee('Work', false)
         ->assertSee('Repair order #'.$repairOrder->repair_order_id);
 
@@ -39,7 +41,8 @@ test('the repair order workspace opens the estimate builder without dropping exi
     expect($html)
         ->toContain('data-ro-builder')
         ->toContain('data-ro-builder-header')
-        ->toContain('RO Builder · #'.$repairOrder->repair_order_id)
+        ->toContain('Repair order #'.$repairOrder->repair_order_id)
+        ->not->toContain('RO Builder')
         ->not->toContain('data-ro-builder-saved')
         ->toContain(route('operations.repair-orders.portal-preview', $repairOrder))
         ->toContain('Preview')
