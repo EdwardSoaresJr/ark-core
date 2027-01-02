@@ -4785,6 +4785,10 @@ body:has([data-ro-adaptive-header]) [data-release-identity] {
     padding: 0.8rem 0.9rem;
 }
 
+.ark-attention [data-attention-tabs] {
+    margin: 0;
+}
+
 .ark-attention [data-work-schedule] {
     background: #f8fafc;
 }
@@ -4886,13 +4890,15 @@ body:has([data-ark-attention]) .ark-page-context__heading {
         margin-top: 0.55rem !important;
     }
 
-    [data-ark-attention] .ark-attention-detail__actions {
-        flex-wrap: nowrap;
-    }
-
     [data-ark-attention] .ark-attention-detail__actions .form-select {
         min-width: 6.75rem;
         max-width: 8.25rem;
+    }
+}
+
+@media (min-width: 1400px) {
+    [data-ark-attention] .ark-attention-detail__actions {
+        flex-wrap: nowrap;
     }
 }
 

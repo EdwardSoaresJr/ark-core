@@ -39,6 +39,8 @@ test('attention keeps the task list and selected task together without contactin
         ->toContain('My tasks')
         ->toContain('All shop')
         ->toContain('data-attention-tabs')
+        ->toContain('nav nav-tabs px-3')
+        ->not->toContain('card-header-tabs')
         ->toContain('Open')
         ->toContain('Snoozed')
         ->toContain('Completed')

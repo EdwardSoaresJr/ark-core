@@ -9,7 +9,7 @@
         ]));
     };
 @endphp
-<nav class="nav nav-tabs card-header-tabs px-3" aria-label="Task status" data-attention-tabs>
+<nav class="nav nav-tabs px-3" aria-label="Task status" data-attention-tabs>
     <a href="{{ $tabUrl('open') }}" @class(['nav-link', 'active' => $tab === 'open']) @if ($tab === 'open') aria-current="page" @endif data-attention-tab="open">
         Open
         @if (($openCount ?? 0) > 0)
