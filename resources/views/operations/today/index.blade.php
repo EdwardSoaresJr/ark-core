@@ -162,7 +162,6 @@
                 </div>
             </header>
             @include('operations.dashboard.tabs', ['ui' => 'tabler', 'dashboardTabsStyle' => 'underline'])
-            <p class="ark-shop-dashboard__setup" id="ark-dashboard-setup" hidden></p>
 
             <div class="ark-shop-dashboard__grid">
             <section class="ark-shop-dashboard__cards" aria-label="What Needs You">
@@ -443,31 +442,6 @@
             </div>
             <script>
                 document.addEventListener('DOMContentLoaded', () => {
-                    const prompt = document.getElementById('stancl-setup-prompt');
-                    const slot = document.getElementById('ark-dashboard-setup');
-                    if (prompt && slot) {
-                        const link = prompt.querySelector('a');
-                        const text = prompt.querySelector('span');
-                        if (link && text) {
-                            const tenant = document.querySelector('meta[name="ark-ui-tenant-key"]')?.content || 'local';
-                            const user = document.querySelector('meta[name="ark-current-user-id"]')?.content || 'anon';
-                            const key = 'ark:dashboard-setup-dismissed:' + tenant + ':' + user;
-                            if (window.localStorage.getItem(key) !== '1') {
-                                const phone = window.matchMedia('(max-width: 700px)').matches;
-                                const dismiss = document.createElement('button');
-                                dismiss.type = 'button';
-                                dismiss.textContent = 'Dismiss';
-                                dismiss.addEventListener('click', () => {
-                                    window.localStorage.setItem(key, '1');
-                                    slot.hidden = true;
-                                });
-                                if (phone) link.textContent = 'Setup';
-                                slot.hidden = false;
-                                slot.replaceChildren(document.createTextNode((phone ? 'Finish shop setup.' : text.textContent) + ' '), link, dismiss);
-                            }
-                        }
-                        prompt.remove();
-                    }
                     document.querySelectorAll('.ark-shop-dashboard__appt').forEach((row) => {
                         row.addEventListener('click', (event) => {
                             if (event.target.closest('a')) return;

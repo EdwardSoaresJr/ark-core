@@ -194,7 +194,7 @@ test('attention shows the three most urgent repair orders', function (): void {
         ->get(route('operations.today'))
         ->assertOk()
         ->assertSee('View all '.$board['attention_total'])
-        ->assertSee('id="ark-dashboard-setup"', false);
+        ->assertDontSee('id="ark-dashboard-setup"', false);
 
     $blade = (string) file_get_contents(resource_path('views/operations/today/index.blade.php'));
     expect($blade)

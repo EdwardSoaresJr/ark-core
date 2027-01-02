@@ -74,3 +74,20 @@ test('staff settings hub hides employee controls the user cannot manage', functi
         ->get(route('operations.settings.shop.edit'))
         ->assertRedirect();
 });
+
+test('shop settings hub leads the setup group with entries a hosted product adds', function () {
+    \Illuminate\Support\Facades\View::composer('operations.settings.partials.settings-hub', function ($view): void {
+        $view->with('settingsHubExtras', [[
+            'label' => 'Resume shop setup',
+            'detail' => '1 of 7 guided steps reviewed',
+            'search' => 'onboarding',
+            'href' => '/app/setup/wizard',
+        ]]);
+    });
+
+    $html = $this->actingAs($this->admin)->get(route('operations.settings.shop.edit'))->assertOk()
+        ->assertSeeInOrder(['data-settings-hub-group="shop-setup"', 'href="/app/setup/wizard"', '1 of 7 guided steps reviewed', 'data-settings-hub-item="Business details"'], false)
+        ->getContent();
+
+    expect(substr_count($html, 'data-settings-hub-item="Resume shop setup"'))->toBe(1);
+});

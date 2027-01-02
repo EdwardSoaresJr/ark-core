@@ -13,6 +13,8 @@
             'tone' => 'teal',
             'icon' => 'building',
             'items' => [
+                // Hosted products add their own setup entry here.
+                ...($settingsHubExtras ?? []),
                 ['label' => 'Business details', 'detail' => 'Shop name, address, contact info, and branding', 'search' => 'business details shop name address contact branding logo identity', 'section' => 'general'],
                 ['label' => 'Hours & holidays', 'detail' => 'Business hours, special hours, and holiday closures', 'search' => 'hours holidays business hours closures', 'section' => 'hours'],
                 ['label' => 'Bays & equipment', 'detail' => 'Service bays, lifts, and shop equipment', 'search' => 'bays equipment lifts trucks service operations', 'section' => 'service-operations'],

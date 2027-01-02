@@ -552,10 +552,6 @@
 }
 
 /* Dashboard composition */
-body:has(.ark-shop-dashboard) #stancl-setup-prompt {
-    display: none;
-}
-
 .ark-shop-dashboard {
     display: flex;
     flex-direction: column;
@@ -599,37 +595,6 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
 
 .ark-shop-dashboard__car-count strong {
     font-size: 1.25rem;
-}
-
-.ark-shop-dashboard__setup,
-.ark-shop-setup-prompt {
-    display: flex;
-    align-items: center;
-    gap: 0.65rem;
-    margin: 0;
-    padding: 0.35rem 0.65rem;
-    border: 1px solid #cbd5e1;
-    border-radius: 0.45rem;
-    background: #f8fafc;
-    color: #1e293b;
-    font-size: 0.875rem;
-    font-weight: 600;
-}
-
-.ark-shop-dashboard__setup[hidden] {
-    display: none;
-}
-
-.ark-shop-dashboard__setup button,
-.ark-shop-setup-prompt button {
-    margin-left: auto;
-    min-height: 2.5rem;
-    padding: 0.35rem 0.55rem;
-    border: 0;
-    background: transparent;
-    color: #1e293b;
-    font-size: 0.875rem;
-    font-weight: 700;
 }
 
 .ark-shop-dashboard__link-short {
@@ -1542,17 +1507,6 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
 
     .ark-shop-dashboard__header {
         flex-direction: row;
-    }
-
-    .ark-shop-dashboard__setup,
-    .ark-shop-setup-prompt {
-        flex-wrap: nowrap;
-        align-items: center;
-    }
-
-    .ark-shop-dashboard__setup a,
-    .ark-shop-setup-prompt a {
-        white-space: nowrap;
     }
 
     .ark-shop-dashboard__panel .card-title {

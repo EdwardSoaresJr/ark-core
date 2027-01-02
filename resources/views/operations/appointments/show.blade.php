@@ -253,13 +253,14 @@
                     </div>
                 </x-tabler.panel>
 
-                <div class="ark-flow__bar" data-appointment-actions>
                 @if ($canCancel)
                     <div class="ark-actions ark-actions--flush" data-appointment-detail-actions>
                         <a href="{{ $editUrl }}" class="btn"><x-tabler.icon name="calendar" />Reschedule</a>
                         <a href="{{ $assignUrl }}" class="btn"><x-tabler.icon name="users" />Reassign</a>
                     </div>
                 @endif
+
+                <div class="ark-flow__bar" data-appointment-actions>
                     @if ($upcoming)
                         <a href="{{ $visitUrl }}" @class(['btn', 'btn-primary order-2' => $visitLeads, 'ark-flow__bar-alt' => ! $visitLeads]) data-appointment-start-visit>Start service visit</a>
                     @elseif ($jobUrl)

@@ -863,10 +863,8 @@ body:has(.ark-schedule[data-ark-schedule]) .ark-page-context {
     display: flex;
 }
 
-.ark-flow .ark-flow__bar > [data-appointment-detail-actions] {
-    flex: 1 0 100%;
+.ark-flow [data-appointment-detail-actions] {
     flex-wrap: nowrap;
-    order: -1;
     gap: 0.5rem;
     padding: 0;
 }
@@ -1082,10 +1080,6 @@ a.ark-visit-map:hover {
 
     [data-intake][data-intake-checkin] {
         padding-bottom: 5rem;
-    }
-
-    .ark-flow[data-appointment]:has([data-appointment-detail-actions]) {
-        padding-bottom: 8rem !important;
     }
 
 
