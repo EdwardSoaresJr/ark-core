@@ -1538,7 +1538,7 @@ SurfaceRouting::appRoutes(function (): void {
             ->name('operations.repair-orders.recommendations.follow-up.show');
 
         Route::get('/app/repair-orders/{repairOrder}/customer-preview', [RepairOrderRecommendationFlowController::class, 'customerPreview'])
-            ->middleware('permission:'.ArkCapability::RepairOrdersView->value)
+            ->middleware('permission:'.ArkCapability::EstimatesView->value)
             ->name('operations.repair-orders.customer-preview');
 
         Route::get('/app/repair-orders/{repairOrder}/verification', [RepairOrderRecommendationFlowController::class, 'verification'])

@@ -31,7 +31,7 @@
                     @if (filled($recommendation->customer_description))
                         <p class="mb-1">{{ $recommendation->customer_description }}</p>
                     @endif
-                    @if (is_numeric($estimateCents) && (int) $estimateCents > 0)
+                    @if ($canSeeFinancials && is_numeric($estimateCents) && (int) $estimateCents > 0)
                         <p class="mb-1">Estimate: {{ $money((int) $estimateCents) }}</p>
                     @endif
                     @if ($recommendation->follow_up_at)
@@ -42,6 +42,7 @@
                 </div>
             </section>
 
+            @if ($canSeeFinancials)
             <section class="card mb-3">
                 <div class="list-group list-group-flush">
                     <div class="list-group-item d-flex justify-content-between fw-bold">
@@ -54,6 +55,7 @@
                     </div>
                 </div>
             </section>
+            @endif
 
             @if ($canEdit)
                 <form method="post" action="{{ route('operations.repair-orders.recommendations.follow-up', [$repairOrder, $recommendation]) }}" class="card mb-3" data-follow-up-schedule>

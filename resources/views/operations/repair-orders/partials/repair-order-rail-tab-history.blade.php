@@ -8,6 +8,7 @@
     $priorVehicleFutureWorkCents = (int) $priorDeferredOrders->sum(fn ($priorVisit) => $priorVisit->futureWorkSubtotalCents());
     $hasDeferredOnCurrent = $repairOrder->futureWorkCount() > 0;
     $hasDeferredFromPrior = $priorVehicleFutureWorkCount > 0;
+    $canSeeFinancials = (bool) auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::FinancialView->value);
     $otherOpenRepairOrders = collect($customerCallContext?->openRepairOrders ?? [])
         ->filter(
             fn ($openRepairOrder) => (int) $openRepairOrder->repairOrder->repair_order_id !== (int) $repairOrder->repair_order_id
@@ -38,10 +39,12 @@
                         <div class="small text-secondary">From prior visits</div>
                         <div class="h3 mb-0 ark-money">{{ $priorVehicleFutureWorkCount }}</div>
                     </div>
-                    <div class="col-6">
-                        <div class="small text-secondary">Retained value</div>
-                        <div class="h3 mb-0 ark-money">${{ number_format($priorVehicleFutureWorkCents / 100, 2) }}</div>
-                    </div>
+                    @if ($canSeeFinancials)
+                        <div class="col-6">
+                            <div class="small text-secondary">Retained value</div>
+                            <div class="h3 mb-0 ark-money">${{ number_format($priorVehicleFutureWorkCents / 100, 2) }}</div>
+                        </div>
+                    @endif
                 </div>
                 @if ($hasDeferredOnCurrent)
                     <div class="alert alert-secondary mt-3 mb-0 fw-medium">
@@ -62,7 +65,9 @@
                                     <div class="fw-bold text-truncate">RO #{{ $futureWorkOrder->repair_order_id }} · {{ $futureWorkOrder->futureWorkSummary() }}</div>
                                     <div class="small text-secondary">{{ $futureWorkOrder->futureWorkNextAction() }}</div>
                                 </div>
-                                <div class="flex-shrink-0 fw-bold ark-money">${{ number_format($futureWorkOrder->futureWorkSubtotalCents() / 100, 2) }}</div>
+                                @if ($canSeeFinancials)
+                                    <div class="flex-shrink-0 fw-bold ark-money">${{ number_format($futureWorkOrder->futureWorkSubtotalCents() / 100, 2) }}</div>
+                                @endif
                             </div>
                         </a>
                     @endforeach

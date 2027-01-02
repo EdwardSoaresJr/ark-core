@@ -233,3 +233,29 @@ test('recommendation flow screens reuse existing records without contacting the 
         ->toContain('View job')
         ->toContain('Repair verification');
 });
+
+test('a technician can open recommendation follow-up without estimate amounts', function (): void {
+    $advisor = User::factory()->create(['name' => 'Lane Advisor'])->assignRole(ArkRole::Advisor->value);
+    $repairOrder = repairOrderForEstimateWorkspace();
+    $concern = concernForEstimateWorkspace($repairOrder);
+
+    $this->actingAs($advisor)
+        ->post(route('operations.repair-orders.recommendations.store', $repairOrder), [
+            'title' => 'Front wiper blades',
+            'customer_description' => 'Replace worn front wiper blades.',
+            'advisor_note' => 'Internal only',
+            'return_to' => 'flow',
+            'concern_id' => $concern->id,
+        ])
+        ->assertRedirect();
+
+    $recommendation = Recommendation::query()->where('title', 'Front wiper blades')->firstOrFail();
+    $technician = User::factory()->create(['name' => 'Follow Tech'])->assignRole(ArkRole::Technician->value);
+
+    $this->actingAs($technician)
+        ->get(route('operations.repair-orders.recommendations.follow-up.show', [$repairOrder, $recommendation]))
+        ->assertOk()
+        ->assertSee('Schedule follow-up')
+        ->assertDontSee('Approved subtotal stays')
+        ->assertDontSee('Estimate:');
+});

@@ -226,6 +226,7 @@ final class RepairOrderRecommendationFlowController
             'approvedTotals' => $calculator->approvedTotalsForRead($repairOrder),
             'canEdit' => ! $repairOrder->isTerminal()
                 && (bool) $request->user()?->can(ArkCapability::RepairOrdersManage->value),
+            'canSeeFinancials' => (bool) $request->user()?->can(ArkCapability::FinancialView->value),
         ]);
     }
 
@@ -265,6 +266,7 @@ final class RepairOrderRecommendationFlowController
             'concern' => $concern,
             'totals' => $calculator->totalsFor($repairOrder),
             'approvedTotals' => $calculator->approvedTotalsForRead($repairOrder),
+            'canSeeFinancials' => (bool) $request->user()?->can(ArkCapability::FinancialView->value),
         ]);
     }
 

@@ -71,3 +71,20 @@ test('a technician can open vehicle release without advisor send or payment acti
         ->assertDontSee('Open payment workspace')
         ->assertDontSee('Confirm vehicle release');
 });
+
+test('an unpaid issued invoice labels visit complete as an invoice and hides it from technicians', function () {
+    $repairOrder = financialCloseoutRepairOrder();
+    issueFinalInvoiceFor($repairOrder);
+
+    $this->get(route('operations.repair-orders.visit.complete', $repairOrder->fresh()))
+        ->assertOk()
+        ->assertSee('View invoice')
+        ->assertDontSee('View receipt');
+
+    $technician = User::factory()->create()->assignRole(ArkRole::Technician->value);
+    $this->actingAs($technician)
+        ->get(route('operations.repair-orders.visit.complete', $repairOrder->fresh()))
+        ->assertOk()
+        ->assertDontSee('View invoice')
+        ->assertDontSee('View receipt');
+});

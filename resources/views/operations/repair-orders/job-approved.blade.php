@@ -1,5 +1,6 @@
 @php
     $money = fn (int $cents): string => '$'.number_format($cents / 100, 2);
+    $canSeeFinancials = (bool) ($canSeeFinancials ?? auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::FinancialView->value));
     $vehicleLabel = trim(($repairOrder->vehicle?->year ?? '').' '.($repairOrder->vehicle?->make ?? '').' '.($repairOrder->vehicle?->model ?? ''));
     $mileage = $repairOrder->resolvedMileageIn();
     $bayLabel = $repairOrder->shopBoardBayLabel();
@@ -37,15 +38,19 @@
                     @foreach ($concern->lines as $line)
                         <div class="list-group-item d-flex justify-content-between gap-3">
                             <span>{{ $line->description }}</span>
-                            <span>{{ $money((int) $line->total_cents) }}</span>
+                            @if ($canSeeFinancials)
+                                <span>{{ $money((int) $line->total_cents) }}</span>
+                            @endif
                         </div>
                     @endforeach
                     <div class="list-group-item">Progress: {{ $concern->productionStatus()->label() }}</div>
                     <div class="list-group-item">Assigned to {{ $repairOrder->assignedTechnician?->name ?: 'Unassigned' }}</div>
-                    <div class="list-group-item d-flex justify-content-between fw-bold">
-                        <span>Approved subtotal</span>
-                        <span>{{ $money($approvedTotals->subtotalBeforeTaxCents()) }}</span>
-                    </div>
+                    @if ($canSeeFinancials)
+                        <div class="list-group-item d-flex justify-content-between fw-bold">
+                            <span>Approved subtotal</span>
+                            <span>{{ $money($approvedTotals->subtotalBeforeTaxCents()) }}</span>
+                        </div>
+                    @endif
                 </div>
             </section>
 

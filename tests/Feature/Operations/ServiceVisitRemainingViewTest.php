@@ -327,3 +327,40 @@ test('assign appointment reports a recorded bay overlap instead of no scheduling
         ->toContain('Bay 2 overlaps another appointment on the current day board')
         ->not->toContain('No scheduling conflicts on the current day board');
 });
+
+test('a technician can review visit screens without estimate amounts or send actions', function (): void {
+    $repairOrder = repairOrderForEstimateWorkspace();
+    $concern = concernForEstimateWorkspace($repairOrder);
+    \App\Ark\Operations\RepairOrders\RepairOrderLine::query()->create([
+        'repair_order_id' => $repairOrder->id,
+        'repair_order_concern_id' => $concern->id,
+        'type' => \App\Ark\Operations\RepairOrders\RepairOrderLineType::Labor,
+        'description' => 'Diagnose cold-start rattle',
+        'quantity' => 1,
+        'unit_price_cents' => 15000,
+        'subtotal_cents' => 15000,
+        'total_cents' => 15000,
+    ]);
+    $technician = User::factory()->create(['name' => 'Visit Tech'])->assignRole(ArkRole::Technician->value);
+
+    $this->actingAs($technician)
+        ->get(route('operations.repair-orders.visit.supplement', $repairOrder))
+        ->assertOk()
+        ->assertSee('Approved diagnosis')
+        ->assertSee('Work approved')
+        ->assertDontSee('Preview estimate')
+        ->assertDontSee('Send for approval')
+        ->assertDontSee('$150.00');
+
+    $this->actingAs($technician)
+        ->get(route('operations.repair-orders.jobs.approved', [$repairOrder, $concern]))
+        ->assertOk()
+        ->assertSee('Open job')
+        ->assertSee('Diagnose cold-start rattle')
+        ->assertDontSee('Approved subtotal')
+        ->assertDontSee('$150.00');
+
+    $this->actingAs($technician)
+        ->get(route('operations.repair-orders.customer-preview', $repairOrder))
+        ->assertForbidden();
+});

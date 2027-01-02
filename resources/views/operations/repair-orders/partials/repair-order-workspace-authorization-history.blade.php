@@ -23,7 +23,7 @@
                     </div>
                     @if ($revocation)
                         <span class="badge bg-yellow-lt">Revoked</span>
-                    @elseif ($recordedAmountCents > 0)
+                    @elseif ($recordedAmountCents > 0 && auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::FinancialView->value))
                         <span class="fw-semibold ark-money">{{ $totals->format($recordedAmountCents) }}</span>
                     @endif
                 </div>

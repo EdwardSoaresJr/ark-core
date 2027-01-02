@@ -49,19 +49,24 @@
                         @foreach ($proposedConcern->lines as $line)
                             <div class="list-group-item d-flex justify-content-between gap-3">
                                 <span>{{ $line->description }}</span>
-                                <span>{{ $money((int) $line->total_cents) }}</span>
+                                @if ($canSeeFinancials)
+                                    <span>{{ $money((int) $line->total_cents) }}</span>
+                                @endif
                             </div>
                         @endforeach
-                        <div class="list-group-item d-flex justify-content-between fw-bold">
-                            <span>Add-on subtotal</span>
-                            <span>{{ $money($proposedCents) }}</span>
-                        </div>
+                        @if ($canSeeFinancials)
+                            <div class="list-group-item d-flex justify-content-between fw-bold">
+                                <span>Add-on subtotal</span>
+                                <span>{{ $money($proposedCents) }}</span>
+                            </div>
+                        @endif
                     @else
                         <div class="list-group-item text-secondary">This recommendation is not on the estimate yet.</div>
                     @endif
                 </div>
             </section>
 
+            @if ($canSeeFinancials)
             <section class="card mb-2" data-addon-summary>
                 <div class="card-header">
                     <h2 class="card-title">RO summary</h2>
@@ -94,6 +99,7 @@
                     <div class="list-group-item text-secondary">Before taxes and fees. Approved work stays at {{ $money($approvedCents) }} until the customer authorizes the add-on.</div>
                 </div>
             </section>
+            @endif
 
             <div class="btn-list">
                 @if ($canEdit && ! $row['on_current_estimate'])
@@ -109,7 +115,9 @@
                 @if ($proposedConcern)
                     <a href="{{ route('operations.repair-orders.jobs.show', [$repairOrder, $proposedConcern, 'edit' => 1]) }}" class="btn">Edit parts and labor</a>
                 @endif
-                <a href="{{ route('operations.repair-orders.customer-preview', $repairOrder) }}" class="btn">Customer preview</a>
+                @if (auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::EstimatesView->value))
+                    <a href="{{ route('operations.repair-orders.customer-preview', $repairOrder) }}" class="btn">Customer preview</a>
+                @endif
             </div>
         </div>
     </x-tabler.page>

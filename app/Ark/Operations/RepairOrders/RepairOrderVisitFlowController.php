@@ -46,6 +46,8 @@ final class RepairOrderVisitFlowController
             'forecast' => $forecast->for($repairOrder),
             'totals' => $calculator->totalsFor($repairOrder),
             'canSeeFinancials' => (bool) $request->user()?->can(ArkCapability::FinancialView->value),
+            'canViewEstimates' => (bool) $request->user()?->can(ArkCapability::EstimatesView->value),
+            'canManageRepairOrder' => (bool) $request->user()?->can(ArkCapability::RepairOrdersManage->value),
             'recommended' => $repairOrder->concerns
                 ->filter(fn (RepairOrderConcern $concern): bool => $concern->disposition === RepairOrderConcernDisposition::Recommended)
                 ->sortBy('position'),
@@ -110,6 +112,7 @@ final class RepairOrderVisitFlowController
             'verified' => $verified,
             'appointment' => $repairOrder->appointments->first(),
             'canSeeFinancials' => (bool) $request->user()?->can(ArkCapability::FinancialView->value),
+            'canViewEstimates' => (bool) $request->user()?->can(ArkCapability::EstimatesView->value),
         ]);
     }
 }

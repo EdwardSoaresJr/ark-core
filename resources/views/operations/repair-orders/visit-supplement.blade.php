@@ -14,19 +14,27 @@
                 <div class="list-group list-group-flush">
                     <div class="list-group-item d-flex justify-content-between">
                         <span>Approved diagnosis</span>
-                        <span class="ark-visit-supplement__approved">{{ $forecast['approved_label'] }}</span>
+                        @if ($canSeeFinancials)
+                            <span class="ark-visit-supplement__approved">{{ $forecast['approved_label'] }}</span>
+                        @endif
                     </div>
                     <div class="list-group-item d-flex justify-content-between">
                         <span>Additional request</span>
-                        <span>{{ $forecast['pending_label'] }}</span>
+                        @if ($canSeeFinancials)
+                            <span>{{ $forecast['pending_label'] }}</span>
+                        @endif
                     </div>
                     <div class="list-group-item d-flex justify-content-between fw-bold">
                         <span>Projected total</span>
-                        <span>{{ $forecast['projected_label'] }}</span>
+                        @if ($canSeeFinancials)
+                            <span>{{ $forecast['projected_label'] }}</span>
+                        @endif
                     </div>
                     <div class="list-group-item d-flex justify-content-between fw-bold">
                         <span>New total</span>
-                        <span>{{ $forecast['projected_label'] }}</span>
+                        @if ($canSeeFinancials)
+                            <span>{{ $forecast['projected_label'] }}</span>
+                        @endif
                     </div>
                 </div>
             </section>
@@ -70,13 +78,19 @@
             @if (($forecast['pending_cents'] ?? 0) > 0 || ($forecast['needs_authorization_cents'] ?? 0) > 0)
                 <div class="alert alert-info d-flex justify-content-between gap-3">
                     <span>Additional approval needed</span>
-                    <span>{{ $forecast['pending_label'] }}</span>
+                    @if ($canSeeFinancials)
+                        <span>{{ $forecast['pending_label'] }}</span>
+                    @endif
                 </div>
             @endif
             <p class="text-secondary">Additional work stays unauthorized until the customer decides on the current estimate.</p>
             <div class="ark-visit-supplement__actions btn-list" data-visit-supplement-actions>
-                <a href="{{ route('operations.repair-orders.customer-preview', $repairOrder) }}" class="btn">Preview estimate</a>
-                <a href="{{ route('operations.repair-orders.show', ['repairOrder' => $repairOrder, 'view' => 'builder', 'panel' => 'send']) }}" class="btn btn-primary">Send for approval</a>
+                @if ($canViewEstimates)
+                    <a href="{{ route('operations.repair-orders.customer-preview', $repairOrder) }}" class="btn">Preview estimate</a>
+                @endif
+                @if ($canManageRepairOrder)
+                    <a href="{{ route('operations.repair-orders.show', ['repairOrder' => $repairOrder, 'view' => 'builder', 'panel' => 'send']) }}" class="btn btn-primary">Send for approval</a>
+                @endif
                 <a href="{{ route('operations.repair-orders.visit.approved', $repairOrder) }}" class="btn">Work approved</a>
             </div>
         </div>

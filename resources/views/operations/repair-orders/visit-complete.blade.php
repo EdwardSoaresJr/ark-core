@@ -40,9 +40,9 @@
             </section>
             <p class="text-secondary">Payment and repair-order closure stay separate. Confirm keys on the release screen. A payment entry alone never releases a vehicle.</p>
             <div class="btn-list mb-2" data-visit-complete-receipt>
-                @if ($issuedInvoice)
-                    <a href="{{ route('operations.repair-orders.estimate-documents.pdf.show', [$repairOrder, $issuedInvoice]) }}" class="btn">View receipt</a>
-                @else
+                @if ($issuedInvoice && $canViewEstimates)
+                    <a href="{{ route('operations.repair-orders.estimate-documents.pdf.show', [$repairOrder, $issuedInvoice]) }}" class="btn">{{ $invoicePaid ? 'View receipt' : 'View invoice' }}</a>
+                @elseif (! $issuedInvoice)
                     <span class="text-secondary">Receipt not recorded</span>
                 @endif
                 <span class="text-secondary">Send receipt not recorded</span>

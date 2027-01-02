@@ -878,6 +878,9 @@
                             $phoneApprovedTotals = app(\App\Ark\Operations\Financial\EstimateTotalsCalculator::class)->approvedTotalsForRead($repairOrder);
                             $phoneCanProduce = auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::RepairOrdersManage->value)
                                 || auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::ProductionAccess->value);
+                            $phoneCanSeeFinancials = (bool) auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::FinancialView->value);
+                            $phoneCanViewEstimates = (bool) auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::EstimatesView->value);
+                            $phoneCanCloseout = (bool) auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::RepairOrdersCloseout->value);
                             $phoneInspection = \App\Ark\Operations\Inspections\InspectionCoverageProjection::for($repairOrder, auth()->user());
                         @endphp
                         <div class="ark-ro-phone-jobs mb-3" data-ro-phone-jobs>
@@ -908,16 +911,22 @@
                                         </p>
                                         <div class="d-flex justify-content-between gap-3" data-ro-phone-labor>
                                             <span>Labor · {{ $phoneLaborLines->isEmpty() ? 'No labor recorded' : $phoneLaborHoursLabel }}</span>
-                                            <strong>{{ $totals->format($phoneLaborCents) }}</strong>
+                                            @if ($phoneCanSeeFinancials)
+                                                <strong>{{ $totals->format($phoneLaborCents) }}</strong>
+                                            @endif
                                         </div>
                                         <div class="d-flex justify-content-between gap-3" data-ro-phone-parts>
                                             <span>Parts · {{ $phonePartLines->isEmpty() ? 'No parts recorded' : ($phonePartsLabel !== '' ? $phonePartsLabel : 'Parts recorded') }}</span>
-                                            <strong>{{ $totals->format($phonePartsCents) }}</strong>
+                                            @if ($phoneCanSeeFinancials)
+                                                <strong>{{ $totals->format($phonePartsCents) }}</strong>
+                                            @endif
                                         </div>
+                                        @if ($phoneCanSeeFinancials)
                                         <div class="d-flex justify-content-between gap-3">
                                             <span>Job subtotal</span>
                                             <strong>{{ $totals->format($totals->concernSubtotalCents($phoneConcern->id)) }}</strong>
                                         </div>
+                                        @endif
                                         <div class="btn-list mt-3">
                                             <a href="{{ route('operations.repair-orders.jobs.show', [$repairOrder, $phoneConcern]) }}" class="btn">View job</a>
                                             @if ($phoneConcernStatus === \App\Ark\Operations\RepairOrders\ScopeProductionStatus::Completed)
@@ -968,6 +977,7 @@
                                 </div>
                             </section>
 
+                            @if ($phoneCanSeeFinancials)
                             <section class="card mb-3" data-ro-phone-approved-subtotal>
                                 <div class="card-body d-flex justify-content-between align-items-center gap-3">
                                     <div>
@@ -980,15 +990,20 @@
                                     </div>
                                 </div>
                             </section>
+                            @endif
 
                             <div class="btn-list">
                                 <a href="{{ route('operations.repair-orders.visit.diagnosis', $repairOrder) }}" class="btn btn-sm">Diagnosis</a>
                                 <a href="{{ route('operations.repair-orders.visit.supplement', $repairOrder) }}" class="btn btn-sm">Review estimate</a>
                                 <a href="{{ route('operations.repair-orders.visit.approved', $repairOrder) }}" class="btn btn-sm">Work approved</a>
                                 <a href="{{ route('operations.repair-orders.verification', $repairOrder) }}" class="btn btn-sm">Repair verification</a>
-                                <a href="{{ route('operations.repair-orders.visit.payment', $repairOrder) }}" class="btn btn-sm">Collect payment</a>
+                                @if ($phoneCanCloseout)
+                                    <a href="{{ route('operations.repair-orders.visit.payment', $repairOrder) }}" class="btn btn-sm">Collect payment</a>
+                                @endif
                                 <a href="{{ route('operations.repair-orders.visit.complete', $repairOrder) }}" class="btn btn-sm">Visit complete</a>
-                                <a href="{{ route('operations.repair-orders.customer-preview', $repairOrder) }}" class="btn btn-sm">Customer preview</a>
+                                @if ($phoneCanViewEstimates)
+                                    <a href="{{ route('operations.repair-orders.customer-preview', $repairOrder) }}" class="btn btn-sm">Customer preview</a>
+                                @endif
                             </div>
                         </div>
                         @php
