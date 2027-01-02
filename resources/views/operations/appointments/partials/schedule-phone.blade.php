@@ -141,7 +141,11 @@
             <x-slot:aside><x-tabler.badge tone="warning">{{ $unassignedCards->count() }}</x-tabler.badge></x-slot:aside>
             @foreach ($unassignedCards as $card)
                 <x-tabler.row :href="$card['show_url']" :chevron="false" :title="$card['time_label'].' · '.($card['vehicle_label'] ?? $card['customer_name'])">
-                    <span class="ark-row__detail">{{ $card['concern'] }}@if (in_array(($card['service_location_type'] ?? null), ['customer_site', 'fleet_site'], true)) <x-tabler.badge tone="warning">Mobile</x-tabler.badge>@endif</span>
+                    <span class="ark-row__detail">{{ $card['concern'] }}@php $placeType = \App\Ark\Operations\Booking\ServiceLocationType::tryFrom((string) ($card['service_location_type'] ?? '')); @endphp
+                        @if ($placeType?->isOnSite()) <x-tabler.badge tone="warning">Mobile</x-tabler.badge>
+                        @elseif ($placeType) <x-tabler.badge tone="info">In shop</x-tabler.badge>
+                        @elseif ($showTrucks) <x-tabler.badge tone="neutral">Location not set</x-tabler.badge>
+                        @endif</span>
                     <x-slot:actions>
                         <a href="{{ route('operations.appointments.assign.show', $card['id']) }}" class="btn btn-primary ark-btn-compact">Assign</a>
                     </x-slot:actions>
@@ -162,6 +166,22 @@
     @endif
 </div>
 <script>
+    (() => {
+        // Returning from an assignment keeps the place the advisor left.
+        const key = 'ark-schedule-scroll:' + @js((string) ($w['focus_date'] ?? ''));
+        const root = document.querySelector('[data-schedule-phone]');
+        try {
+            root.addEventListener('click', (event) => {
+                if (event.target.closest('a[href]')) sessionStorage.setItem(key, String(window.scrollY));
+            });
+            const saved = sessionStorage.getItem(key);
+            sessionStorage.removeItem(key);
+            const placed = root.querySelector('.ark-sched-lane__stop.is-new');
+            if (saved !== null && placed && root.getClientRects().length) {
+                requestAnimationFrame(() => window.scrollTo({ top: Number(saved) || 0, behavior: 'instant' }));
+            }
+        } catch (error) {}
+    })();
     document.querySelectorAll('[data-phone-filter]').forEach((button) => {
         button.addEventListener('click', () => {
             const filter = button.getAttribute('data-phone-filter');
