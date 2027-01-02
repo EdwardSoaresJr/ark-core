@@ -192,7 +192,9 @@ test('business cockpit remains permission gated', function () {
     $this->actingAs($owner)
         ->get(route('operations.business'))
         ->assertOk()
-        ->assertSee('Business');
+        ->assertSee('Business')
+        ->assertSee('data-business-guidance', false)
+        ->assertSee('Market, growth, and yesterday. Operational work lives on Today. This cockpit is for shop health.');
 
     $technician = actingAsLearnCurrentStaff(ArkRole::Technician);
     expect(BusinessWorkspaceAccess::allows($technician))->toBeFalse();

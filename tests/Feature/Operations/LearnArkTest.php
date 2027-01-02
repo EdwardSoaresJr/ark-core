@@ -60,6 +60,8 @@ test('advisors see advisor and technician learn guides but not admin or owner tr
     $this->get(route('operations.learn.show', ['role' => 'advisor', 'article' => 'getting-started']))
         ->assertOk()
         ->assertSee('Advisor Basics')
+        ->assertSee('data-learn-guidance', false)
+        ->assertSee('Shop Board rhythm, intake entry, and the RO lifecycle at a glance.')
         ->assertSee('Technician Basics');
 
     $this->get(route('operations.learn.show', ['role' => 'technician', 'article' => 'reading-estimates']))

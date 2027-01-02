@@ -13,7 +13,6 @@
         layout="fluid"
         :title="$pageTitle"
         :pretitle="$learnName"
-        :subtitle="$article['summary'] ?? 'Role-based training for how this shop uses ARK. Progress is tracked; workboard access is not blocked by a shop-wide gate.'"
         actions-label="ARKademy Actions"
     >
         <x-slot:actions>
@@ -52,6 +51,8 @@
         @if (session('learn_gate_control'))
             <div class="alert alert-info" role="status">{{ session('learn_gate_control') }}</div>
         @endif
+
+        <p class="text-secondary mb-3" data-learn-guidance>{{ $article['summary'] ?? 'Role-based training for how this shop uses ARK. Progress is tracked; workboard access is not blocked by a shop-wide gate.' }}</p>
 
         <div class="row g-3" data-learn-layout>
             <div class="col-lg-8 {{ $article !== null ? 'order-1' : 'order-2 order-lg-1' }}">

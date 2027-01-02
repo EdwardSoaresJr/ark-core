@@ -3,8 +3,8 @@
         layout="fluid"
         :title="$business->greeting"
         pretitle="Business"
-        subtitle="Market, growth, and yesterday. Operational work lives on Today. This cockpit is for shop health."
     >
+        <p class="text-secondary mb-3" data-business-guidance>Market, growth, and yesterday. Operational work lives on Today. This cockpit is for shop health.</p>
         <div class="row row-cards">
             @foreach ($business->nonEmptySections() as $section)
                 <div class="col-12">
