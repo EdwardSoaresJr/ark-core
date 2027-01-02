@@ -290,3 +290,12 @@ test('the estimate builder keeps Select parts compact enough for the desktop fir
         ->toContain('[data-ro-builder-parts-drawer] .form-control,')
         ->toContain('[data-ro-builder-parts-drawer] .mt-3 {');
 });
+
+test('the estimate builder keeps Edit labor compact enough for the desktop first viewport', function (): void {
+    $theme = (string) file_get_contents(resource_path('css/ark-theme.css'));
+
+    expect($theme)
+        ->toContain('[data-ro-builder-labor-drawer] .ark-ro-builder-drawer__footer {')
+        ->toContain('[data-ro-builder-labor-drawer] .ark-ro-builder-drawer__tabs {')
+        ->toContain('[data-ro-builder-labor-drawer] [data-ro-builder-labor-add] {');
+});
