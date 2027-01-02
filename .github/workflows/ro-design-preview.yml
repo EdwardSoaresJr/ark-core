@@ -1,0 +1,46 @@
+name: RO design preview
+on:
+  pull_request:
+    paths:
+      - 'resources/views/design/ro-reference.blade.php'
+      - 'resources/views/components/ark/ro/**'
+      - 'scripts/preview-ro.mjs'
+      - '.github/workflows/ro-design-preview.yml'
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      APP_ENV: testing
+      APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      DB_CONNECTION: sqlite
+      DB_DATABASE: ':memory:'
+      CACHE_STORE: array
+      SESSION_DRIVER: array
+      QUEUE_CONNECTION: sync
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: bcmath, curl, gd, intl, mbstring, pcntl, sqlite, sodium, zip
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: composer install --no-interaction --prefer-dist --no-progress
+      - run: npm ci
+      - run: npm run build
+      - run: PUPPETEER_EXECUTABLE_PATH="$(command -v google-chrome)" node scripts/preview-ro.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ro-design-preview
+          path: storage/app/private/ro-reference/*.png
+          if-no-files-found: error
+          retention-days: 7
