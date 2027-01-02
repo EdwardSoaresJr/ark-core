@@ -365,7 +365,7 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
     margin: 0.1rem 0 0;
     color: var(--ark-ink);
     font-size: 2.25rem;
-    font-weight: 800;
+    font-weight: 700;
     line-height: 1.1;
     white-space: nowrap;
 }
@@ -559,7 +559,7 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
 .ark-shop-dashboard__card-money {
     color: var(--ark-ink);
     font-size: 2.55rem;
-    font-weight: 800;
+    font-weight: 700;
     line-height: 1.05;
     letter-spacing: -0.03em;
     font-variant-numeric: tabular-nums;
@@ -583,7 +583,8 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
     grid-column: 1 / 3;
 }
 
-.ark-shop-dashboard__split > [aria-label="Service Schedule"] {
+.ark-shop-dashboard__split > [aria-label="Service Schedule"],
+.ark-shop-dashboard__split > .ark-shop-dashboard__schedule {
     grid-column: 3 / 5;
 }
 
@@ -625,7 +626,7 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
     gap: 0.45rem;
     color: var(--ark-ink);
     font-size: 1.55rem;
-    font-weight: 800;
+    font-weight: 600;
 }
 
 .ark-shop-dashboard__panel .card-title .icon {
@@ -770,7 +771,7 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
 .ark-shop-dashboard__bay strong {
     color: var(--ark-ink);
     font-size: 1.05rem;
-    font-weight: 800;
+    font-weight: 600;
     white-space: nowrap;
 }
 
@@ -811,6 +812,16 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
 
 .ark-shop-dashboard__hours span:first-child {
     transform: none;
+}
+
+.ark-shop-dashboard__now {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: #0f6f78;
+    z-index: 2;
+    pointer-events: none;
 }
 
 .ark-shop-dashboard__track {
@@ -925,14 +936,14 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
     margin: 0.2rem 0 0;
     color: var(--ark-ink);
     font-size: 1.05rem;
-    font-weight: 800;
+    font-weight: 600;
 }
 
 .ark-shop-dashboard .table th {
     background: var(--ark-table-head);
     color: var(--ark-ink);
     font-size: 0.85rem;
-    font-weight: 800;
+    font-weight: 600;
     letter-spacing: 0.04em;
 }
 
@@ -1472,7 +1483,7 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
     .ark-shop-dashboard__appointments .table td:first-child {
         grid-column: 1;
         grid-row: 1 / span 3;
-        font-weight: 800;
+        font-weight: 600;
     }
 
     .ark-shop-dashboard__appointments .table td .badge {

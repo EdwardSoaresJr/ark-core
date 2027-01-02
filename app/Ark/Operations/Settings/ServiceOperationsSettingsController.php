@@ -35,6 +35,47 @@ class ServiceOperationsSettingsController
             ->with('status', 'Service operations saved.');
     }
 
+    public function updateDashboardSchedule(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'default_view' => ['required', 'string', 'max:40'],
+            'groups' => ['required', 'array'],
+            'groups.*.key' => ['required', 'string', 'max:40'],
+            'groups.*.kind' => ['required', 'string', 'max:40'],
+            'groups.*.label' => ['required', 'string', 'max:80'],
+            'groups.*.visible' => ['nullable', 'boolean'],
+            'groups.*.order' => ['required', 'integer', 'min:0', 'max:1000'],
+            'custom_resources' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $groups = [];
+        foreach ($data['groups'] as $group) {
+            $groups[] = [
+                'key' => $group['key'],
+                'kind' => $group['kind'],
+                'label' => $group['label'],
+                'visible' => (bool) ($group['visible'] ?? false),
+                'order' => (int) $group['order'],
+                'resources' => [],
+            ];
+        }
+        $customNames = preg_split('/\r\n|\r|\n/', (string) ($data['custom_resources'] ?? '')) ?: [];
+        foreach ($groups as $index => $group) {
+            if ($group['kind'] === 'custom') {
+                $groups[$index]['resources'] = array_values(array_filter(array_map('trim', $customNames)));
+            }
+        }
+
+        \App\Ark\Operations\Scheduling\DashboardResourceSchedule::save([
+            'default_view' => $data['default_view'],
+            'groups' => $groups,
+        ]);
+
+        return redirect()
+            ->route('operations.settings.shop.edit', ['section' => 'service-operations'])
+            ->with('status', 'Dashboard schedule saved.');
+    }
+
     public function storeTruck(Request $request): RedirectResponse
     {
         $data = $request->validate([

@@ -461,6 +461,7 @@ TEXT;
         'taxable_parts' => 'boolean',
         'taxable_shop_fees' => 'boolean',
         'tax_profiles' => 'array',
+        'dashboard_schedule' => 'array',
         'tax_jurisdictions' => 'array',
         'shop_fee_enabled' => 'boolean',
         'shop_fee_flat_cents' => 'integer',
