@@ -50,11 +50,11 @@
         <section class="card mb-2" data-job-complete-photos>
             <div class="card-header">
                 <h3 class="card-title">After-repair photos</h3>
-                <div class="card-actions">{{ $recordedFindingCount }}</div>
+                <div class="card-actions">{{ $recordedFindings->filter(fn ($finding) => filled($finding['first_photo_url'] ?? null))->count() }}</div>
             </div>
             <div class="card-body">
                 <div class="ark-ro-job-focus__photos">
-                    @if ($recordedFindings->isNotEmpty())
+                    @if ($recordedFindings->contains(fn ($finding) => filled($finding['first_photo_url'] ?? null)))
                         @foreach ($recordedFindings as $finding)
                             @if (filled($finding['first_photo_url'] ?? null))
                                 <img src="{{ $finding['first_photo_url'] }}" alt="{{ $finding['label'] }}" width="96" height="72">
@@ -145,7 +145,7 @@
             · {{ $phoneJobDueLabel }}
         </p>
 
-        <section class="card mb-3">
+        <section class="card mb-3" data-job-phone-details>
             <div class="card-header">
                 <h3 class="card-title">Job details</h3>
                 @if ($canEdit && ! $editing)
@@ -269,5 +269,7 @@
                 @endforelse
             </div>
         </section>
+
+        <button type="button" class="btn w-100 mt-2 mb-2" data-job-more-toggle aria-expanded="false">More job actions</button>
     @endif
 </div>

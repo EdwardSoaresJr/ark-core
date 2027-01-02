@@ -166,7 +166,7 @@
                                 <button type="submit" class="btn btn-primary w-100" data-release-confirm-button @disabled(filled($defaultCloseBlocker))>Confirm vehicle release</button>
                             </div>
                         </form>
-                        <script type="application/json" data-release-close-blockers>@json($closeBlockers)</script>
+                        <script type="application/json" data-release-close-blockers>{!! json_encode(((object) $closeBlockers), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) !!}</script>
                         <script>
                             (() => {
                                 const select = document.getElementById('release-status');

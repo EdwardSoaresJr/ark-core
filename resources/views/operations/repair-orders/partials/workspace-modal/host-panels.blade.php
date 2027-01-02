@@ -345,8 +345,8 @@
             x-cloak
             x-data="arkSavedWorkPicker({
                 searchUrl: @js(route('operations.work-templates.search')),
-                previewUrlTemplate: @js('/app/repair-orders/'.$repairOrder->id.'/work-templates/__TEMPLATE__/preview'),
-                recallUrlTemplate: @js('/app/repair-orders/'.$repairOrder->id.'/work-templates/__TEMPLATE__/historical-recall'),
+                previewUrlTemplate: @js('/app/repair-orders/'.$repairOrder->getRouteKey().'/work-templates/__TEMPLATE__/preview'),
+                recallUrlTemplate: @js('/app/repair-orders/'.$repairOrder->getRouteKey().'/work-templates/__TEMPLATE__/historical-recall'),
                 concernId: context.concernId || null,
                 priorities: @js(collect(\App\Ark\Operations\RepairOrders\RecommendationPriority::cases())->map(fn ($priority) => ['value' => $priority->value, 'label' => $priority->staffLabel()])->push(['value' => 'information_only', 'label' => 'Information Only'])->values()->all()),
                 defaultPosture: @js(''),

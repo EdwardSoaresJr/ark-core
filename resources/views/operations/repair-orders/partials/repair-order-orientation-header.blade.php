@@ -26,6 +26,7 @@
         class="card sticky-bottom mt-3 shadow-lg"
         id="ro-orientation-header"
         data-ro-orientation-header
+        @if (filled($footerWorkspaceFallback ?? null)) data-ro-dock-subpage @endif
         aria-label="Repair Order Next Step"
     >
         <div class="card-status-top bg-primary"></div>
@@ -40,8 +41,8 @@
                     @else
                         <span class="flex-shrink-0 fw-normal text-secondary" data-ro-dock-vin-missing title="This vehicle has no VIN on file">VIN not recorded</span>
                     @endif
-                    <span class="text-secondary" aria-hidden="true">·</span>
-                    <span class="text-truncate">{{ $strip->customerLabel }}</span>
+                    <span class="text-secondary" aria-hidden="true" data-ro-dock-break>·</span>
+                    <span class="text-truncate" data-ro-dock-customer>{{ $strip->customerLabel }}</span>
                     <span class="text-secondary" aria-hidden="true">·</span>
                     <span class="text-truncate">{{ $strip->vehicleLabel }}</span>
                 </div>

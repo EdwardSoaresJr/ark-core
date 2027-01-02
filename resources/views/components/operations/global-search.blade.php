@@ -15,7 +15,7 @@
         hidden
         aria-hidden="true"
     >
-        <script type="application/json" data-ops-global-search-commands>@json($opsCommandPalette)</script>
+        <script type="application/json" data-ops-global-search-commands>{!! json_encode($opsCommandPalette, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) !!}</script>
         <div class="modal d-block" tabindex="-1">
             <div class="modal-backdrop show z-0" data-ops-global-search-backdrop></div>
             <div

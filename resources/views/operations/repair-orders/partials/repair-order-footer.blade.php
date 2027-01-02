@@ -24,7 +24,14 @@
     data-ro-footer
     @if ($docked) data-ro-footer-docked @endif
     aria-label="Repair Order Actions"
+    @if ($estimatingTools === null && filled($footerWorkspaceFallback))
+        data-ro-footer-subpage
+        x-data="{ more: false }"
+        x-on:click.outside="more = false"
+        x-on:keydown.escape="more = false"
+    @else
     x-data
+    @endif
 >
     <div @class([
         'd-flex align-items-center',
@@ -85,7 +92,7 @@
             'flex-wrap align-items-center gap-1 flex-fill',
             'd-flex' => $estimatingTools === null,
             'd-none d-md-flex' => $estimatingTools !== null,
-        ])>
+        ]) @if ($estimatingTools === null && filled($footerWorkspaceFallback)) data-ro-footer-more :class="{ 'is-open': more }" id="ro-footer-more" @endif>
             @foreach ($footer->present as $action)
                 @if ($action->opensModal && filled($footerWorkspaceFallback))
                     <a
@@ -121,6 +128,10 @@
             @endforeach
         </div>
 
+        @if ($estimatingTools === null && filled($footerWorkspaceFallback) && count($footer->present) > 0)
+            <button type="button" class="btn btn-sm ms-auto d-md-none" data-ro-footer-more-toggle aria-controls="ro-footer-more" :aria-expanded="more.toString()" aria-expanded="false" x-on:click="more = ! more">More</button>
+        @endif
+
         @if ($footerSummaryToggle ?? false)
             <button
                 type="button"
@@ -149,7 +160,7 @@
                 title="Print"
             >
                 <x-tabler.icon name="printer" />
-                <span @class(['d-none d-sm-inline' => $estimatingTools !== null])>Print</span>
+                <span @class(['d-none d-sm-inline' => $estimatingTools !== null, 'd-none d-md-inline' => $estimatingTools === null && filled($footerWorkspaceFallback)])>Print</span>
             </button>
             <div
                 class="dropdown-menu dropdown-menu-end"

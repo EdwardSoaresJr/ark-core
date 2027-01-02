@@ -6,6 +6,10 @@
         default => 'bg-secondary-lt',
     };
     $topbarAvatarUser = $workstationPresence->currentOperator ?? $user;
+    // These surfaces keep their established composition; they still receive the shared color tokens.
+    $arkUiLayout = ! request()->routeIs('operations.index', 'operations.communications.*', 'operations.display*')
+        && ! str_contains((string) $slot, 'class="ark-shop-dashboard"')
+        && ! str_contains((string) $slot, 'data-comms-workspace');
 @endphp
 
 <div class="page" data-ark-foundation>
@@ -73,7 +77,7 @@
         </div>
     </aside>
 
-    <div class="page-wrapper">
+    <div class="page-wrapper" @if ($arkUiLayout) data-ark-ui @endif>
         {{-- Global chrome (left) → page context → global account cluster (right). Record actions stay in ark-page-context. --}}
         <header class="navbar navbar-expand d-print-none ark-topbar" data-ark-topbar>
             <div class="container-fluid gap-2 flex-nowrap">

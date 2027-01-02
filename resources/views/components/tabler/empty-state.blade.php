@@ -1,4 +1,4 @@
-@props(['icon', 'clearUrl' => null])
+@props(['icon', 'clearUrl' => null, 'detail' => null])
 
 <div class="card ark-empty">
     <div class="empty">
@@ -6,9 +6,15 @@
             <x-tabler.icon :name="$icon" />
         </div>
         <p class="empty-title ark-empty__title">{{ $slot }}</p>
-        @if ($clearUrl !== null)
+        @if (filled($detail))
+            <p class="empty-subtitle">{{ $detail }}</p>
+        @endif
+        @if ($clearUrl !== null || isset($action))
             <div class="empty-action">
-                <a href="{{ $clearUrl }}" class="btn">Clear Search</a>
+                @if ($clearUrl !== null)
+                    <a href="{{ $clearUrl }}" class="btn">Clear Search</a>
+                @endif
+                {{ $action ?? '' }}
             </div>
         @endif
     </div>

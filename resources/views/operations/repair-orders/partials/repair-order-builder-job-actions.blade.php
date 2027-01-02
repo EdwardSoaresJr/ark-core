@@ -3,6 +3,16 @@
     <h2 class="h3 mb-0">Jobs</h2>
     @unless ($isTerminal)
         <div class="btn-list">
+            @if ($builderHasJobs ?? false)
+                {{-- One entry for the line drawers; each drawer picks its own job, so job cards keep a single set of actions. --}}
+                <div class="dropdown">
+                    <button type="button" class="btn btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" data-ro-builder-line-drawers>Line editors</button>
+                    <div class="dropdown-menu">
+                        <button type="button" class="dropdown-item" data-ro-builder-select-parts @click="window.dispatchEvent(new CustomEvent('ark-ro-builder-open', { detail: { panel: 'parts' } }))">Select parts</button>
+                        <button type="button" class="dropdown-item" data-ro-builder-edit-labor @click="window.dispatchEvent(new CustomEvent('ark-ro-builder-open', { detail: { panel: 'labor' } }))">Edit labor</button>
+                    </div>
+                </div>
+            @endif
             <button
                 type="button"
                 class="btn btn-sm"

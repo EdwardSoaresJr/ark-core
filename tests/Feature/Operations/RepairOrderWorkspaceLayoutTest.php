@@ -63,15 +63,33 @@ test('narrow screens open the same financial sidebar from the footer', function 
         ->and((string) file_get_contents(resource_path('js/app.js')))->toContain('initRoSummaryDrawer();');
 });
 
-test('the builder view keeps its own summary without the drawer', function (): void {
+test('the builder deep link shows the live jobs and totals with its drawers', function (): void {
+    $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
+    $repairOrder = repairOrderForEstimateWorkspace();
+    concernForEstimateWorkspace($repairOrder);
+
+    $dom = workspaceLayoutDom($this->actingAs($advisor)
+        ->get(route('operations.repair-orders.show', ['repairOrder' => $repairOrder, 'view' => 'builder']))
+        ->assertOk()
+        ->getContent());
+
+    expect($dom->query('//footer[@data-ro-footer]//button[@data-ro-summary-toggle]')->length)->toBe(1)
+        ->and($dom->query('//*[@id="estimate-builder-rail"]//*[@data-ro-builder-payers]')->length)->toBe(1)
+        ->and($dom->query('//*[@data-ro-builder-job-actions]//*[@data-ro-builder-select-parts or @data-ro-builder-edit-labor]')->length)->toBe(2)
+        ->and((string) file_get_contents(resource_path('css/ark-theme.css')))->not->toContain('[data-ro-builder] #estimate-lines');
+});
+
+test('subpage docks fold secondary actions into one menu on phones', function (): void {
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
     $repairOrder = repairOrderForEstimateWorkspace();
 
-    $this->actingAs($advisor)
-        ->get(route('operations.repair-orders.show', ['repairOrder' => $repairOrder, 'view' => 'builder']))
+    $dom = workspaceLayoutDom($this->actingAs($advisor)
+        ->get(route('operations.repair-orders.release.show', $repairOrder))
         ->assertOk()
-        ->assertDontSee('data-ro-summary-bar', false)
-        ->assertDontSee('class="btn btn-sm ark-ro-summary-toggle', false);
+        ->getContent());
+
+    expect($dom->query('//aside[@data-ro-dock-subpage]//button[@data-ro-footer-more-toggle]')->length)->toBe(1)
+        ->and($dom->query('//*[@id="ro-footer-more"]/a')->length)->toBeGreaterThan(0);
 });
 
 test('the shop name, inspection state and shortened footer labels stay discoverable', function (): void {

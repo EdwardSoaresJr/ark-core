@@ -750,6 +750,7 @@
                 @if ($roBuilderView)
                     @include('operations.repair-orders.partials.repair-order-builder-job-actions', [
                         'isTerminal' => $isTerminal,
+                        'builderHasJobs' => $repairOrder->concerns->isNotEmpty(),
                     ])
                 @endif
 
@@ -1207,12 +1208,10 @@
             </div>
 
             <aside id="estimate-builder-rail" class="ops-review-rail ops-review-rail--pinned gap-3">
-                @unless ($roBuilderView)
-                    <div class="ark-ro-summary-bar" data-ro-summary-bar>
-                        <strong>Totals and closeout</strong>
-                        <button type="button" class="btn-close" aria-label="Close totals" data-ro-summary-close></button>
-                    </div>
-                @endunless
+                <div class="ark-ro-summary-bar" data-ro-summary-bar>
+                    <strong>Totals and closeout</strong>
+                    <button type="button" class="btn-close" aria-label="Close totals" data-ro-summary-close></button>
+                </div>
                 @php
                     $taxJurisdictionInteractive = App\Ark\Operations\Settings\ShopSettings::current()->tax_enabled
                         && collect(App\Ark\Operations\EstimatePricing\ShopTaxCatalog::profilesFromShopSettings(App\Ark\Operations\Settings\ShopSettings::current()))
@@ -1221,13 +1220,6 @@
                         && blank($repairOrder->closed_at)
                         && ($canAuthorRepairOrder ?? false);
                 @endphp
-                @if ($roBuilderView)
-                    @include('operations.repair-orders.partials.repair-order-builder-summary', [
-                        'repairOrder' => $repairOrder,
-                        'totals' => $totals,
-                    ])
-                @endif
-
                 <x-operations.estimate-totals-panel
                     id="estimate-total-panel"
                     :totals="$totals"
@@ -1255,6 +1247,13 @@
                         </x-slot:closeout>
                     @endif
                 </x-operations.estimate-totals-panel>
+
+                @if ($roBuilderView)
+                    @include('operations.repair-orders.partials.repair-order-builder-summary', [
+                        'repairOrder' => $repairOrder,
+                        'totals' => $totals,
+                    ])
+                @endif
 
                 @include('operations.repair-orders.partials.repair-order-workspace-authorization-history', [
                     'repairOrder' => $repairOrder,
@@ -1292,9 +1291,7 @@
                     </div>
                 @endif
             </aside>
-            @unless ($roBuilderView)
-                <div class="ark-ro-summary-backdrop" data-ro-summary-close aria-hidden="true"></div>
-            @endunless
+            <div class="ark-ro-summary-backdrop" data-ro-summary-close aria-hidden="true"></div>
         </div>
 
         @include('operations.repair-orders.partials.repair-order-partstech-cart-manager', [
@@ -1322,7 +1319,7 @@
             'recommendedConcerns' => $recommendedConcerns ?? null,
             'lastApprovalEvent' => $lastApprovalEvent ?? null,
             // The sidebar also holds assignment and follow-ups, so tablets always get a way in.
-            'footerSummaryToggle' => $roBuilderView ? false : (($phoneCanSeeFinancials || $phoneCanViewEstimates || $phoneCanCloseout) ? 'always' : 'tablet'),
+            'footerSummaryToggle' => ($phoneCanSeeFinancials || $phoneCanViewEstimates || $phoneCanCloseout) ? 'always' : 'tablet',
         ])
 
 

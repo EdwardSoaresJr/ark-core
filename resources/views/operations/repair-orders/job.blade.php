@@ -13,7 +13,7 @@
             <x-tabler.page-action :href="\App\Ark\Operations\Workboard\ShopBoardReturn::url()" icon="arrow-left" label="Shop Board" />
         </x-slot:actions>
 
-        <div class="ark-ro-job" data-ro-job data-concern-id="{{ $concern->id }}" @if (request()->boolean('complete')) data-job-complete-view @endif>
+        <div class="ark-ro-job" data-ro-job data-concern-id="{{ $concern->id }}" @if (request()->boolean('complete')) data-job-complete-view @elseif ($editing) data-job-editing @endif>
             @include('operations.repair-orders.partials.repair-order-adaptive-header', [
                 'repairOrder' => $repairOrder,
                 'surface' => 'job',
@@ -917,7 +917,7 @@
                     @foreach ($reviewConcerns as $reviewConcern)
                         <div class="list-group-item{{ $reviewConcern->id === $concern->id ? ' active' : '' }}" data-job-authorization-job="{{ $reviewConcern->id }}">
                             <div class="d-flex justify-content-between gap-3">
-                                <a href="{{ route('operations.repair-orders.jobs.show', [$repairOrder, $reviewConcern]) }}" class="{{ $reviewConcern->id === $concern->id ? 'text-white' : '' }}">{{ $reviewConcern->summary }}</a>
+                                <a href="{{ route('operations.repair-orders.jobs.show', [$repairOrder, $reviewConcern]) }}" class="{{ $reviewConcern->id === $concern->id ? 'fw-bold' : '' }}" @if ($reviewConcern->id === $concern->id) aria-current="page" @endif>{{ $reviewConcern->summary }}</a>
                                 @if ($canSeeFinancials)
                                     <span>{{ $money($totals->concernSubtotalCents($reviewConcern->id)) }}</span>
                                 @endif
@@ -1379,6 +1379,38 @@
                 <a href="{{ route('operations.repair-orders.show', $repairOrder) }}#concern-{{ $concern->id }}" class="btn" data-job-return-ro>Return to RO</a>
                 <a href="{{ \App\Ark\Operations\Workboard\ShopBoardReturn::url() }}" class="btn btn-primary" data-job-return-board>Return to Shop Board</a>
             </div>
+            @unless (request()->boolean('complete'))
+                <script>
+                    (() => {
+                        const job = document.currentScript.closest('[data-ro-job]');
+                        const toggle = job.querySelector('[data-job-more-toggle]');
+                        const scoped = ['data-job-details', 'data-job-technician', 'data-job-production', 'data-job-labor', 'data-job-parts', 'data-job-other-lines', 'data-job-notes', 'data-job-recommendation', 'data-job-disposition', 'data-job-mileage'];
+                        const reveal = (card, open) => card?.toggleAttribute('data-job-revealed', open);
+                        const show = (open) => {
+                            scoped.forEach((name) => reveal(job.querySelector(':scope > [' + name + ']'), open));
+                            job.toggleAttribute('data-job-more', open);
+                            toggle?.setAttribute('aria-expanded', String(open));
+                            if (toggle) toggle.textContent = open ? 'Hide more job actions' : 'More job actions';
+                        };
+                        const follow = () => {
+                            const target = location.hash.length > 1 ? document.getElementById(location.hash.slice(1)) : null;
+                            const card = target?.closest('[data-ro-job] > *');
+                            if (card && ! card.matches('[data-job-focus]')) {
+                                reveal(card, true);
+                                requestAnimationFrame(() => {
+                                    target.scrollIntoView({ block: 'center', behavior: 'instant' });
+                                    if (target.matches('textarea, input, select')) target.focus({ preventScroll: true });
+                                });
+                            }
+                        };
+                        toggle?.addEventListener('click', () => show(! job.hasAttribute('data-job-more')));
+                        window.addEventListener('hashchange', follow);
+                        if (job.hasAttribute('data-job-editing')) reveal(job.querySelector('[data-job-details]'), true);
+                        follow();
+                        window.addEventListener('load', follow, { once: true });
+                    })();
+                </script>
+            @endunless
         </div>
         @include('operations.repair-orders.partials.repair-order-persistent-footer', [
             'repairOrder' => $repairOrder,

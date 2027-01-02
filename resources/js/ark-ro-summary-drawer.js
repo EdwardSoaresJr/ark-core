@@ -121,6 +121,12 @@ export function initRoSummaryDrawer() {
         }
     }, true);
 
+    window.addEventListener('ark-ro-builder-open', () => {
+        if (isOpen()) {
+            setOpen(false);
+        }
+    });
+
     window.addEventListener('ops-show-closeout', () => {
         if (available() && ! isOpen()) {
             setOpen(true);

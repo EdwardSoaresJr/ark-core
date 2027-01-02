@@ -332,7 +332,7 @@
                 <button type="button" class="btn btn-sm" x-on:click="close()" aria-label="Close select parts">Close</button>
             </div>
             <label class="form-label" for="ro-builder-parts-job">Job</label>
-            <select id="ro-builder-parts-job" class="form-select mb-3" x-model.number="concernId">
+            <select id="ro-builder-parts-job" class="form-select mb-3" x-model.number="concernId" x-on:change="partId = currentConcern()?.parts?.[0]?.id ?? null">
                 @foreach ($repairOrder->concerns->sortBy('position') as $concern)
                     <option value="{{ $concern->id }}">{{ $concern->summary }}</option>
                 @endforeach
@@ -378,7 +378,7 @@
                     </div>
                 @endif
                 <template x-if="currentPart()">
-                    <form method="post" x-bind:action="'{{ url('/app/repair-orders/'.$repairOrder->id.'/lines') }}/' + currentPart().id" data-ro-builder-part-update>
+                    <form method="post" x-bind:action="'{{ route('operations.repair-orders.lines.store', $repairOrder) }}/' + currentPart().id" data-ro-builder-part-update>
                         @csrf
                         @method('PATCH')
                         <input type="hidden" name="opened_estimate_version" value="{{ $estimateVersion }}">
@@ -482,6 +482,14 @@
                 <span class="badge bg-azure-lt">Labor details</span>
             </div>
             <p class="text-secondary">Guide time, billed hours, and entered hours stay separate. Apply a guide value only from the existing labor guide.</p>
+            <div class="mb-2">
+                <label class="form-label" for="ro-builder-labor-job">Job</label>
+                <select id="ro-builder-labor-job" class="form-select" x-model.number="concernId" x-on:change="laborId = currentConcern()?.labor?.[0]?.id ?? null">
+                    @foreach ($repairOrder->concerns->sortBy('position') as $concern)
+                        <option value="{{ $concern->id }}">{{ $concern->summary }}</option>
+                    @endforeach
+                </select>
+            </div>
             <template x-if="currentConcern() && currentConcern().labor.length">
                 <div class="mb-3">
                     <label class="form-label" for="ro-builder-labor-line">Labor line</label>
@@ -494,7 +502,7 @@
             </template>
             <template x-if="currentLabor()">
                 <div>
-                <form method="post" id="ro-builder-labor-update" x-bind:action="'{{ url('/app/repair-orders/'.$repairOrder->id.'/lines') }}/' + currentLabor().id" data-ro-builder-labor-update>
+                <form method="post" id="ro-builder-labor-update" x-bind:action="'{{ route('operations.repair-orders.lines.store', $repairOrder) }}/' + currentLabor().id" data-ro-builder-labor-update>
                     @csrf
                     @method('PATCH')
                     <input type="hidden" name="opened_estimate_version" value="{{ $estimateVersion }}">

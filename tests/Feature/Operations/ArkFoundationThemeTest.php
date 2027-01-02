@@ -64,10 +64,10 @@ test('the shared foundation theme applies mockup tokens beyond the dashboard', f
         ->toContain('.ark-visit-payment__actions {')
         ->toContain('.ark-visit-complete__actions {')
         ->toContain('[data-ro-phone-inspection-counts]')
-        ->toContain('[data-ark-ro-workspace]:not([data-ro-builder]) .ark-ro-phone-jobs .card {')
+        ->toContain('[data-ark-ro-workspace][data-worksheet-root] .ark-ro-phone-jobs .card {')
         ->toContain('margin-bottom: 0.28rem !important;')
-        ->toContain('[data-ark-ro-workspace]:not([data-ro-builder]) .ark-ro-workspace-tabs .nav-link {')
-        ->toContain('[data-ark-ro-workspace]:not([data-ro-builder]) .ark-ro-workspace-tabs [data-workspace-tab-count] {')
+        ->toContain('[data-ark-ro-workspace][data-worksheet-root] .ark-ro-workspace-tabs .nav-link {')
+        ->toContain('[data-ark-ro-workspace][data-worksheet-root] .ark-ro-workspace-tabs [data-workspace-tab-count] {')
         ->toContain('[data-inspection-surface="standard"] [data-inspection-sections-toc] {')
         ->toContain('[data-inspection-surface="standard"] .ark-inspection-conditions {')
         ->toContain('grid-template-columns: repeat(3, minmax(0, 1fr));')
@@ -119,4 +119,20 @@ test('foundation loading, field, and empty-state components keep labels and vali
         ->and($empty)
         ->toContain('ark-empty')
         ->toContain('No customers match this search.');
+});
+
+test('the design system maps shared roles and renders metric and state components', function (): void {
+    $this->actingAs(actingAsLearnCurrentAdvisor())
+        ->get(route('operations.customers.search'))
+        ->assertOk()
+        ->assertSee('data-ark-ui', false);
+
+    $metric = Blade::render('<x-tabler.metric label="Gross profit" tone="success" />');
+    $state = Blade::render('<x-tabler.state kind="error" title="Could not load">Try again.</x-tabler.state>');
+
+    expect((string) file_get_contents(resource_path('css/ark-theme.css')))
+        ->toContain('--tblr-primary: var(--ark-action);')
+        ->toContain('--tblr-secondary: var(--ark-muted);')
+        ->and($metric)->toContain('ark-metric--success')->toContain('Unavailable')
+        ->and($state)->toContain('role="alert"')->toContain('Could not load');
 });
