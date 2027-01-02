@@ -315,3 +315,12 @@ test('the estimate builder keeps Pricing and discounts compact enough for the de
         ->toContain('[data-ro-builder-pricing-drawer] .table-sm > :not(caption) > * > * {')
         ->toContain('[data-ro-builder-pricing-drawer] .btn-sm {');
 });
+
+test('the estimate builder keeps Authorization review compact enough for the desktop first viewport', function (): void {
+    $theme = (string) file_get_contents(resource_path('css/ark-theme.css'));
+
+    expect($theme)
+        ->toContain('[data-ro-builder-authorization-panel] .ark-ro-builder-drawer__footer {')
+        ->toContain('[data-ro-builder-authorization-panel] .list-group-item {')
+        ->toContain('[data-ro-builder-authorization-panel] .ark-ro-builder-drawer__footer .btn {');
+});
