@@ -10,6 +10,8 @@ test('profile page is displayed', function () {
         ->get('/app/profile');
 
     $response->assertOk();
+    $response->assertSee('data-profile-guidance', false);
+    $response->assertSee('Staff identity, appearance, password, station PIN, PartsTech seat, and catalog defaults - each tab saves independently.');
     expect(route('profile.edit', absolute: false))->toBe('/app/profile');
 });
 

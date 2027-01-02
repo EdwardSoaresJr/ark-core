@@ -14,8 +14,8 @@
         layout="focused"
         pretitle="User Settings"
         title="Profile Settings"
-        subtitle="Staff identity, appearance, password, station PIN, PartsTech seat, and catalog defaults - each tab saves independently."
     >
+        <p class="text-secondary mb-0" data-profile-guidance>Staff identity, appearance, password, station PIN, PartsTech seat, and catalog defaults - each tab saves independently.</p>
         <section
             x-data="{
                 tab: @js($initialTab),
