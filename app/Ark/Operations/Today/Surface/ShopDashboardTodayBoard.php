@@ -149,11 +149,13 @@ final class ShopDashboardTodayBoard
         $close = (string) ($day['close_time'] ?? '17:00');
         $grid = max(60, (int) ($day['grid_minutes'] ?? 540));
         $hours = [];
-        $cursor = Carbon::parse($now->toDateString().' '.$open, $now->timezone);
-        $end = Carbon::parse($now->toDateString().' '.$close, $now->timezone);
-        while ($cursor->lt($end)) {
-            $hours[] = $cursor->format('g A');
-            $cursor->addHour();
+        if (! $this->shopClosedOn($now)) {
+            $cursor = Carbon::parse($now->toDateString().' '.$open, $now->timezone);
+            $end = Carbon::parse($now->toDateString().' '.$close, $now->timezone);
+            while ($cursor->lt($end)) {
+                $hours[] = $cursor->format('g A');
+                $cursor->addHour();
+            }
         }
 
         $rows = [];
@@ -502,11 +504,13 @@ final class ShopDashboardTodayBoard
         $open = (string) ($day['open_time'] ?? '08:00');
         $close = (string) ($day['close_time'] ?? '17:00');
         $hours = [];
-        $cursor = Carbon::parse($now->toDateString().' '.$open, $now->timezone);
-        $end = Carbon::parse($now->toDateString().' '.$close, $now->timezone);
-        while ($cursor->lt($end)) {
-            $hours[] = $cursor->format('g A');
-            $cursor->addHour();
+        if (! $this->shopClosedOn($now)) {
+            $cursor = Carbon::parse($now->toDateString().' '.$open, $now->timezone);
+            $end = Carbon::parse($now->toDateString().' '.$close, $now->timezone);
+            while ($cursor->lt($end)) {
+                $hours[] = $cursor->format('g A');
+                $cursor->addHour();
+            }
         }
 
         $stops = [];

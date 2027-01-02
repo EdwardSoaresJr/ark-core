@@ -58,6 +58,8 @@ test('the customer hub renders in the Tabler shell with its tabs and profile', f
         ->assertSee('x-on:click="selectTab(\'documents\')"', false)
         ->assertSee('hub.tabler@example.test')
         ->assertSee('Prefers a call after 3pm.')
+        ->assertSee('1 open repair order')
+        ->assertDontSee('Active ROS')
         ->assertSee('id="vehicle-'.$servicedVehicle->id.'" class="card card-sm"', false)
         ->assertSee('<div class="ark-card-grid" style="--ark-card-min-width: 22rem">', false)
         ->assertDontSee('ops-hub-layout', false)

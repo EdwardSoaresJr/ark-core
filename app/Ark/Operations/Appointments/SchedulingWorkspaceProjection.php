@@ -54,13 +54,10 @@ final class SchedulingWorkspaceProjection
         $hours = ShopSettings::current()->schedulingHours();
         $dayKey = strtolower($focus->englishDayOfWeek);
         $dayHours = $hours[$dayKey] ?? ['enabled' => true, 'open' => '08:00', 'close' => '17:00'];
+        $dayClosed = ! ($dayHours['enabled'] ?? false);
 
-        $open = $dayHours['enabled']
-            ? $focus->copy()->setTimeFromTimeString($dayHours['open'])
-            : $focus->copy()->setTime(8, 0);
-        $close = $dayHours['enabled']
-            ? $focus->copy()->setTimeFromTimeString($dayHours['close'])
-            : $focus->copy()->setTime(17, 0);
+        $open = $focus->copy()->setTimeFromTimeString((string) ($dayHours['open'] ?? '08:00'));
+        $close = $focus->copy()->setTimeFromTimeString((string) ($dayHours['close'] ?? '17:00'));
 
         $weekStart = $focus->copy()->startOfWeek(Carbon::MONDAY)->startOfDay();
         $monthStart = $focus->copy()->startOfMonth()->startOfDay();
@@ -182,6 +179,7 @@ final class SchedulingWorkspaceProjection
             'today_date' => ShopDisplayTimezone::now()->toDateString(),
             'open_time' => $open->format('H:i'),
             'close_time' => $close->format('H:i'),
+            'day_closed' => $dayClosed,
             'grid_minutes' => $gridMinutes,
             'slot_minutes' => $slotMinutes,
             'slots' => $slots,

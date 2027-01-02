@@ -138,7 +138,7 @@
                                                 <span class="badge bg-azure-lt">{{ $customer->contact_preference->outreachLabel() }}</span>
                                             @endif
                                             @if ($activeRepairOrders->count() > 0)
-                                                <span class="badge bg-orange-lt">{{ $activeRepairOrders->count() }} Active {{ Str::plural('RO', $activeRepairOrders->count()) }}</span>
+                                                <span class="badge bg-orange-lt">{{ $activeRepairOrders->count() }} open {{ Str::plural('repair order', $activeRepairOrders->count()) }}</span>
                                             @endif
                                         </div>
                                     @endif

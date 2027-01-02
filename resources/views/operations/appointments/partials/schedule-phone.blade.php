@@ -11,9 +11,11 @@
         : '9:00 AM';
     $firstBayLabel = $bayLanes->first()['label'] ?? 'Bay 1';
     $openBayLane = $bayLanes->first(fn (array $lane): bool => collect($lane['cards'] ?? [])->isEmpty());
-    $nextOpeningLabel = $openBayLane
-        ? 'Next opening · '.($openBayLane['label'] ?? $firstBayLabel).' at '.$openLabel
-        : null;
+    $nextOpeningLabel = ! empty($w['day_closed'])
+        ? 'The shop is closed on this day. Appointments can still be scheduled.'
+        : ($openBayLane
+            ? 'Next opening · '.($openBayLane['label'] ?? $firstBayLabel).' at '.$openLabel
+            : null);
     $usesBays = \App\Ark\Operations\Settings\ShopSettings::current()->serviceOperationMode()->usesBays();
     $usesTrucks = \App\Ark\Operations\Settings\ShopSettings::current()->serviceOperationMode()->usesTrucks();
     $shopNow = \App\Ark\Operations\Settings\ShopDisplayTimezone::now();

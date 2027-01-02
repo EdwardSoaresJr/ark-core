@@ -130,6 +130,8 @@ test('vehicle show lists every active RO even when older than the history window
         ->get(route('operations.vehicles.show', $vehicle))
         ->assertOk()
         ->assertSee('RO #8999', false)
+        ->assertSee('Active repair order', false)
+        ->assertDontSee('Active repair orders', false)
         ->assertSee('edit=1', false)
         ->assertSee('vehicle='.$vehicle->id, false)
         ->getContent();

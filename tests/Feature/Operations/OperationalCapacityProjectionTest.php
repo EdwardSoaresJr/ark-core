@@ -86,11 +86,25 @@ test('capacity projection says the shop is closed instead of missing resources',
         ->and($rail['warnings'][0] ?? '')->not->toContain('add trucks or technicians')
         ->and($rail['warnings'][0] ?? '')->not->toContain('Capacity unavailable');
 
+    $day = app(\App\Ark\Operations\Appointments\SchedulingWorkspaceProjection::class)->resolve(
+        Carbon::parse('2026-06-13'),
+        'day',
+        'agenda',
+        $advisor,
+    );
+    expect($day['day_closed'])->toBeTrue()
+        ->and($day['open_time'])->toBe('08:00')
+        ->and($day['close_time'])->toBe('12:00')
+        ->and($day['slots'][0]['label'] ?? null)->toBe('8:00 AM')
+        ->and(collect($day['slots'])->pluck('label')->all())->not->toContain('4:30 PM');
+
     $this->actingAs($advisor)
         ->get(route('operations.appointments.index', ['day' => '2026-06-13', 'view' => 'day']))
         ->assertOk()
         ->assertSee('The shop is closed on this day.')
-        ->assertDontSee('add trucks or technicians');
+        ->assertSee('Appointments can still be scheduled.')
+        ->assertDontSee('add trucks or technicians')
+        ->assertDontSee('4:30 PM');
 
     Carbon::setTestNow();
 });

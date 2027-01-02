@@ -25,7 +25,7 @@
     @if (($w['total_count'] ?? 0) === 0)
         <div class="card-body border-bottom py-2">
             <div class="fw-medium">No appointments yet.</div>
-            <div class="small text-secondary">Click a time slot below, or use Schedule to book the next drop-off.</div>
+            <div class="small text-secondary">{{ ! empty($w['day_closed']) ? 'The shop is closed on this day. Appointments can still be scheduled.' : 'Click a time slot below, or use Schedule to book the next drop-off.' }}</div>
         </div>
     @endif
     @if ($isToday)

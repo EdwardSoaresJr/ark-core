@@ -180,7 +180,8 @@ test('a closed shop and a fully booked day do not invent an opening', function (
     $saturday = app(TodayProjectionBuilder::class)->forUser($advisor)->todayBoard;
     expect($saturday['bays']['rows'][0]['status'])->toBe('Closed')
         ->and($saturday['bays']['next_opening'])->toBe('The shop is closed for today.')
-        ->and($saturday['bays']['closed'])->toBeTrue();
+        ->and($saturday['bays']['closed'])->toBeTrue()
+        ->and($saturday['bays']['hours'])->toBe([]);
 });
 
 test('attention shows the three most urgent repair orders', function (): void {

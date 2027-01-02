@@ -196,7 +196,7 @@
                         <div class="col-12 col-lg-7 col-xl-8">
                             <div class="card mb-3">
                                 <div class="card-body">
-                                    <h3 class="card-title">Active repair order</h3>
+                                    <h3 class="card-title">{{ $activeRepairOrders->count() === 1 ? 'Active repair order' : 'Active repair orders' }}</h3>
                                     <span class="visually-hidden">Current Work</span>
                                     @forelse ($activeRepairOrders as $repairOrder)
                                         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 @if (! $loop->first) border-top @endif">
