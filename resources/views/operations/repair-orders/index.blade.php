@@ -36,7 +36,7 @@
 @endphp
 
 <x-operations.app title="Repair Orders" ui="tabler">
-    <x-tabler.page layout="fluid" title="Repair Orders" pretitle="Records" :subtitle="$subtitle">
+    <x-tabler.page layout="fluid" title="Repair Orders" pretitle="Records">
         <x-slot:actions>
             @if ($workboardReturnUrl ?? null)
                 <x-tabler.page-action :href="$workboardReturnUrl" icon="arrow-left" label="Shop Board Triage" />
@@ -45,6 +45,8 @@
             <x-tabler.page-action :href="route('operations.customers.search')" icon="users" label="Customers" />
             <x-tabler.page-action :href="route('operations.vehicles.search')" icon="car" label="Vehicles" />
         </x-slot:actions>
+
+        <p class="text-secondary mb-3" data-ro-index-guidance>{{ $subtitle }}</p>
 
         <div
             data-collection

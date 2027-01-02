@@ -36,6 +36,7 @@ test('the repair order index renders in the Tabler shell with its filters', func
         ->assertSee('id="ro-created-from"', false)
         ->assertSee('id="ro-created-to"', false)
         ->assertSee('Search active and historical ROs without changing the live workboard queue.')
+        ->assertSee('data-ro-index-guidance', false)
         ->assertDontSee('ops-ro-retrieval-grid', false);
 });
 
