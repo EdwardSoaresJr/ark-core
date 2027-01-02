@@ -748,9 +748,7 @@
                 ])
 
                 @if ($roBuilderView)
-                    @include('operations.repair-orders.partials.repair-order-builder-jobs', [
-                        'repairOrder' => $repairOrder,
-                        'totals' => $totals,
+                    @include('operations.repair-orders.partials.repair-order-builder-job-actions', [
                         'isTerminal' => $isTerminal,
                     ])
                 @endif
