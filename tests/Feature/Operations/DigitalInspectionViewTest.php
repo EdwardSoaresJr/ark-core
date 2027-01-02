@@ -53,6 +53,33 @@ test('the inspection page shows the digital inspection workflow without dropping
         ->toContain('Add Finding');
 });
 
+test('the inspection page shows the assigned bay when the appointment relation was not preloaded', function (): void {
+    $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
+    $repairOrder = productionDisciplineRepairOrder();
+    $bay = \App\Ark\Operations\Workstations\Workstation::query()->create([
+        'shop_settings_id' => \App\Ark\Operations\Settings\ShopSettings::current()->id,
+        'name' => 'Bay 1',
+        'is_active' => true,
+        'accepts_scheduled_work' => true,
+    ]);
+    \App\Ark\Operations\Appointments\Appointment::query()->create([
+        'customer_id' => $repairOrder->customer_id,
+        'repair_order_id' => $repairOrder->id,
+        'created_by_user_id' => $advisor->id,
+        'workstation_id' => $bay->id,
+        'starts_at' => now(),
+        'ends_at' => now()->addHour(),
+        'concern' => 'Inspection bay',
+        'status' => \App\Ark\Operations\Appointments\AppointmentStatus::Arrived,
+    ]);
+
+    $this->actingAs($advisor)
+        ->get(route('operations.repair-orders.inspection.show', $repairOrder))
+        ->assertOk()
+        ->assertSee('Bay 1', false)
+        ->assertDontSee('Bay not recorded', false);
+});
+
 test('inspection sharing still uses the existing publication guard', function (): void {
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
     $repairOrder = productionDisciplineRepairOrder();

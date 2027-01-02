@@ -246,10 +246,14 @@ class RepairOrder extends Model
     public function shopBoardBayLabel(): ?string
     {
         if (! $this->relationLoaded('appointments')) {
-            return null;
+            $this->load('appointments.workstation');
         }
 
         foreach ($this->appointments as $appointment) {
+            if (! $appointment->relationLoaded('workstation')) {
+                $appointment->load('workstation');
+            }
+
             if (! $appointment->status?->isActive() || $appointment->workstation === null) {
                 continue;
             }
