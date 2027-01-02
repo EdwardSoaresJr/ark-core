@@ -46,6 +46,13 @@
     .ark-job-ui__warning {
         margin: .75rem 1rem 0;
     }
+    .ark-job-ui [data-ro-job-policies] .btn-ghost-secondary {
+        color: var(--ark-secondary);
+        font-weight: 500;
+    }
+    .ark-job-ui [data-policy-override="1"] {
+        font-weight: 600;
+    }
     @media (max-width: 48rem) {
         .ark-job-ui .btn { min-height: 44px; }
         .ark-job-ui summary small { flex-basis: 100%; }

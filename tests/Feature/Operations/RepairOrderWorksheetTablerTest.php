@@ -262,7 +262,36 @@ test('each concern renders as one job card with independent sections and live li
         ->and($xpath->query('.//*[@data-ro-job-actions]//button[@aria-label="Add Labor"]', $card)->length)->toBe(1)
         ->and($xpath->query('.//*[@data-ro-job-actions]//button[@aria-label="Add Part"]', $card)->length)->toBe(1)
         ->and($xpath->query('.//*[@data-ro-job-actions]//button[@aria-label="Add Sublet"]', $card)->length)->toBe(1)
-        ->and($xpath->query('.//*[@data-ro-job-actions]//button[@aria-label="Add Note"]', $card)->length)->toBe(1);
+        ->and($xpath->query('.//*[@data-ro-job-actions]//button[@aria-label="Add Note"]', $card)->length)->toBe(1)
+        ->and($xpath->query('.//*[@data-ro-job-policies]', $card)->length)->toBe(1)
+        ->and($xpath->query('.//*[@data-concern-billing-choices]//button[@data-billing-source="customer"]', $card)->length)->toBe(1)
+        ->and($xpath->query('.//*[@data-concern-financial-controls]//button[@data-tax-override="0"]', $card)->length)->toBe(1)
+        ->and($xpath->query('.//*[@data-concern-warranty-choices]//button[@data-warranty-inherits="1"]', $card)->length)->toBe(1);
+});
+
+test('a job card highlights billing, tax, and warranty overrides', function (): void {
+    [$advisor, $repairOrder, $concern] = worksheetTablerFixture();
+    $concern->forceFill([
+        'billing_inherits_customer' => false,
+        'billing_posture' => \App\Ark\Operations\RepairOrders\ConcernBillingPosture::Fleet->value,
+        'warranty_inherits_class' => false,
+        'financial_treatment' => [
+            'tax_mode' => \App\Ark\Operations\EstimatePricing\FinancialTreatment::TAX_NON_TAXABLE,
+        ],
+    ])->save();
+
+    $html = $this->actingAs($advisor)
+        ->get(route('operations.repair-orders.show', $repairOrder))
+        ->assertOk()
+        ->getContent();
+    $xpath = worksheetTablerXpath($html);
+    $card = $xpath->query('//*[@id="concern-'.$concern->id.'"]')->item(0);
+
+    expect($card)->toBeInstanceOf(DOMElement::class)
+        ->and($xpath->query('.//*[@data-concern-billing-choices]//button[@data-policy-override="1"]', $card)->length)->toBe(1)
+        ->and($xpath->query('.//*[@data-concern-financial-controls]//button[@data-tax-override="1"]', $card)->length)->toBe(1)
+        ->and($xpath->query('.//*[@data-concern-warranty-choices]//button[@data-warranty-inherits="0"]', $card)->length)->toBe(1)
+        ->and($html)->toContain('Override');
 });
 
 test('the worksheet ledger shows live cost columns and keeps a missing cost unknown', function (): void {

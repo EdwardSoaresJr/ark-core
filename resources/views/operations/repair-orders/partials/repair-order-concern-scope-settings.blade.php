@@ -1,7 +1,7 @@
 @php
     $scopePositionLoop = $loop;
 @endphp
-<div class="d-flex flex-wrap flex-lg-nowrap flex-fill align-items-center justify-content-between gap-2" data-scope-settings>
+<div class="d-flex flex-wrap flex-lg-nowrap flex-fill align-items-center justify-content-between gap-2" data-scope-settings data-ro-job-policies>
     <div class="d-flex flex-wrap flex-lg-nowrap align-items-center gap-1 gap-lg-2" data-concern-status-controls>
         @if ($concern->shouldSurfaceRecommendationStatus())
             @include('operations.repair-orders.partials.repair-order-concern-recommendation-intent-control', [
@@ -51,18 +51,25 @@
                 $concernTaxChip = collect($concernFinancialOptions['tax_options'] ?? [])
                     ->firstWhere('value', $concernFinancialOptions['selected_tax_value'] ?? 'inherit');
                 $concernTaxChipLabel = (string) ($concernTaxChip['label'] ?? 'Tax and shop fee');
+                $concernTreatment = \App\Ark\Operations\EstimatePricing\FinancialTreatment::fromStored($concern->financial_treatment ?? null);
+                $concernTaxOverride = $concernTreatment->isTaxOverride() || $concernTreatment->isShopFeeOverride();
             @endphp
             <div class="dropdown flex-shrink-0" data-concern-financial-controls>
                 <button
                     type="button"
-                    class="btn btn-sm dropdown-toggle"
+                    @class(['btn', 'btn-sm', 'dropdown-toggle', 'btn-ghost-secondary' => ! $concernTaxOverride, 'btn-outline-warning' => $concernTaxOverride])
                     data-bs-toggle="dropdown"
                     data-bs-auto-close="outside"
                     aria-expanded="false"
                     aria-label="Tax and shop fee for {{ $concern->summary }}"
                     title="{{ $concernTaxChipLabel }}"
+                    data-tax-override="{{ $concernTaxOverride ? '1' : '0' }}"
+                    data-policy-override="{{ $concernTaxOverride ? '1' : '0' }}"
                 >
                     <span class="fw-medium">Tax &amp; Fee</span>
+                    @if ($concernTaxOverride)
+                        <span class="badge bg-yellow-lt ms-1">Override</span>
+                    @endif
                 </button>
                 <div class="dropdown-menu dropdown-menu-card p-3" style="min-width: min(28rem, 92vw); width: min(32rem, 92vw); max-width: 92vw;">
                     <form

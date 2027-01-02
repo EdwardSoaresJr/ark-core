@@ -83,13 +83,14 @@
         <div class="dropdown" data-concern-billing-choices>
             <button
                 type="button"
-                class="btn btn-sm dropdown-toggle"
+                @class(['btn', 'btn-sm', 'dropdown-toggle', 'btn-ghost-secondary' => $inheritsCustomer, 'btn-outline-warning' => ! $inheritsCustomer])
                 data-bs-toggle="dropdown"
                 aria-expanded="false"
                 aria-label="Billing for {{ $concern->summary }}: {{ $billingSourceLabel }}, {{ $billingDetail($currentBilling) }}"
                 title="{{ $currentBilling['title'] }}"
                 data-billing-current="{{ $effectiveKey }}"
                 data-billing-source="{{ $inheritsCustomer ? 'customer' : 'override' }}"
+                data-policy-override="{{ $inheritsCustomer ? '0' : '1' }}"
             >
                 <x-tabler.icon name="receipt" class="text-secondary me-1" />
                 <span class="fw-medium">{{ $billingSourceLabel }}</span>

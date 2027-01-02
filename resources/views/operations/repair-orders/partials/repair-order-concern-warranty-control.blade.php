@@ -33,7 +33,7 @@
     <div class="dropdown" data-concern-warranty-choices>
         <button
             type="button"
-            class="btn btn-sm dropdown-toggle"
+            @class(['btn', 'btn-sm', 'dropdown-toggle', 'btn-ghost-secondary' => $inheritsWarranty, 'btn-outline-warning' => ! $inheritsWarranty])
             data-bs-toggle="dropdown"
             data-bs-auto-close="outside"
             aria-expanded="false"
@@ -41,6 +41,7 @@
             title="{{ $warrantySummary }}"
             data-warranty-source="{{ $warrantySource }}"
             data-warranty-inherits="{{ $inheritsWarranty ? '1' : '0' }}"
+            data-policy-override="{{ $inheritsWarranty ? '0' : '1' }}"
         >
             <x-tabler.icon name="circle-check" class="text-secondary me-1" />
             <span class="fw-medium">{{ $inheritsWarranty ? 'Warranty' : 'Override' }}</span>
