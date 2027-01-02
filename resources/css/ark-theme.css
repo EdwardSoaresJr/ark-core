@@ -6570,3 +6570,22 @@ body:has([data-ro-header-surface="inspection"]) .ark-page-context {
     border-radius: 999px;
     background-color: color-mix(in srgb, currentColor 8%, var(--ark-surface));
 }
+
+@media (min-width: 768px) {
+    [data-ark-ro-workspace] .ark-job-ui__section {
+        overflow-x: auto;
+    }
+
+    [data-ark-ro-workspace] .ark-line-grid--financial {
+        grid-template-columns: minmax(5.5rem, 1fr) 3.25rem 4rem 4.25rem 3.75rem 3.25rem 3.75rem 3.25rem 3.25rem 4.75rem;
+        column-gap: 0.35rem;
+    }
+
+    [data-ark-ro-workspace] .ark-line-grid--financial > * {
+        min-width: 0;
+    }
+
+    [data-ark-ro-workspace] .ark-line-grid--financial > :not(:first-child) {
+        white-space: nowrap;
+    }
+}
