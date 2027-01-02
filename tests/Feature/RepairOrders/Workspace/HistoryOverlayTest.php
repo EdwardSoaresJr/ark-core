@@ -168,6 +168,25 @@ test('a technician can open history without estimate amounts or document links',
         ->not->toContain('View Invoice');
 });
 
+test('a technician can open authorization history without the approved amount', function () {
+    $current = workspaceRepairOrder();
+    \App\Ark\Operations\Approvals\ApprovalEvent::query()->create([
+        'visit_id' => $current->id,
+        'approval_type' => \App\Ark\Operations\Approvals\ApprovalType::Repair,
+        'approved_amount_cents' => 58516,
+        'source' => \App\Ark\Operations\Approvals\ApprovalSource::Phone,
+        'approved_by' => 'Customer',
+        'approved_at' => now(),
+    ]);
+    $technician = User::factory()->create()->assignRole(ArkRole::Technician->value);
+
+    $this->actingAs($technician)
+        ->get(route('operations.repair-orders.workspace-tabs.show', ['repairOrder' => $current, 'tab' => 'auth']))
+        ->assertOk()
+        ->assertSee('Authorization History')
+        ->assertDontSee('$585.16');
+});
+
 test('pagination keeps pages small and reports totals', function () {
     $current = workspaceRepairOrder();
     foreach (range(1, 10) as $i) {

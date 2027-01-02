@@ -41,9 +41,9 @@
                         </div>
                     </div>
                     <div class="flex-shrink-0 text-end small">
-                        @if ($recordedAmountCents > 0)
+                        @if ($recordedAmountCents > 0 && auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::FinancialView->value))
                             <span class="d-block fw-bold ark-money">{{ $approvedTotals->format($recordedAmountCents) }}</span>
-                        @else
+                        @elseif ($recordedAmountCents <= 0)
                             <span class="d-block text-uppercase text-secondary">{{ App\Ark\Operations\Approvals\ApprovalEventStaffPresentation::amountLabel($approvalEvent) }}</span>
                         @endif
                     </div>
