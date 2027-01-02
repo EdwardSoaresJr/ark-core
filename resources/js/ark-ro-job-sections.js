@@ -122,7 +122,46 @@ export function revealInvalidJobSections(root = document) {
     });
 }
 
+function bindDefaultForm() {
+    const form = document.querySelector('[data-ro-job-defaults-form]');
+    if (!(form instanceof HTMLFormElement)) {
+        return;
+    }
+
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const id = shopRoId();
+        const body = new FormData(form);
+        const response = await fetch(form.action, {
+            method: 'POST',
+            headers: {
+                Accept: 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+            body,
+            credentials: 'same-origin',
+        });
+
+        if (!response.ok) {
+            form.submit();
+            return;
+        }
+
+        if (id) {
+            try {
+                sessionStorage.removeItem(storageKey(id));
+            } catch {
+                /* ignore */
+            }
+        }
+
+        window.location.reload();
+    });
+}
+
 export function initRoJobSections() {
+    bindDefaultForm();
+
     if (!shopRoId() || !document.querySelector('[data-ro-job]')) {
         return;
     }

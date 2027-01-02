@@ -227,6 +227,7 @@ use App\Ark\Operations\Recommendations\SetRecommendationFollowUpController;
 use App\Ark\Operations\RepairOrders\AcknowledgeUnknownPartCostController;
 use App\Ark\Operations\RepairOrders\AddDeferredConcernToEstimateController;
 use App\Ark\Operations\RepairOrders\EstimateToolbarDefaultController;
+use App\Ark\Operations\RepairOrders\RepairOrderJobSectionDefaultController;
 use App\Ark\Operations\RepairOrders\RepairOrderAuthorizationExceptionController;
 use App\Ark\Operations\RepairOrders\RepairOrderAuthorizationRevokeController;
 use App\Ark\Operations\RepairOrders\RepairOrderAuthorizationStoreController;
@@ -436,6 +437,8 @@ SurfaceRouting::appRoutes(function (): void {
         Route::patch('/app/profile/workstation-pin', [ProfileController::class, 'updateWorkstationPin'])->name('profile.workstation-pin.update');
         Route::post('/app/estimate-toolbar/default', EstimateToolbarDefaultController::class)
             ->name('operations.estimate-toolbar.default');
+        Route::post('/app/repair-orders/job-section-defaults', RepairOrderJobSectionDefaultController::class)
+            ->name('operations.repair-orders.job-section-defaults');
         Route::post('/app/profile/dev-role/technician', [DevRolePretendController::class, 'technician'])->name('dev-role-pretend.technician');
         Route::post('/app/profile/dev-role/clear', [DevRolePretendController::class, 'clear'])->name('dev-role-pretend.clear');
     });

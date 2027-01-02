@@ -993,6 +993,12 @@
                                 <a href="{{ route('operations.repair-orders.customer-preview', $repairOrder) }}" class="btn btn-sm">Customer preview</a>
                             </div>
                         </div>
+                        @php
+                            $jobSectionDefaults = \App\Ark\Runtime\Preferences\RepairOrderJobSectionPreference::defaults(auth()->user());
+                        @endphp
+                        @include('operations.repair-orders.partials.repair-order-job-section-defaults', [
+                            'jobSectionDefaults' => $jobSectionDefaults,
+                        ])
                         {{-- Worksheet continuity places new concern sections by this parent's id, so they stay its direct children. --}}
                         <div id="worksheet-concerns" class="d-flex flex-column gap-3">
                         @forelse ($worksheetConcerns as $concern)
@@ -1018,7 +1024,10 @@
                                 $jobExceptions = $concern->relationLoaded('authorizationExceptions')
                                     ? $concern->authorizationExceptions
                                     : collect();
-                                $jobActivityOpen = $jobExceptions->isNotEmpty()
+                                $jobDetailsOpen = in_array('details', $jobSectionDefaults, true);
+                                $jobLinesOpen = in_array('lines', $jobSectionDefaults, true);
+                                $jobActivityOpen = in_array('activity', $jobSectionDefaults, true)
+                                    || $jobExceptions->isNotEmpty()
                                     || (string) old('authorization_exception_concern_id') === (string) $concern->id;
                                 $jobDetailsSummary = filled($concern->verified_findings)
                                     ? \Illuminate\Support\Str::limit((string) $concern->verified_findings, 80)
@@ -1041,6 +1050,8 @@
                                 :details-summary="$jobDetailsSummary"
                                 :lines-summary="$jobLinesSummary"
                                 :activity-summary="$jobActivitySummary"
+                                :details-open="$jobDetailsOpen"
+                                :lines-open="$jobLinesOpen"
                                 :activity-open="$jobActivityOpen"
                                 :warning="$jobWarning"
                                 data-concern-priority="{{ $concern->presentation()->key() }}"
