@@ -3,8 +3,8 @@
         layout="fluid"
         title="Pick a Report"
         pretitle="Reports"
-        subtitle="End of Day first. Open a report when you need more detail."
     >
+        <p class="text-secondary mb-4">End of Day first. Open a report when you need more detail.</p>
         @foreach ($sections as $section)
             <section class="mb-4" aria-labelledby="reports-section-{{ $loop->index }}" data-reports-section>
                 <h3 class="mb-0" id="reports-section-{{ $loop->index }}">{{ $section['label'] }}</h3>
