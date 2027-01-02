@@ -25,6 +25,8 @@ test('financial users can open the reports catalog', function () {
     $this->get(route('operations.reports.index'))
         ->assertOk()
         ->assertSee('Pick a Report', false)
+        ->assertSee('End of Day first. Open a report when you need more detail.', false)
+        ->assertDontSee('Executive Pulse. End of Day first', false)
         ->assertSee('End of Day', false)
         ->assertSee('Sales &amp; Payments', false)
         ->assertSee('Margin Health', false)

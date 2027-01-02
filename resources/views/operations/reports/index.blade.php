@@ -3,7 +3,7 @@
         layout="fluid"
         title="Pick a Report"
         pretitle="Reports"
-        subtitle="Same operational truth as before - one entry point instead of landing inside Executive Pulse. End of Day first; drill into tabs when you need depth."
+        subtitle="End of Day first. Open a report when you need more detail."
     >
         @foreach ($sections as $section)
             <section class="mb-4" aria-labelledby="reports-section-{{ $loop->index }}" data-reports-section>
