@@ -166,6 +166,14 @@ test('a page must name a known workspace layout', function (): void {
     $this->blade('<x-tabler.page layout="wide">Body</x-tabler.page>');
 })->throws(ViewException::class, 'Unknown Tabler page layout [wide].');
 
+test('the page context can shrink so a long subtitle does not push the account menu off the bar', function (): void {
+    $shell = (string) file_get_contents(resource_path('css/tabler.css'));
+
+    expect($shell)
+        ->toContain(".ark-page-context {\n    display: flex;\n    flex: 1 1 auto;\n    align-items: center;\n    gap: 0.75rem;\n    min-width: 0;\n}")
+        ->not->toContain('min-width: min-content;');
+});
+
 test('the top bar carries the page title, its breadcrumb and its actions, ahead of the global controls', function (): void {
     $html = $this->actingAs(actingAsLearnCurrentAdvisor())
         ->get(route('operations.customers.search'))
