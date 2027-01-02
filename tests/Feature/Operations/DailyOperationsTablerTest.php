@@ -144,7 +144,8 @@ test('the technician Job Board renders lanes and cards in the Tabler shell', fun
         ->toContain('data-technician-board-card')
         ->toContain('DAILY-OPS-BAY-WORK')
         ->toContain(route('operations.repair-orders.show', $repairOrder))
-        ->toContain('data-inspection-capture-cta');
+        ->toContain('data-inspection-capture-cta')
+        ->not->toContain('$100.00');
 });
 
 test('the Job Board keeps its role access', function (): void {

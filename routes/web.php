@@ -572,19 +572,6 @@ SurfaceRouting::appRoutes(function (): void {
                 ->middleware('front_door:attention')
                 ->name('operations.index');
 
-            // Legacy staff home URL. Canonical Shop Board is /app/shop-board.
-            Route::get('/app', function () {
-                $target = '/app/shop-board';
-                $query = request()->getQueryString();
-
-                if (is_string($query) && $query !== '') {
-                    $target .= '?'.$query;
-                }
-
-                return redirect()->to($target);
-            })->middleware('front_door:attention')
-                ->name('operations.app');
-
             Route::get('/app/display', [OperationsShopDisplayController::class, 'index'])
                 ->name('operations.display');
 
@@ -822,6 +809,20 @@ SurfaceRouting::appRoutes(function (): void {
                     ->name('operations.appointment-requests.decline');
             });
         });
+
+        // Legacy staff home URL. Advisors use Shop Board. Technicians use the production board.
+        Route::get('/app', function () {
+            $target = auth()->user()?->can(ArkCapability::OperationsAccess->value)
+                ? '/app/shop-board'
+                : '/app/workboard';
+            $query = request()->getQueryString();
+
+            if (is_string($query) && $query !== '') {
+                $target .= '?'.$query;
+            }
+
+            return redirect()->to($target);
+        })->name('operations.app');
 
         Route::get('/app/workboard', OperationsIndexController::class)
             ->middleware('front_door:workboard')

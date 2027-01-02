@@ -30,6 +30,11 @@ final class ShopBoardReturn
     {
         $query = session(self::SESSION_KEY, []);
 
+        $user = auth()->user();
+        if ($user instanceof \App\Models\User && ! $user->can(\App\Ark\Runtime\Authorization\ArkCapability::OperationsAccess->value)) {
+            return route('operations.workboard');
+        }
+
         return route('operations.index', is_array($query) ? $query : []);
     }
 }

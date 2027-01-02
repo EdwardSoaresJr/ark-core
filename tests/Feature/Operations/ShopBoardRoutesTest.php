@@ -36,6 +36,14 @@ test('legacy /app redirects to shop board and preserves query parameters', funct
         ]);
 });
 
+test('legacy /app sends a technician to the production board', function (): void {
+    $technician = User::factory()->create()->assignRole(ArkRole::Technician->value);
+
+    $this->actingAs($technician)
+        ->get('/app?view=list')
+        ->assertRedirect('/app/workboard?view=list');
+});
+
 test('dashboard canonical route is /app/dashboard and legacy /dashboard uses staff front door landing', function (): void {
     expect(route('operations.dashboard', absolute: false))->toBe('/app/dashboard');
 

@@ -63,10 +63,13 @@
                                 $partsPressure = $card?->partsPressure ?? $repairOrder->partsPressure();
                                 $partsPressureSummary = $card?->partsPressureSummary;
                                 $partsBlocker = $partsPressureSummary ?? $card?->partsBlockerSummary ?? $repairOrder->partsBlockerSummary();
-                                $estimateTotalLabel = $card?->estimateTotalLabel
-                                    ?? (($repairOrderTotals[$repairOrder->id] ?? null)?->totalCents() > 0
-                                        ? ($repairOrderTotals[$repairOrder->id] ?? null)?->format(($repairOrderTotals[$repairOrder->id] ?? null)->totalCents())
-                                        : null);
+                                $canSeeFinancials = (bool) auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::FinancialView->value);
+                                $estimateTotalLabel = $canSeeFinancials
+                                    ? ($card?->estimateTotalLabel
+                                        ?? (($repairOrderTotals[$repairOrder->id] ?? null)?->totalCents() > 0
+                                            ? ($repairOrderTotals[$repairOrder->id] ?? null)?->format(($repairOrderTotals[$repairOrder->id] ?? null)->totalCents())
+                                            : null))
+                                    : null;
                                 $age = str_replace(' ago', '', $repairOrder->updated_at->diffForHumans(short: true, parts: 1));
                                 $ageMinutes = $repairOrder->updated_at->diffInMinutes();
                                 $agePressure = $ageMinutes >= 240 ? 'hot' : ($ageMinutes >= 60 ? 'warm' : 'fresh');
