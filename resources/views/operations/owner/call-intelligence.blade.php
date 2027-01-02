@@ -9,8 +9,9 @@
         layout="fluid"
         title="Call & SMS Intelligence"
         pretitle="Owner"
-        subtitle="Recorded calls and SMS threads with AI summary, empathy scoring, missed-upsell flags, and advisor coaching. Owner-only - not advisor workflow."
     >
+        <p class="text-secondary mb-3" data-call-intelligence-guidance>Recorded calls and SMS threads with AI summary, empathy scoring, missed-upsell flags, and advisor coaching. Owner-only - not advisor workflow.</p>
+
         @if (session('status'))
             <div class="alert alert-success mb-3">{{ session('status') }}</div>
         @endif

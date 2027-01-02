@@ -3,12 +3,13 @@
         layout="fluid"
         pretitle="Observation Layer"
         title="Operational Observations"
-        subtitle="Admin debug view - observations derived from timeline events. Not pressure. Not tasks. No authority writes."
     >
         <x-slot:actions>
             <x-tabler.page-action :href="route('operations.index')" icon="layout-grid" label="Work" />
             <x-tabler.page-action :href="route('operations.settings.shop.edit')" icon="settings" label="Settings" />
         </x-slot:actions>
+
+        <p class="text-secondary mb-3" data-observations-guidance>Admin debug view - observations derived from timeline events. Not pressure. Not tasks. No authority writes.</p>
 
         <div class="card" data-operational-observations>
             <div class="card-header">

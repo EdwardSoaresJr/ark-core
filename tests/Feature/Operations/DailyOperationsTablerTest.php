@@ -497,7 +497,9 @@ test('operational observations render in the Tabler shell for admins only', func
 
     expectNoLegacyMarkup($main);
     expect($main)->toContain('data-operational-observations')
-        ->toContain('Operational Observations');
+        ->toContain('Operational Observations')
+        ->toContain('data-observations-guidance')
+        ->toContain('Admin debug view - observations derived from timeline events. Not pressure. Not tasks. No authority writes.');
 
     $this->actingAs(User::factory()->create()->assignRole(ArkRole::Advisor->value))
         ->get(route('operations.observations.index'))

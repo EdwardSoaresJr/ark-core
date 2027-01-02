@@ -42,7 +42,9 @@ test('multi role admins with bookend access can open call intelligence', functio
     $this->actingAs($admin)
         ->get(route('operations.owner.call-intelligence'))
         ->assertOk()
-        ->assertSee('SMS Intelligence');
+        ->assertSee('SMS Intelligence')
+        ->assertSee('data-call-intelligence-guidance', false)
+        ->assertSee('Recorded calls and SMS threads with AI summary, empathy scoring, missed-upsell flags, and advisor coaching. Owner-only - not advisor workflow.');
 });
 
 test('owner call intelligence lists most needed coaching queue first', function () {
