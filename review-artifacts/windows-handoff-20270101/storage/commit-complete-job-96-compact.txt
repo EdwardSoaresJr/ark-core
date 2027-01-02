@@ -1,0 +1,3 @@
+Keep phone Complete job verification visible without overlap.
+
+The complete view now hides the extra page chrome, keeps Verification on the first viewport, and places Confirm completion below the recorded checks. Dictate and a per-job timer stay out of Core.

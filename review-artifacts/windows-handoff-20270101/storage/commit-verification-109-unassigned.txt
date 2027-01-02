@@ -1,0 +1,5 @@
+Show Unassigned on phone repair verification.
+
+The job stays Pending. Checks stay not recorded. This does not complete the job or release the vehicle.
+
+Co-authored-by: Edward Soares Jr. <esoares9483@gmail.com>

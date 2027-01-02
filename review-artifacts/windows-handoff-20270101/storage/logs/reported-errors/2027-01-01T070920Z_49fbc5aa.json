@@ -1,0 +1,105 @@
+{
+    "id": "49fbc5aa",
+    "filename": "2027-01-01T070920Z_49fbc5aa.json",
+    "reported_at": "2027-01-01T07:09:20+00:00",
+    "exception_class": "UnexpectedValueException",
+    "exception_message": "Invalid route action: [App\\Ark\\Operations\\Work\\AdvisorFollowUpAssignController].",
+    "status_code": null,
+    "environment": "local",
+    "url": "http://127.0.0.1:8110",
+    "method": "GET",
+    "route": null,
+    "user_id": null,
+    "user_email": null,
+    "ip": "127.0.0.1",
+    "referer": null,
+    "user_agent": "Symfony",
+    "input": [],
+    "trace": [
+        {
+            "file": "C:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-service-schedule\\vendor\\laravel\\framework\\src\\Illuminate\\Routing\\RouteAction.php",
+            "line": 47,
+            "function": "makeInvokable",
+            "class": "Illuminate\\Routing\\RouteAction",
+            "type": "::"
+        },
+        {
+            "file": "C:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-service-schedule\\vendor\\laravel\\framework\\src\\Illuminate\\Routing\\Route.php",
+            "line": 202,
+            "function": "parse",
+            "class": "Illuminate\\Routing\\RouteAction",
+            "type": "::"
+        },
+        {
+            "file": "C:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-service-schedule\\vendor\\laravel\\framework\\src\\Illuminate\\Routing\\Route.php",
+            "line": 183,
+            "function": "parseAction",
+            "class": "Illuminate\\Routing\\Route",
+            "type": "->"
+        },
+        {
+            "file": "C:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-service-schedule\\vendor\\laravel\\framework\\src\\Illuminate\\Routing\\Router.php",
+            "line": 685,
+            "function": "__construct",
+            "class": "Illuminate\\Routing\\Route",
+            "type": "->"
+        },
+        {
+            "file": "C:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-service-schedule\\vendor\\laravel\\framework\\src\\Illuminate\\Routing\\Router.php",
+            "line": 576,
+            "function": "newRoute",
+            "class": "Illuminate\\Routing\\Router",
+            "type": "->"
+        },
+        {
+            "file": "C:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-service-schedule\\vendor\\laravel\\framework\\src\\Illuminate\\Routing\\Router.php",
+            "line": 556,
+            "function": "createRoute",
+            "class": "Illuminate\\Routing\\Router",
+            "type": "->"
+        },
+        {
+            "file": "C:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-service-schedule\\vendor\\laravel\\framework\\src\\Illuminate\\Routing\\Router.php",
+            "line": 196,
+            "function": "addRoute",
+            "class": "Illuminate\\Routing\\Router",
+            "type": "->"
+        },
+        {
+            "file": "C:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-service-schedule\\vendor\\laravel\\framework\\src\\Illuminate\\Support\\Facades\\Facade.php",
+            "line": 364,
+            "function": "patch",
+            "class": "Illuminate\\Routing\\Router",
+            "type": "->"
+        },
+        {
+            "file": "C:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-phase6\\routes\\web.php",
+            "line": 744,
+            "function": "__callStatic",
+            "class": "Illuminate\\Support\\Facades\\Facade",
+            "type": "::"
+        },
+        {
+            "file": "C:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-service-schedule\\vendor\\laravel\\framework\\src\\Illuminate\\Routing\\Router.php",
+            "line": 524,
+            "function": "{closure:{closure:{closure:C:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-phase6\\routes\\web.php:376}:454}:552}",
+            "class": "Illuminate\\Routing\\RouteFileRegistrar",
+            "type": "->"
+        },
+        {
+            "file": "C:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-service-schedule\\vendor\\laravel\\framework\\src\\Illuminate\\Routing\\Router.php",
+            "line": 480,
+            "function": "loadRoutes",
+            "class": "Illuminate\\Routing\\Router",
+            "type": "->"
+        },
+        {
+            "file": "C:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-service-schedule\\vendor\\laravel\\framework\\src\\Illuminate\\Routing\\RouteRegistrar.php",
+            "line": 224,
+            "function": "group",
+            "class": "Illuminate\\Routing\\Router",
+            "type": "->"
+        }
+    ],
+    "report_markdown": "# ARK Exception Report\n\n## Report ID\n\n`49fbc5aa`\n\nUse on the VPS:\n\n```bash\nphp artisan errors:recent --id=49fbc5aa\n```\n\n## Summary\n\n- **Environment:** LOCAL\n- **Exception:** `UnexpectedValueException`\n- **Message:** Invalid route action: [App\\Ark\\Operations\\Work\\AdvisorFollowUpAssignController].\n\n## Request\n- **URL:** `GET http://127.0.0.1:8110`\n- **Staff:** guest\n- **IP:** 127.0.0.1\n- **User agent:** Symfony\n\n## Trace (first frames)\n\n```text\nC:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-service-schedule\\vendor\\laravel\\framework\\src\\Illuminate\\Routing\\RouteAction.php:47 Illuminate\\Routing\\RouteAction::makeInvokable()\nC:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-service-schedule\\vendor\\laravel\\framework\\src\\Illuminate\\Routing\\Route.php:202 Illuminate\\Routing\\RouteAction::parse()\nC:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-service-schedule\\vendor\\laravel\\framework\\src\\Illuminate\\Routing\\Route.php:183 Illuminate\\Routing\\Route->parseAction()\nC:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-service-schedule\\vendor\\laravel\\framework\\src\\Illuminate\\Routing\\Router.php:685 Illuminate\\Routing\\Route->__construct()\nC:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-service-schedule\\vendor\\laravel\\framework\\src\\Illuminate\\Routing\\Router.php:576 Illuminate\\Routing\\Router->newRoute()\nC:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-service-schedule\\vendor\\laravel\\framework\\src\\Illuminate\\Routing\\Router.php:556 Illuminate\\Routing\\Router->createRoute()\nC:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-service-schedule\\vendor\\laravel\\framework\\src\\Illuminate\\Routing\\Router.php:196 Illuminate\\Routing\\Router->addRoute()\nC:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-service-schedule\\vendor\\laravel\\framework\\src\\Illuminate\\Support\\Facades\\Facade.php:364 Illuminate\\Routing\\Router->patch()\nC:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-phase6\\routes\\web.php:744 Illuminate\\Support\\Facades\\Facade::__callStatic()\nC:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-service-schedule\\vendor\\laravel\\framework\\src\\Illuminate\\Routing\\Router.php:524 Illuminate\\Routing\\RouteFileRegistrar->{closure:{closure:{closure:C:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-phase6\\routes\\web.php:376}:454}:552}()\nC:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-service-schedule\\vendor\\laravel\\framework\\src\\Illuminate\\Routing\\Router.php:480 Illuminate\\Routing\\Router->loadRoutes()\nC:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-service-schedule\\vendor\\laravel\\framework\\src\\Illuminate\\Routing\\RouteRegistrar.php:224 Illuminate\\Routing\\Router->group()\n```\n"
+}

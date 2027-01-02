@@ -1,0 +1,46 @@
+[
+    {
+        "id": "1c45481a",
+        "filename": "2027-01-01T113019Z_1c45481a.json",
+        "reported_at": "2027-01-01T11:30:19+00:00",
+        "exception_class": "Illuminate\\View\\ViewException",
+        "exception_message": "Vite manifest not found at: C:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-phase6\\public\\build/manifest.json (View: C:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-phase6\\resources\\views\\components\\operations\\app.blade.php) (View: C:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-phase6\\resources\\views\\components\\operations\\app.blade.php)",
+        "status_code": null,
+        "url": "http://127.0.0.1:8120/app/today",
+        "route": "operations.today",
+        "user_email": "admin@ark.test"
+    },
+    {
+        "id": "2d7460ec",
+        "filename": "2027-01-01T071728Z_2d7460ec.json",
+        "reported_at": "2027-01-01T07:17:28+00:00",
+        "exception_class": "UnexpectedValueException",
+        "exception_message": "Invalid route action: [App\\Ark\\Operations\\Work\\AdvisorFollowUpAssignController].",
+        "status_code": null,
+        "url": "http://127.0.0.1:8110",
+        "route": null,
+        "user_email": null
+    },
+    {
+        "id": "49fbc5aa",
+        "filename": "2027-01-01T070920Z_49fbc5aa.json",
+        "reported_at": "2027-01-01T07:09:20+00:00",
+        "exception_class": "UnexpectedValueException",
+        "exception_message": "Invalid route action: [App\\Ark\\Operations\\Work\\AdvisorFollowUpAssignController].",
+        "status_code": null,
+        "url": "http://127.0.0.1:8110",
+        "route": null,
+        "user_email": null
+    },
+    {
+        "id": "e76e530f",
+        "filename": "2027-01-01T070806Z_e76e530f.json",
+        "reported_at": "2027-01-01T07:08:06+00:00",
+        "exception_class": "UnexpectedValueException",
+        "exception_message": "Invalid route action: [App\\Ark\\Operations\\Work\\AdvisorFollowUpAssignController].",
+        "status_code": null,
+        "url": "http://127.0.0.1:8110",
+        "route": null,
+        "user_email": null
+    }
+]

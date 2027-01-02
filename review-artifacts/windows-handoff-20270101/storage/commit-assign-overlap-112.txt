@@ -1,0 +1,5 @@
+Report the recorded bay overlap on phone assign.
+
+Bay 2 overlaps on the current day board. The assignment stays unsaved.
+
+Co-authored-by: Edward Soares Jr. <esoares9483@gmail.com>

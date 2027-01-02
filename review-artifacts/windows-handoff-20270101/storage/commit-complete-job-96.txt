@@ -1,0 +1,3 @@
+Show bay and honest verification labels on phone Complete job.
+
+The complete view now records bay beside the technician and lists wheel torque, brake pedal, and road test as not recorded when Core has no stored checks. Dictate and a per-job timer stay out of Core.

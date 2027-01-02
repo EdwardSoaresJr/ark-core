@@ -1,0 +1,1 @@
+Keep phone Diagnosis findings and Complete diagnosis on the first viewport.

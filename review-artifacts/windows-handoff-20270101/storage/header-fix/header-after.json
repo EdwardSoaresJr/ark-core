@@ -1,0 +1,223 @@
+[
+  {
+    "name": "workspace-desktop",
+    "route": "/app/repair-orders/1",
+    "status": 200,
+    "url": "http://127.0.0.1:8120/app/repair-orders/1",
+    "file": "C:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-phase6\\storage\\header-fix\\workspace-desktop-after.png",
+    "headers": {
+      "workspace": true,
+      "builder": false,
+      "identity": true,
+      "adaptive": true,
+      "inspection": false,
+      "job": false,
+      "release": false
+    },
+    "text": "Dashboard Time Clock OPERATIONS Shop Board Attention Schedule Check In Communications RECORDS Repair Orders Canned Jobs Vehicles Customers Contacts FINANCIALS Accounts Receivable BUSINESS Cockpit Reports Day Review Tech Production SYSTEM Stations & Phones Settings Search customers, vehicles or ROs... Repair Orders RO #1 Shop Board Review Notes Print Inbox AA ARK Admin 1 · Estimate L. 2018 Ford Estimate Shop Board LAYOUT FIXTURE SHOP Repair order #1 Building Estimate RO Builder Vehicle release Expand details Estimate Lee (555) 010-3011 2018 Ford Estimate Plate not recorded · Mileage not recorded · Bay not recorded VIN not recorded Due No due time Advisor ARK Admin Technician Unassigned History 0 Deferred 0 Alert Work Estimate Inspection Not Started Parts Recommendations 1 Communications History Dealer quote import is available from Tools and Parts. CUSTOMER CONCERN Reason for Visit Not recorded yet. Add RECOMMENDED WORK 2 scopes · 2 lines Show estimate totals 1 open recommendation CONCERN 1 Phase6 brakes $157.50 View job Set Priority Approved Not started Retail (Customer default) Tax & Fee Warranty NARRATIVE Edit Phase6 brakes No customer story or findings recorded yet. Faster with evidence? Open Inspection - photo and measurement beat prose alone. SCOPE LINES QTY/HRS PRICE SUBTOTAL FEES TAX TOTAL LABOR Phase6 inspect pads Edit Qty 1.00 • Price $150.00 1.00 $150.00 $150.00 $7.50 - $157.50 Canned Job Labor Part Note Sublet Photo CONCERN 2 Front wiper blades $173.25 View job Set Priority Pending Approval Not started Retail (Customer default) Tax & Fee Warranty NARRATIVE Edit F"
+  },
+  {
+    "name": "workspace-phone",
+    "route": "/app/repair-orders/1",
+    "status": 200,
+    "url": "http://127.0.0.1:8120/app/repair-orders/1",
+    "file": "C:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-phase6\\storage\\header-fix\\workspace-phone-after.png",
+    "headers": {
+      "workspace": true,
+      "builder": false,
+      "identity": true,
+      "adaptive": true,
+      "inspection": false,
+      "job": false,
+      "release": false
+    },
+    "text": "AA Shop Board LAYOUT FIXTURE SHOP RO #1 Building Estimate RO Builder Vehicle release View details Estimate Lee (555) 010-3011 2018 Ford Estimate Plate not recorded · Mileage not recorded · Bay not recorded VIN not recorded Due No due time Advisor ARK Admin Technician Unassigned History 0 Deferred 0 Alert Work Estimate Inspection Not Started Parts Recommendations 1 Communications History Dealer quote import is available from Tools and Parts. CUSTOMER CONCERN Reason for Visit Not recorded yet. Add RECOMMENDED WORK 2 scopes · 2 lines Show estimate totals 1 open recommendation Phase6 brakes Approved Phase6 inspect pads · Unassigned · Pending Labor · 1 hr $157.50 Parts · No parts recorded $0.00 Job subtotal $157.50 View job Work approved Start job Front wiper blades Recommended Replace front wiper blades · Unassigned · Pending Labor · 1 hr $173.25 Parts · No parts recorded $0.00 Job subtotal $173.25 View job Inspection View all 0 checked 41 remaining 0 attention 0 recorded findings · Inspection not started Approved subtotal Before taxes and fees $157.50 View totals Diagnosis Review estimate Work approved Repair verification Collect payment Visit complete Customer preview CONCERN 1 Phase6 brakes $157.50 View job Set Priority Approved Not started Retail (Customer default) Tax & Fee Warranty NARRATIVE Edit Phase6 brakes No customer story or findings recorded yet. Faster with evidence? Open Inspection - photo and measurement beat prose alone. LABOR Phase6 inspect pads Edit $157.50 Qty 1.00 • Price $150.00 QTY/HRS 1.00 PRICE $150.00 TOTAL $157.50 $150.00 + $7.50 shop fee Canned Job L"
+  },
+  {
+    "name": "workspace-tablet-portrait",
+    "route": "/app/repair-orders/1",
+    "status": 200,
+    "url": "http://127.0.0.1:8120/app/repair-orders/1",
+    "file": "C:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-phase6\\storage\\header-fix\\workspace-tablet-portrait-after.png",
+    "headers": {
+      "workspace": true,
+      "builder": false,
+      "identity": true,
+      "adaptive": true,
+      "inspection": false,
+      "job": false,
+      "release": false
+    },
+    "text": "Repair Orders RO #1 Shop Board Review Notes Print AA Shop Board LAYOUT FIXTURE SHOP RO #1 Building Estimate RO Builder Vehicle release View details Estimate Lee (555) 010-3011 2018 Ford Estimate Plate not recorded · Mileage not recorded · Bay not recorded VIN not recorded Due No due time Advisor ARK Admin Technician Unassigned History 0 Deferred 0 Alert Work Estimate Inspection Not Started Parts Recommendations 1 Communications History Dealer quote import is available from Tools and Parts. CUSTOMER CONCERN Reason for Visit Not recorded yet. Add RECOMMENDED WORK 2 scopes · 2 lines Show estimate totals 1 open recommendation CONCERN 1 Phase6 brakes $157.50 View job Set Priority Approved Not started Retail (Customer default) Tax & Fee Warranty NARRATIVE Edit Phase6 brakes No customer story or findings recorded yet. Faster with evidence? Open Inspection - photo and measurement beat prose alone. SCOPE LINES QTY/HRS PRICE SUBTOTAL FEES TAX TOTAL LABOR Phase6 inspect pads Edit Qty 1.00 • Price $150.00 1.00 $150.00 $150.00 $7.50 - $157.50 Canned Job Labor Part Note Sublet Photo CONCERN 2 Front wiper blades $173.25 View job Set Priority Pending Approval Not started Retail (Customer default) Tax & Fee Warranty NARRATIVE Edit Front wiper blades RECOMMENDATION Replace worn front wiper blades. Faster with evidence? Open Inspection - photo and measurement beat prose alone. SCOPE LINES QTY/HRS PRICE SUBTOTAL FEES TAX TOTAL LABOR Replace front wiper blades Edit Qty 1.00 • Price $165.00 1.00 $165.00 $165.00 $8.25 - $173.25 Canned Job Labor Part Note Sublet Photo Technician notes 0 No technic"
+  },
+  {
+    "name": "workspace-tablet-landscape",
+    "route": "/app/repair-orders/1",
+    "status": 200,
+    "url": "http://127.0.0.1:8120/app/repair-orders/1",
+    "file": "C:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-phase6\\storage\\header-fix\\workspace-tablet-landscape-after.png",
+    "headers": {
+      "workspace": true,
+      "builder": false,
+      "identity": true,
+      "adaptive": true,
+      "inspection": false,
+      "job": false,
+      "release": false
+    },
+    "text": "Dashboard Time Clock OPERATIONS Shop Board Attention Schedule Check In Communications RECORDS Repair Orders Canned Jobs Vehicles Customers Contacts FINANCIALS Accounts Receivable BUSINESS Cockpit Reports Day Review Tech Production SYSTEM Stations & Phones Settings Search customers, vehicles or ROs... Inbox AA 1 · Estimate L. 2018 Ford Estimate Shop Board LAYOUT FIXTURE SHOP Repair order #1 Building Estimate RO Builder Vehicle release Expand details Estimate Lee (555) 010-3011 2018 Ford Estimate Plate not recorded · Mileage not recorded · Bay not recorded VIN not recorded Due No due time Advisor ARK Admin Technician Unassigned History 0 Deferred 0 Alert Work Estimate Inspection Not Started Parts Recommendations 1 Communications History Dealer quote import is available from Tools and Parts. CUSTOMER CONCERN Reason for Visit Not recorded yet. Add RECOMMENDED WORK 2 scopes · 2 lines Show estimate totals 1 open recommendation CONCERN 1 Phase6 brakes $157.50 View job Set Priority Approved Not started Retail (Customer default) Tax & Fee Warranty NARRATIVE Edit Phase6 brakes No customer story or findings recorded yet. Faster with evidence? Open Inspection - photo and measurement beat prose alone. SCOPE LINES QTY/HRS PRICE SUBTOTAL FEES TAX TOTAL LABOR Phase6 inspect pads Edit Qty 1.00 • Price $150.00 1.00 $150.00 $150.00 $7.50 - $157.50 Canned Job Labor Part Note Sublet Photo CONCERN 2 Front wiper blades $173.25 View job Set Priority Pending Approval Not started Retail (Customer default) Tax & Fee Warranty NARRATIVE Edit Front wiper blades RECOMMENDATION Replace worn front wiper bl"
+  },
+  {
+    "name": "builder-desktop",
+    "route": "/app/repair-orders/1?view=builder",
+    "status": 200,
+    "url": "http://127.0.0.1:8120/app/repair-orders/1?view=builder",
+    "file": "C:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-phase6\\storage\\header-fix\\builder-desktop-after.png",
+    "headers": {
+      "workspace": true,
+      "builder": true,
+      "identity": true,
+      "adaptive": true,
+      "inspection": false,
+      "job": false,
+      "release": false
+    },
+    "text": "Dashboard Time Clock OPERATIONS Shop Board Attention Schedule Check In Communications RECORDS Repair Orders Canned Jobs Vehicles Customers Contacts FINANCIALS Accounts Receivable BUSINESS Cockpit Reports Day Review Tech Production SYSTEM Stations & Phones Settings Search customers, vehicles or ROs... Repair Orders RO #1 Shop Board Review Notes Print Inbox AA ARK Admin 1 · Estimate L. 2018 Ford Estimate Repair order workspace LAYOUT FIXTURE SHOP RO Builder · #1 Repair order #1 Building Estimate Preview Authorization review Send estimate Expand details Estimate Lee (555) 010-3011 2018 Ford Estimate Plate not recorded · Mileage not recorded · Bay not recorded VIN not recorded Due No due time Advisor ARK Admin Technician Unassigned History 0 Deferred 0 Alert Retail Estimate Lee 2018 Ford Estimate Mileage not recorded ARK Admin Estimate Work Inspection Not Started Parts Recommendations 1 Communications History Dealer quote import is available from Tools and Parts. Jobs 2 Canned jobs Add job Phase6 brakes Approved $157.50 Customer concern Not recorded yet. DESCRIPTION QTY / HRS RATE TOTAL Phase6 inspect pads 1 $150.00 $150.00 Edit + Labor + Part + Sublet + Note Front wiper blades Recommended $173.25 Customer concern Not recorded yet. DESCRIPTION QTY / HRS RATE TOTAL Replace front wiper blades 1 $165.00 $165.00 Edit + Labor + Part + Sublet + Note CUSTOMER CONCERN Reason for Visit Not recorded yet. Add RECOMMENDED WORK 2 scopes · 2 lines Show estimate totals 1 open recommendation CONCERN 1 Phase6 brakes $157.50 View job Set Priority Approved Not started Retail (Customer default) Ta"
+  },
+  {
+    "name": "builder-phone",
+    "route": "/app/repair-orders/1?view=builder",
+    "status": 200,
+    "url": "http://127.0.0.1:8120/app/repair-orders/1?view=builder",
+    "file": "C:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-phase6\\storage\\header-fix\\builder-phone-after.png",
+    "headers": {
+      "workspace": true,
+      "builder": true,
+      "identity": true,
+      "adaptive": true,
+      "inspection": false,
+      "job": false,
+      "release": false
+    },
+    "text": "AA Repair order workspace LAYOUT FIXTURE SHOP RO Builder · #1 Repair order #1 Building Estimate Preview Authorization review Send estimate View details Estimate Lee (555) 010-3011 2018 Ford Estimate Plate not recorded · Mileage not recorded · Bay not recorded VIN not recorded Due No due time Advisor ARK Admin Technician Unassigned History 0 Deferred 0 Alert Retail Estimate Lee 2018 Ford Estimate Mileage not recorded ARK Admin Estimate Work Inspection Not Started Parts Recommendations 1 Communications History Dealer quote import is available from Tools and Parts. Jobs 2 Canned jobs Add job Phase6 brakes Approved $157.50 Customer concern Not recorded yet. DESCRIPTION QTY / HRS RATE TOTAL Phase6 inspect pads 1 $150.00 $150.00 Edit + Labor + Part + Sublet + Note Front wiper blades Recommended $173.25 Customer concern Not recorded yet. DESCRIPTION QTY / HRS RATE TOTAL Replace front wiper blades 1 $165.00 $165.00 Edit + Labor + Part + Sublet + Note CUSTOMER CONCERN Reason for Visit Not recorded yet. Add RECOMMENDED WORK 2 scopes · 2 lines Show estimate totals 1 open recommendation Phase6 brakes Approved Phase6 inspect pads · Unassigned · Pending Labor · 1 hr $157.50 Parts · No parts recorded $0.00 Job subtotal $157.50 View job Work approved Start job Front wiper blades Recommended Replace front wiper blades · Unassigned · Pending Labor · 1 hr $173.25 Parts · No parts recorded $0.00 Job subtotal $173.25 View job Inspection View all 0 checked 41 remaining 0 attention 0 recorded findings · Inspection not started Approved subtotal Before taxes and fees $157.50 View totals Diagnosis R"
+  },
+  {
+    "name": "authorization-desktop",
+    "route": "/app/repair-orders/1?view=builder&panel=authorization",
+    "status": 200,
+    "url": "http://127.0.0.1:8120/app/repair-orders/1?view=builder&panel=authorization",
+    "file": "C:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-phase6\\storage\\header-fix\\authorization-desktop-after.png",
+    "headers": {
+      "workspace": true,
+      "builder": true,
+      "identity": true,
+      "adaptive": true,
+      "inspection": false,
+      "job": false,
+      "release": false
+    },
+    "text": "Dashboard Time Clock OPERATIONS Shop Board Attention Schedule Check In Communications RECORDS Repair Orders Canned Jobs Vehicles Customers Contacts FINANCIALS Accounts Receivable BUSINESS Cockpit Reports Day Review Tech Production SYSTEM Stations & Phones Settings Search customers, vehicles or ROs... Repair Orders RO #1 Shop Board Review Notes Print Inbox AA ARK Admin 1 · Estimate L. 2018 Ford Estimate RO #1 · Estimate Lee Authorization review 2018 Ford Estimate Version 3 · Customer portal Close Decisions by job Before tax All 2 Approved 1 Deferred 0 Declined 0 Phase6 brakes Customer concern not recorded Approved $157.50 Front wiper blades Customer concern not recorded Pending Approval $173.25 Only approved work is released. Portal history No customer approval has been recorded yet. Approved subtotal $157.50 Tax $0.00 Estimate total $157.50 Close View approved work Repair order workspace LAYOUT FIXTURE SHOP RO Builder · #1 Repair order #1 Building Estimate Preview Authorization review Send estimate Expand details Estimate Lee (555) 010-3011 2018 Ford Estimate Plate not recorded · Mileage not recorded · Bay not recorded VIN not recorded Due No due time Advisor ARK Admin Technician Unassigned History 0 Deferred 0 Alert Retail Estimate Lee 2018 Ford Estimate Mileage not recorded ARK Admin Estimate Work Inspection Not Started Parts Recommendations 1 Communications History Dealer quote import is available from Tools and Parts. Jobs 2 Canned jobs Add job Phase6 brakes Approved $157.50 Customer concern Not recorded yet. DESCRIPTION QTY / HRS RATE TOTAL Phase6 inspect pads 1 $150.0"
+  },
+  {
+    "name": "inspection-desktop",
+    "route": "/app/repair-orders/1/inspection",
+    "status": 200,
+    "url": "http://127.0.0.1:8120/app/repair-orders/1/inspection",
+    "file": "C:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-phase6\\storage\\header-fix\\inspection-desktop-after.png",
+    "headers": {
+      "workspace": true,
+      "builder": false,
+      "identity": true,
+      "adaptive": true,
+      "inspection": true,
+      "job": false,
+      "release": false
+    },
+    "text": "Dashboard Time Clock OPERATIONS Shop Board Attention Schedule Check In Communications RECORDS Repair Orders Canned Jobs Vehicles Customers Contacts FINANCIALS Accounts Receivable BUSINESS Cockpit Reports Day Review Tech Production SYSTEM Stations & Phones Settings Search customers, vehicles or ROs... Inbox AA ARK Admin 1 · Estimate L. 2018 Ford Estimate Shop Board LAYOUT FIXTURE SHOP Repair order #1 Building Estimate RO Builder Vehicle release Expand details Estimate Lee (555) 010-3011 2018 Ford Estimate Plate not recorded · Mileage not recorded · Bay not recorded VIN not recorded Due No due time Advisor ARK Admin Technician Unassigned History 0 Deferred 0 Alert RO #1 · 0 of 41 checked · 41 remaining Inspection 2018 Ford Estimate Estimate Lee · Mileage not recorded Bay not recorded Review inspection Preview Standard Vehicle Inspection 0 of 41 checked · 41 remaining STANDARD VEHICLE INSPECTION Section Walk 0 of 41 · 41 remaining All Remaining 41 Coverage CORNER INSPECTION ○ Rear Axle 0/1 ○ Left Front 0/6 ○ Left Rear 0/3 ○ Right Rear 0/3 ○ Right Front 0/6 ○ Brake Fluid & Parking Brake 0/2 ON THE LIFT ○ Under Vehicle 0/8 BACK ON THE GROUND ○ Under Hood & Electrical 0/6 ○ Exterior & Safety 0/4 ROAD TEST OPTIONAL ○ Road / Operational 0/2 41 points remaining Corner Inspection ○ Rear Axle Not started · 0/1 Rear axle brake type Disc Drum ○ Left Front Not started · 0/6 ○ Left Rear Not started · 0/3 ○ Right Rear Not started · 0/3 ○ Right Front Not started · 0/6 ○ Brake Fluid & Parking Brake Not started · 0/2 On the Lift ○ Under Vehicle Not started · 0/8 Back on the Ground ○ Under Hoo"
+  },
+  {
+    "name": "inspection-phone",
+    "route": "/app/repair-orders/1/inspection",
+    "status": 200,
+    "url": "http://127.0.0.1:8120/app/repair-orders/1/inspection",
+    "file": "C:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-phase6\\storage\\header-fix\\inspection-phone-after.png",
+    "headers": {
+      "workspace": true,
+      "builder": false,
+      "identity": true,
+      "adaptive": true,
+      "inspection": true,
+      "job": false,
+      "release": false
+    },
+    "text": "AA Shop Board LAYOUT FIXTURE SHOP RO #1 Building Estimate RO Builder Vehicle release View details Estimate Lee (555) 010-3011 2018 Ford Estimate Plate not recorded · Mileage not recorded · Bay not recorded VIN not recorded Due No due time Advisor ARK Admin Technician Unassigned History 0 Deferred 0 Alert RO #1 Inspection 2018 Ford Estimate Estimate Lee · Mileage not recorded Bay not recorded Review inspection Preview Standard Vehicle Inspection 0 of 41 checked · 41 remaining STANDARD VEHICLE INSPECTION Section Walk 0 of 41 · 41 remaining All Remaining 41 Corner Inspection ○ Rear Axle Not started · 0/1 Rear axle brake type Disc Drum ○ Left Front Not started · 0/6 ○ Left Rear Not started · 0/3 ○ Right Rear Not started · 0/3 ○ Right Front Not started · 0/6 ○ Brake Fluid & Parking Brake Not started · 0/2 On the Lift ○ Under Vehicle Not started · 0/8 Back on the Ground ○ Under Hood & Electrical Not started · 0/6 ○ Exterior & Safety Not started · 0/4 Road Test Only when the concern, diagnosis, or verification needs it - not required for every visit. ○ Road / Operational Not started · 0/2 Check remaining 41 → Review inspection 0 of 41 checked 0 Passed 0 Monitor 0 Attention FLAGGED FINDINGS No monitor or attention items are recorded yet. View all items Record inspection findings before sharing a portal link. Other Findings See something that wasn't covered above? Add it here. Add Finding Add Finding RO #1 · VIN not recorded · Estimate Lee · 2018 Ford Estimate + Add Work + Add Document Customer Display Print Dashboard Shop Board Schedule Inbox More"
+  },
+  {
+    "name": "job-desktop",
+    "route": "/app/repair-orders/1/jobs/1",
+    "status": 200,
+    "url": "http://127.0.0.1:8120/app/repair-orders/1/jobs/1",
+    "file": "C:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-phase6\\storage\\header-fix\\job-desktop-after.png",
+    "headers": {
+      "workspace": true,
+      "builder": false,
+      "identity": true,
+      "adaptive": true,
+      "inspection": false,
+      "job": true,
+      "release": false
+    },
+    "text": "Dashboard Time Clock OPERATIONS Shop Board Attention Schedule Check In Communications RECORDS Repair Orders Canned Jobs Vehicles Customers Contacts FINANCIALS Accounts Receivable BUSINESS Cockpit Reports Day Review Tech Production SYSTEM Stations & Phones Settings Search customers, vehicles or ROs... Inbox AA ARK Admin 1 · Estimate L. 2018 Ford Estimate Shop Board LAYOUT FIXTURE SHOP Repair order #1 Building Estimate RO Builder Vehicle release Expand details Estimate Lee (555) 010-3011 2018 Ford Estimate Plate not recorded · Mileage not recorded · Bay not recorded VIN not recorded Due No due time Advisor ARK Admin Technician Unassigned History 0 Deferred 0 Alert Technician Assigned technician Assign tech… Demo Technician Save technician Mileage Mileage in Mileage out Save mileage Job details Edit Phase6 brakes Jobs on this repair order Phase6 brakes Front wiper blades Add job Canned jobs and inspection imports stay on the existing repair-order path. Adding a job here uses the existing concern endpoint and does not change other jobs. Job Customer concern Add job Canned jobs Search canned jobs Search Linked inspection Open inspection Not Started No recorded findings yet. Open the inspection to record measurements and media. Labor $157.50 Phase6 inspect pads 1 billed hrs · 1 entered hrs · $150.00/hr $157.50 Description Billed hours Entered hours Rate Labor category Comeback Courtesy Diagnostic Fabrication Mechanical Programming RepairPal Warranty - Other Hours override reason Rate override reason Select reason if the rate differs from policy Competitive Match Menu / package pr"
+  },
+  {
+    "name": "job-phone",
+    "route": "/app/repair-orders/1/jobs/1",
+    "status": 200,
+    "url": "http://127.0.0.1:8120/app/repair-orders/1/jobs/1",
+    "file": "C:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-phase6\\storage\\header-fix\\job-phone-after.png",
+    "headers": {
+      "workspace": true,
+      "builder": false,
+      "identity": true,
+      "adaptive": true,
+      "inspection": false,
+      "job": true,
+      "release": false
+    },
+    "text": "AA Shop Board LAYOUT FIXTURE SHOP RO #1 Building Estimate RO Builder Vehicle release View details Estimate Lee (555) 010-3011 2018 Ford Estimate Plate not recorded · Mileage not recorded · Bay not recorded VIN not recorded Due No due time Advisor ARK Admin Technician Unassigned History 0 Deferred 0 Alert RO #1 Phase6 brakes Approved Estimate Lee · 2018 Ford Estimate Pending · Unassigned Bay not recorded · Due not recorded Job details Edit Phase6 brakes Time Clock Labor $157.50 Phase6 inspect pads 1 hrs × $150.00/hr $157.50 Parts $0.00 No part lines on this job. Approved subtotal $157.50 Linked inspection No recorded findings yet. Technician notes Add note No technician notes on this job. Technician Assigned technician Assign tech… Demo Technician Save technician Mileage Mileage in Mileage out Save mileage Job details Edit Phase6 brakes Jobs on this repair order Phase6 brakes Front wiper blades Add job Canned jobs and inspection imports stay on the existing repair-order path. Adding a job here uses the existing concern endpoint and does not change other jobs. Job Customer concern Add job Canned jobs Search canned jobs Search Linked inspection Open inspection Not Started No recorded findings yet. Open the inspection to record measurements and media. Labor $157.50 Phase6 inspect pads 1 billed hrs · 1 entered hrs · $150.00/hr $157.50 Description Billed hours Entered hours Rate Labor category Comeback Courtesy Diagnostic Fabrication Mechanical Programming RepairPal Warranty - Other Hours override reason Rate override reason Select reason if the rate differs from policy Competiti"
+  },
+  {
+    "name": "release-desktop",
+    "route": "/app/repair-orders/1/release",
+    "status": 200,
+    "url": "http://127.0.0.1:8120/app/repair-orders/1/release",
+    "file": "C:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-phase6\\storage\\header-fix\\release-desktop-after.png",
+    "headers": {
+      "workspace": true,
+      "builder": false,
+      "identity": true,
+      "adaptive": true,
+      "inspection": false,
+      "job": false,
+      "release": true
+    },
+    "text": "Dashboard Time Clock OPERATIONS Shop Board Attention Schedule Check In Communications RECORDS Repair Orders Canned Jobs Vehicles Customers Contacts FINANCIALS Accounts Receivable BUSINESS Cockpit Reports Day Review Tech Production SYSTEM Stations & Phones Settings Search customers, vehicles or ROs... Inbox AA ARK Admin 1 · Estimate L. 2018 Ford Estimate Shop Board LAYOUT FIXTURE SHOP Repair order #1 Building Estimate RO Builder Vehicle release Expand details Estimate Lee (555) 010-3011 2018 Ford Estimate Plate not recorded · Mileage not recorded · Bay not recorded VIN not recorded Due No due time Advisor ARK Admin Technician Unassigned History 0 Deferred 0 Alert Quality control 0/1 Phase6 brakes Pending › Invoice Not issued Balance due $0.00 Open payment workspace Pickup checklist Customer identity confirmed Not confirmed Repairs reviewed with Estimate Not confirmed Picked up by Advisor · ARK Admin Mileage out Enter mileage out before quality check or vehicle release. Mileage out Save mileage out Release or close Close · Paid Close · On account Close · Lost Lost reason Choose lost reason if closing lost No response Price declined Vehicle sold Went elsewhere Diagnostic only Not economical to repair Duplicate / cleanup Other Lost reason note Confirm after handing over the keys. Payment and repair-order closure stay separate. Record payment before releasing the vehicle. Confirm vehicle release Back to RO RO #1 · VIN not recorded · Estimate Lee · 2018 Ford Estimate Building Estimate Advisor + Add Work + Add Document Customer Display Print"
+  },
+  {
+    "name": "release-phone",
+    "route": "/app/repair-orders/1/release",
+    "status": 200,
+    "url": "http://127.0.0.1:8120/app/repair-orders/1/release",
+    "file": "C:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-phase6\\storage\\header-fix\\release-phone-after.png",
+    "headers": {
+      "workspace": true,
+      "builder": false,
+      "identity": true,
+      "adaptive": true,
+      "inspection": false,
+      "job": false,
+      "release": true
+    },
+    "text": "AA Shop Board LAYOUT FIXTURE SHOP RO #1 Building Estimate RO Builder Vehicle release View details Estimate Lee (555) 010-3011 2018 Ford Estimate Plate not recorded · Mileage not recorded · Bay not recorded VIN not recorded Due No due time Advisor ARK Admin Technician Unassigned History 0 Deferred 0 Alert Back to RO #1 Quality control 0/1 Phase6 brakes Pending › Invoice Not issued Balance due $0.00 Open payment workspace Pickup checklist Customer identity confirmed Not confirmed Repairs reviewed with Estimate Not confirmed Picked up by Advisor · ARK Admin Mileage out Enter mileage out before quality check or vehicle release. Mileage out Save mileage out Release or close Close · Paid Close · On account Close · Lost Lost reason Choose lost reason if closing lost No response Price declined Vehicle sold Went elsewhere Diagnostic only Not economical to repair Duplicate / cleanup Other Lost reason note Confirm after handing over the keys. Payment and repair-order closure stay separate. Record payment before releasing the vehicle. Confirm vehicle release Back to RO RO #1 · VIN not recorded · Estimate Lee · 2018 Ford Estimate + Add Work + Add Document Customer Display Print Dashboard Shop Board Schedule Inbox More"
+  }
+]

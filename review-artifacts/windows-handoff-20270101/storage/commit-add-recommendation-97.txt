@@ -1,0 +1,3 @@
+Show Other options and Back to completion on phone Add recommendation.
+
+The phone screen now lists New finding, Canned job, and Deferred work, and keeps Back to completion on the first viewport. Existing canned, custom, and deferred records stay below that action.

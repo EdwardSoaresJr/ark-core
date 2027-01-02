@@ -1,0 +1,3 @@
+Keep phone finding and review actions from covering the recorded work.
+
+Document finding now keeps Finding visible and leaves Review recommendation below Photos and video. Review recommendation now shows Send to advisor and Edit without covering the authorization notice. Dictate stays out of Core.

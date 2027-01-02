@@ -1,0 +1,7 @@
+Match approved titles and restore portal Price details.
+
+Vehicle check-in and Appointment details are the approved page titles.
+The phone day board includes the Bays tab. Portal estimates keep the
+Price details control.
+
+Co-authored-by: Edward Soares Jr. <esoares9483@gmail.com>

@@ -1,0 +1,3 @@
+Show labor hours on the phone review estimate.
+
+The recommended work now lists Labor hours from the recorded concern lines. Additional work stays unauthorized until the customer decides.

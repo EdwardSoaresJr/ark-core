@@ -1,0 +1,1 @@
+Keep phone Collect payment totals and Issue invoice on the first viewport.

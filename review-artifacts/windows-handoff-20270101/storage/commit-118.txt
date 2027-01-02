@@ -1,0 +1,1 @@
+Keep phone Vehicle check-in Odometer, VIN, photos, and Open Repair Order on the first viewport.

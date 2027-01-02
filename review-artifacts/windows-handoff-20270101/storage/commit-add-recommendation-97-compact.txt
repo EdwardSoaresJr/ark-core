@@ -1,0 +1,3 @@
+Keep phone Add recommendation on the first viewport.
+
+Other options and Back to completion now stay on the first phone viewport. Canned job and Deferred work open from those rows. The local job still has no inspection findings or canned jobs.

@@ -1,0 +1,105 @@
+{
+    "id": "1c45481a",
+    "filename": "2027-01-01T113019Z_1c45481a.json",
+    "reported_at": "2027-01-01T11:30:19+00:00",
+    "exception_class": "Illuminate\\View\\ViewException",
+    "exception_message": "Vite manifest not found at: C:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-phase6\\public\\build/manifest.json (View: C:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-phase6\\resources\\views\\components\\operations\\app.blade.php) (View: C:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-phase6\\resources\\views\\components\\operations\\app.blade.php)",
+    "status_code": null,
+    "environment": "local",
+    "url": "http://127.0.0.1:8120/app/today",
+    "method": "GET",
+    "route": "operations.today",
+    "user_id": 1,
+    "user_email": "admin@ark.test",
+    "ip": "127.0.0.1",
+    "referer": "http://127.0.0.1:8120/app/login",
+    "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/149.0.0.0 Safari/537.36",
+    "input": [],
+    "trace": [
+        {
+            "file": "C:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-phase6\\vendor\\laravel\\framework\\src\\Illuminate\\View\\Engines\\PhpEngine.php",
+            "line": 59,
+            "function": "handleViewException",
+            "class": "Illuminate\\View\\Engines\\CompilerEngine",
+            "type": "->"
+        },
+        {
+            "file": "C:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-phase6\\vendor\\laravel\\framework\\src\\Illuminate\\View\\Engines\\CompilerEngine.php",
+            "line": 76,
+            "function": "evaluatePath",
+            "class": "Illuminate\\View\\Engines\\PhpEngine",
+            "type": "->"
+        },
+        {
+            "file": "C:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-phase6\\vendor\\laravel\\framework\\src\\Illuminate\\View\\View.php",
+            "line": 208,
+            "function": "get",
+            "class": "Illuminate\\View\\Engines\\CompilerEngine",
+            "type": "->"
+        },
+        {
+            "file": "C:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-phase6\\vendor\\laravel\\framework\\src\\Illuminate\\View\\View.php",
+            "line": 191,
+            "function": "getContents",
+            "class": "Illuminate\\View\\View",
+            "type": "->"
+        },
+        {
+            "file": "C:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-phase6\\vendor\\laravel\\framework\\src\\Illuminate\\View\\View.php",
+            "line": 160,
+            "function": "renderContents",
+            "class": "Illuminate\\View\\View",
+            "type": "->"
+        },
+        {
+            "file": "C:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-phase6\\vendor\\laravel\\framework\\src\\Illuminate\\Http\\Response.php",
+            "line": 82,
+            "function": "render",
+            "class": "Illuminate\\View\\View",
+            "type": "->"
+        },
+        {
+            "file": "C:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-phase6\\vendor\\laravel\\framework\\src\\Illuminate\\Http\\Response.php",
+            "line": 40,
+            "function": "setContent",
+            "class": "Illuminate\\Http\\Response",
+            "type": "->"
+        },
+        {
+            "file": "C:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-phase6\\vendor\\laravel\\framework\\src\\Illuminate\\Routing\\Router.php",
+            "line": 939,
+            "function": "__construct",
+            "class": "Illuminate\\Http\\Response",
+            "type": "->"
+        },
+        {
+            "file": "C:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-phase6\\vendor\\laravel\\framework\\src\\Illuminate\\Routing\\Router.php",
+            "line": 906,
+            "function": "toResponse",
+            "class": "Illuminate\\Routing\\Router",
+            "type": "::"
+        },
+        {
+            "file": "C:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-phase6\\vendor\\laravel\\framework\\src\\Illuminate\\Routing\\Router.php",
+            "line": 821,
+            "function": "prepareResponse",
+            "class": "Illuminate\\Routing\\Router",
+            "type": "->"
+        },
+        {
+            "file": "C:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-phase6\\vendor\\laravel\\framework\\src\\Illuminate\\Pipeline\\Pipeline.php",
+            "line": 180,
+            "function": "{closure:Illuminate\\Routing\\Router::runRouteWithinStack():821}",
+            "class": "Illuminate\\Routing\\Router",
+            "type": "->"
+        },
+        {
+            "file": "C:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-phase6\\app\\Http\\Middleware\\RecordStaffFrontDoorLanding.php",
+            "line": 20,
+            "function": "{closure:Illuminate\\Pipeline\\Pipeline::prepareDestination():178}",
+            "class": "Illuminate\\Pipeline\\Pipeline",
+            "type": "->"
+        }
+    ],
+    "report_markdown": "# ARK Exception Report\n\n## Report ID\n\n`1c45481a`\n\nUse on the VPS:\n\n```bash\nphp artisan errors:recent --id=1c45481a\n```\n\n## Summary\n\n- **Environment:** LOCAL\n- **Exception:** `Illuminate\\View\\ViewException`\n- **Message:** Vite manifest not found at: C:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-phase6\\public\\build/manifest.json (View: C:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-phase6\\resources\\views\\components\\operations\\app.blade.php) (View: C:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-phase6\\resources\\views\\components\\operations\\app.blade.php)\n\n## Request\n- **URL:** `GET http://127.0.0.1:8120/app/today`\n- **Route:** `operations.today`\n- **Staff:** admin@ark.test (#1)\n- **IP:** 127.0.0.1\n- **Referer:** http://127.0.0.1:8120/app/login\n- **User agent:** Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/149.0.0.0 Safari/537.36\n\n## Trace (first frames)\n\n```text\nC:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-phase6\\vendor\\laravel\\framework\\src\\Illuminate\\View\\Engines\\PhpEngine.php:59 Illuminate\\View\\Engines\\CompilerEngine->handleViewException()\nC:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-phase6\\vendor\\laravel\\framework\\src\\Illuminate\\View\\Engines\\CompilerEngine.php:76 Illuminate\\View\\Engines\\PhpEngine->evaluatePath()\nC:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-phase6\\vendor\\laravel\\framework\\src\\Illuminate\\View\\View.php:208 Illuminate\\View\\Engines\\CompilerEngine->get()\nC:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-phase6\\vendor\\laravel\\framework\\src\\Illuminate\\View\\View.php:191 Illuminate\\View\\View->getContents()\nC:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-phase6\\vendor\\laravel\\framework\\src\\Illuminate\\View\\View.php:160 Illuminate\\View\\View->renderContents()\nC:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-phase6\\vendor\\laravel\\framework\\src\\Illuminate\\Http\\Response.php:82 Illuminate\\View\\View->render()\nC:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-phase6\\vendor\\laravel\\framework\\src\\Illuminate\\Http\\Response.php:40 Illuminate\\Http\\Response->setContent()\nC:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-phase6\\vendor\\laravel\\framework\\src\\Illuminate\\Routing\\Router.php:939 Illuminate\\Http\\Response->__construct()\nC:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-phase6\\vendor\\laravel\\framework\\src\\Illuminate\\Routing\\Router.php:906 Illuminate\\Routing\\Router::toResponse()\nC:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-phase6\\vendor\\laravel\\framework\\src\\Illuminate\\Routing\\Router.php:821 Illuminate\\Routing\\Router->prepareResponse()\nC:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-phase6\\vendor\\laravel\\framework\\src\\Illuminate\\Pipeline\\Pipeline.php:180 Illuminate\\Routing\\Router->{closure:Illuminate\\Routing\\Router::runRouteWithinStack():821}()\nC:\\Projects\\ark-ecosystem\\postgresql-sync\\ark-core-phase6\\app\\Http\\Middleware\\RecordStaffFrontDoorLanding.php:20 Illuminate\\Pipeline\\Pipeline->{closure:Illuminate\\Pipeline\\Pipeline::prepareDestination():178}()\n```\n"
+}

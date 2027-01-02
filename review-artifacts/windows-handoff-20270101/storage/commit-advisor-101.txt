@@ -1,0 +1,3 @@
+Show advisor next steps as stacked choice rows.
+
+Advisor review now lists Open estimate add-on or Build estimate, Ask for clarification, and Keep on file as choice rows with the existing actions. Keeping a recommendation on file still does not record a customer decision.

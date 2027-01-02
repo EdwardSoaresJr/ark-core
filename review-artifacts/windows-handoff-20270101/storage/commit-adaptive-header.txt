@@ -1,0 +1,3 @@
+Keep one expandable repair order header and sticky workspace tabs.
+
+Desktop expands the shared header in place, phones open section details in a bottom sheet, and the persistent footer keeps repair order identification after the header scrolls away.

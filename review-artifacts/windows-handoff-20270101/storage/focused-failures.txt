@@ -1,0 +1,4 @@
+tests/Feature/Operations/RepairOrderMileageTest.php::RO header mileage In and Out are single whole-area buttons with no nested controls (#216)
+tests/Feature/Operations/RepairOrderRailScrollTest.php::a rail taller than the space above the dock scrolls on its own from lg, with its tabs and summary pinned
+tests/Feature/Operations/RepairOrderShowQueryCompositionTest.php::ro show query composition report captures categorized query counts
+tests/Feature/Operations/RepairOrderShowQueryCompositionTest.php::ro show view composers are projected from page context

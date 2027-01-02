@@ -1,0 +1,5 @@
+Show the recorded follow-up status instead of a hardcoded Deferred badge.
+
+The live Front wiper blades recommendation stays Recommended. No customer decision or follow-up was recorded.
+
+Co-authored-by: Edward Soares Jr. <esoares9483@gmail.com>

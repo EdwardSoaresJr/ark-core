@@ -1,0 +1,3 @@
+Keep phone repair order Communications readable and phone job Complete job on the first viewport.
+
+Co-authored-by: Edward Soares Jr. <esoares9483@gmail.com>

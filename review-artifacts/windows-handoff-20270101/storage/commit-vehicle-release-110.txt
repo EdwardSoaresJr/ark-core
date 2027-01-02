@@ -1,0 +1,5 @@
+Show Back to RO 1 on phone vehicle release.
+
+The vehicle stays unreleased. The invoice stays not issued. The job stays Pending.
+
+Co-authored-by: Edward Soares Jr. <esoares9483@gmail.com>

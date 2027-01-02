@@ -1,0 +1,3 @@
+Keep phone repair verification checks visible without overlap.
+
+Verify repair now shows wheel torque, brake pedal, and road test as not recorded on the first viewport. Review invoice no longer covers those rows. Core still does not store those checks.

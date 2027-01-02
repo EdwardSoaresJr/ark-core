@@ -1,0 +1,1 @@
+Keep phone repair order Inspection and Approved subtotal on the first viewport.

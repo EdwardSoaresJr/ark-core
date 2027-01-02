@@ -1,0 +1,3 @@
+Show honest verification labels and stacked advisor next steps.
+
+Repair verification now lists wheel torque, brake pedal, and road test as not recorded. Advisor review stacks the existing next-step actions. Mockup completed checks stay absent because Core does not store them.

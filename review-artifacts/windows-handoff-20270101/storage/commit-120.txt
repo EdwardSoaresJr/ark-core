@@ -1,0 +1,1 @@
+Keep phone Review estimate totals and Send for approval on the first viewport.

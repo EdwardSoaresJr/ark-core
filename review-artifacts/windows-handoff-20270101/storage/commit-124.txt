@@ -1,0 +1,1 @@
+Keep phone Visit complete summary and Back to schedule on the first viewport.

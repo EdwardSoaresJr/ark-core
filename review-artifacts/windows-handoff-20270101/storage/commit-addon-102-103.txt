@@ -1,0 +1,3 @@
+Keep phone estimate add-on and customer preview totals closer to the first viewport.
+
+Estimate add-on now keeps the proposed line and add-on subtotal with the RO summary. Customer preview keeps existing approvals, proposed work, and additional total without the longer intro paragraph.

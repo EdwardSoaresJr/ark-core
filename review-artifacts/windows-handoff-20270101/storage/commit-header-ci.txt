@@ -1,0 +1,3 @@
+Keep inspection markup Tabler-clean and one VIN phonetic list.
+
+The adaptive header no longer renders legacy ops classes on inspection. The dock keeps the only VIN phonetic list. The builder header no longer shows a Saved badge.
