@@ -6,6 +6,9 @@
     $docked = (bool) ($docked ?? false);
     $estimatingTools = $estimatingTools ?? null;
     $footerWorkspaceFallback = $footerWorkspaceFallback ?? null;
+    $footerShortLabels = ($footerSummaryToggle ?? false)
+        ? ['+ Add Document' => '+ Document', 'Customer Display' => 'Display']
+        : [];
     $printItems = App\Ark\Operations\RepairOrders\RepairOrderPrintMenuProjection::items(
         $repairOrder,
         $financial ?? null,
@@ -89,18 +92,20 @@
                         href="{{ $footerWorkspaceFallback }}"
                         class="btn btn-ghost-secondary btn-sm"
                         @if ($action->title) title="{{ $action->title }}" @endif
+                        @isset($footerShortLabels[$action->label]) aria-label="{{ $action->label }}" @endisset
                     >
-                        {{ $action->label }}
+                        @isset($footerShortLabels[$action->label])<span class="ark-ro-footer-full">{{ $action->label }}</span><span class="ark-ro-footer-short" aria-hidden="true">{{ $footerShortLabels[$action->label] }}</span>@else{{ $action->label }}@endisset
                     </a>
                 @elseif ($action->opensModal)
                     <button
                         type="button"
                         class="btn btn-ghost-secondary btn-sm"
                         @if ($action->title) title="{{ $action->title }}" @endif
+                        @isset($footerShortLabels[$action->label]) aria-label="{{ $action->label }}" @endisset
                         data-workspace-modal-trigger="{{ $action->modalTask }}"
                         @click="window.dispatchEvent(new CustomEvent('ark-workspace-modal-open', { detail: { task: '{{ $action->modalTask }}', invokeEl: $event.currentTarget } }))"
                     >
-                        {{ $action->label }}
+                        @isset($footerShortLabels[$action->label])<span class="ark-ro-footer-full">{{ $action->label }}</span><span class="ark-ro-footer-short" aria-hidden="true">{{ $footerShortLabels[$action->label] }}</span>@else{{ $action->label }}@endisset
                     </button>
                 @else
                     <a
@@ -108,8 +113,9 @@
                         @if ($action->opensInNewTab) target="_blank" rel="noopener" @endif
                         class="btn btn-ghost-secondary btn-sm"
                         @if ($action->title) title="{{ $action->title }}" @endif
+                        @isset($footerShortLabels[$action->label]) aria-label="{{ $action->label }}" @endisset
                     >
-                        {{ $action->label }}
+                        @isset($footerShortLabels[$action->label])<span class="ark-ro-footer-full">{{ $action->label }}</span><span class="ark-ro-footer-short" aria-hidden="true">{{ $footerShortLabels[$action->label] }}</span>@else{{ $action->label }}@endisset
                     </a>
                 @endif
             @endforeach

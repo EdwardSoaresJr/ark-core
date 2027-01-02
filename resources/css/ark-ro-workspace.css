@@ -416,10 +416,93 @@ header.ark-ro-adaptive-header[data-ro-header-condensed] > .ark-ro-adaptive-heade
     border-top: 1px solid #e2e8f0;
 }
 
-/* The shop name needs room the command row rarely has. */
+/* Below 1800 the command row has no room for the shop name. It moves to the
+   sidebar, or into the details panel when the sidebar is folded or collapsed. */
+.navbar-vertical .nav-item.ark-sidebar-shop,
+.ark-ro-adaptive-header__details-shop {
+    display: none;
+}
+
 @media (max-width: 1799.98px) {
     header.ark-ro-adaptive-header[data-ro-header-condensed] .ark-ro-adaptive-header__shop {
         display: none;
+    }
+
+    header.ark-ro-adaptive-header[data-ro-header-condensed] .ark-ro-adaptive-header__details-shop {
+        display: block;
+        margin: 0 0 0.4rem;
+        color: var(--ark-primary);
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+    }
+}
+
+@media (min-width: 992px) and (max-width: 1799.98px) {
+    html:not([data-bs-sidebar^="folded"]) .navbar-vertical .nav-item.ark-sidebar-shop {
+        display: block;
+        margin: -0.5rem 0 0.25rem;
+        padding: 0 0.85rem 0.4rem;
+        overflow: hidden;
+        border-bottom: 1px solid rgb(255 255 255 / 0.12);
+        color: #99e2e6;
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-overflow: ellipsis;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+
+    html:not([data-bs-sidebar^="folded"]) body:has([data-ark-sidebar-shop]) header.ark-ro-adaptive-header[data-ro-header-condensed] .ark-ro-adaptive-header__details-shop {
+        display: none;
+    }
+}
+
+/* The vehicle takes the width its name and details need; assignments give way first. */
+@media (min-width: 1280px) {
+    header.ark-ro-adaptive-header[data-ro-header-condensed] .ark-ro-adaptive-header__vehicle {
+        flex: 1 0 auto;
+        max-width: 24rem;
+    }
+
+    header.ark-ro-adaptive-header[data-ro-header-condensed] .ark-ro-adaptive-header__vehicle-meta {
+        flex-wrap: nowrap;
+        white-space: nowrap;
+    }
+
+    header.ark-ro-adaptive-header[data-ro-header-condensed] .ark-ro-adaptive-header__people > div {
+        min-width: 4.5rem;
+    }
+
+    header.ark-ro-adaptive-header[data-ro-header-condensed] .ark-ro-adaptive-header__people > div:first-child {
+        flex-shrink: 0;
+    }
+}
+
+@media (min-width: 1280px) and (max-width: 1399.98px) {
+    header.ark-ro-adaptive-header[data-ro-header-condensed] .ark-ro-adaptive-header__customer,
+    header.ark-ro-adaptive-header[data-ro-header-condensed] .ark-ro-adaptive-header__vehicle,
+    header.ark-ro-adaptive-header[data-ro-header-condensed] .ark-ro-adaptive-header__vin,
+    header.ark-ro-adaptive-header[data-ro-header-condensed] .ark-ro-adaptive-header__people > div {
+        padding-inline: 0.45rem;
+    }
+
+    header.ark-ro-adaptive-header[data-ro-header-condensed] .ark-ro-adaptive-header__actions {
+        padding-right: 0.45rem;
+    }
+
+    header.ark-ro-adaptive-header[data-ro-header-condensed] .ark-ro-adaptive-header__people dd {
+        font-size: 0.8125rem;
+    }
+
+    header.ark-ro-adaptive-header[data-ro-header-condensed] .ark-ro-adaptive-header__identity .ark-ro-adaptive-header__vehicle-meta {
+        font-size: 0.75rem;
+    }
+
+    header.ark-ro-adaptive-header[data-ro-header-condensed] .ark-vin-copyable {
+        font-size: 0.75rem;
     }
 }
 
@@ -777,14 +860,29 @@ header.ark-ro-adaptive-header[data-ro-header-condensed] > .ark-ro-adaptive-heade
         font-size: 0.8125rem;
     }
 
-    /* The coloured dot and its tooltip keep the inspection state; the tab itself has the detail. */
-    [data-ark-ro-workspace]:not([data-ro-builder]) #ro-inspection-tab-signal > .d-sm-inline {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip: rect(0, 0, 0, 0);
-        white-space: nowrap;
+    /* The inspection state sits under the tab name, so it stays readable without widening the row. */
+    [data-ark-ro-workspace]:not([data-ro-builder]) #repair-order-workspace-tabs > .card-header .nav-link:has(> #ro-inspection-tab-signal) {
+        display: inline-grid;
+        grid-template-columns: auto auto;
+        grid-template-rows: auto auto;
+        align-content: center;
+        justify-items: start;
+        row-gap: 0.1rem;
+        padding-block: 0.2rem;
+        line-height: 1.15;
+    }
+
+    [data-ark-ro-workspace]:not([data-ro-builder]) #repair-order-workspace-tabs > .card-header .nav-link > #ro-inspection-tab-signal {
+        grid-row: 2;
+        grid-column: 1 / -1;
+        margin-left: 0 !important;
+        font-size: 0.6875rem;
+        font-weight: 500 !important;
+    }
+
+    [data-ark-ro-workspace]:not([data-ro-builder]) #ro-inspection-tab-signal > .status-dot {
+        width: 0.4rem;
+        height: 0.4rem;
     }
 }
 
@@ -1008,17 +1106,6 @@ header.ark-ro-adaptive-header[data-ro-header-condensed] > .ark-ro-adaptive-heade
     font-size: 0.8125rem;
 }
 
-[data-ark-ro-workspace]:not([data-ro-builder]) .ark-job-ui__warning--quiet {
-    border: 0;
-    border-top: 1px solid #fde7c7;
-    border-radius: 0;
-    margin: 0;
-    padding: 0.15rem 0.75rem;
-    background: #fff8ee;
-    color: #92400e;
-    font-size: 0.75rem;
-    font-weight: 500;
-}
 
 [data-ark-ro-workspace]:not([data-ro-builder]) .ark-job-ui > details {
     border-top-color: #e2e8f0;
@@ -1032,7 +1119,7 @@ header.ark-ro-adaptive-header[data-ro-header-condensed] > .ark-ro-adaptive-heade
     font-size: 0.8125rem;
 }
 
-[data-ark-ro-workspace]:not([data-ro-builder]) .ark-job-ui .ark-job-ui__heading > span {
+[data-ark-ro-workspace]:not([data-ro-builder]) .ark-job-ui .ark-job-ui__heading > span:first-child {
     flex: 0 0 auto;
 }
 
@@ -1112,7 +1199,9 @@ header.ark-ro-adaptive-header[data-ro-header-condensed] > .ark-ro-adaptive-heade
     border-color: #e2e8f0;
     background: var(--ark-table-head);
     color: var(--ark-secondary);
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
+    letter-spacing: 0;
+    text-transform: none;
 }
 
 [data-ark-ro-workspace]:not([data-ro-builder]) .ark-job-ui [data-line-title] {
@@ -1148,7 +1237,7 @@ header.ark-ro-adaptive-header[data-ro-header-condensed] > .ark-ro-adaptive-heade
     }
 
     [data-ark-ro-workspace]:not([data-ro-builder]) .ark-job-ui .ark-line-grid {
-        grid-template-columns: minmax(0, 1fr) 3.5rem 4.75rem 4.75rem 3.75rem 3.75rem 5.25rem;
+        grid-template-columns: minmax(0, 1fr) repeat(6, 4.75rem);
         column-gap: 0.4rem;
     }
 }
@@ -1156,8 +1245,8 @@ header.ark-ro-adaptive-header[data-ro-header-condensed] > .ark-ro-adaptive-heade
 /* When the work column is narrow, the description takes its own line above aligned money columns. */
 @media (min-width: 768px) and (max-width: 1799.98px) {
     [data-ark-ro-workspace]:not([data-ro-builder]) .ark-job-ui .ark-line-grid.ark-line-grid--financial {
-        grid-template-columns: minmax(0, 0.85fr) repeat(3, minmax(0, 1fr)) minmax(0, 0.85fr) minmax(0, 1.05fr) repeat(2, minmax(0, 0.85fr)) minmax(0, 1.15fr);
-        gap: 0.3rem 0.35rem;
+        grid-template-columns: repeat(9, minmax(0, 1fr));
+        gap: 0.3rem 0.25rem;
     }
 
     [data-ark-ro-workspace]:not([data-ro-builder]) .ark-job-ui .ark-line-grid--financial > :first-child {
@@ -1199,9 +1288,8 @@ header.ark-ro-adaptive-header[data-ro-header-condensed] > .ark-ro-adaptive-heade
         order: 2;
     }
 
-    [data-ark-ro-workspace]:not([data-ro-builder]) .ark-job-ui .ark-line-grid--financial .ark-line-ledger > :first-child,
-    [data-ark-ro-workspace]:not([data-ro-builder]) .ark-job-ui .ark-line-grid--financial.subheader > :nth-child(2) {
-        text-align: start !important;
+    [data-ark-ro-workspace]:not([data-ro-builder]) .ark-job-ui .ark-line-grid--financial .ark-line-ledger > div {
+        font-size: 0.8125rem;
     }
 }
 
@@ -1553,6 +1641,42 @@ header.ark-ro-adaptive-header[data-ro-header-condensed] > .ark-ro-adaptive-heade
     [data-ark-ro-workspace]:not([data-ro-builder]) [data-ro-footer] > .d-flex,
     [data-ark-ro-workspace]:not([data-ro-builder]) [data-ro-footer] > .d-flex > div {
         column-gap: 0.2rem !important;
+    }
+}
+
+/* Beside the sidebar on small laptops, shorter labels keep the footer on one row.
+   Each control keeps its full name for assistive technology and its tooltip. */
+.ark-ro-footer-short {
+    display: none;
+}
+
+@media (min-width: 992px) and (max-width: 1199.98px) {
+    [data-ark-ro-workspace]:not([data-ro-builder]) #ro-orientation-header > .card-body {
+        padding-inline: 0.625rem !important;
+    }
+
+    [data-ark-ro-workspace]:not([data-ro-builder]) [data-ro-footer] .ark-ro-footer-full,
+    [data-ark-ro-workspace]:not([data-ro-builder]) [data-ro-footer-print] > .btn > span {
+        display: none !important;
+    }
+
+    [data-ark-ro-workspace]:not([data-ro-builder]) [data-ro-footer] .ark-ro-footer-short {
+        display: inline;
+    }
+
+    [data-ark-ro-workspace]:not([data-ro-builder]) [data-ro-footer-print] > .btn .icon {
+        margin-inline: 0;
+    }
+
+    [data-ark-ro-workspace]:not([data-ro-builder]) [data-ro-footer] .btn-sm {
+        white-space: nowrap;
+    }
+}
+
+@media (min-width: 1800px) {
+    [data-ark-ro-workspace]:not([data-ro-builder]) .ark-job-ui .ark-line-grid.ark-line-grid--financial {
+        grid-template-columns: minmax(8rem, 1fr) repeat(9, 4.5rem);
+        column-gap: 0.25rem;
     }
 }
 

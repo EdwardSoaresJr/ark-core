@@ -46,6 +46,24 @@
     .ark-job-ui__warning {
         margin: .75rem 1rem 0;
     }
+    .ark-job-ui .ark-job-ui__note {
+        display: inline-flex;
+        align-items: center;
+        gap: .35rem;
+        margin-left: auto;
+        color: #475569;
+        font-size: .75rem;
+        font-weight: 500;
+        white-space: nowrap;
+    }
+    .ark-job-ui .ark-job-ui__note::before {
+        content: "";
+        flex: 0 0 auto;
+        width: .4rem;
+        height: .4rem;
+        border-radius: 50%;
+        background: #d97706;
+    }
     .ark-job-ui .card-body,
     .ark-job-ui [data-ro-job-policies],
     .ark-job-ui [data-concern-status-controls] {

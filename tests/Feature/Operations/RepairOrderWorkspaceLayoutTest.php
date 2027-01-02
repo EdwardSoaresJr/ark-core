@@ -73,3 +73,33 @@ test('the builder view keeps its own summary without the drawer', function (): v
         ->assertDontSee('data-ro-summary-bar', false)
         ->assertDontSee('class="btn btn-sm ark-ro-summary-toggle', false);
 });
+
+test('the shop name, inspection state and shortened footer labels stay discoverable', function (): void {
+    $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
+    $repairOrder = repairOrderForEstimateWorkspace();
+    $shop = \App\Ark\Operations\Settings\ShopSettings::current()->displayName();
+
+    $dom = workspaceLayoutDom($this->actingAs($advisor)
+        ->get(route('operations.repair-orders.show', $repairOrder))
+        ->assertOk()
+        ->getContent());
+
+    expect($dom->query('//*[@id="ark-sidebar-menu"]//*[@data-ark-sidebar-shop]')->item(0)?->textContent)->toContain($shop)
+        ->and($dom->query('//*[@data-ro-header-details]//*[@data-ro-header-shop]')->item(0)?->textContent)->toContain($shop)
+        ->and($dom->query('//button[@data-workspace-tab="inspect"]')->item(0)?->getAttribute('title'))->toStartWith('Inspection · ')
+        ->and($dom->query('//footer[@data-ro-footer]//button[@aria-label="+ Add Document"]')->length)->toBe(1);
+});
+
+test('an unknown job margin is a quiet note while authorization exceptions stay prominent', function (): void {
+    $render = fn (bool $quiet, string $warning) => workspaceLayoutDom(\Illuminate\Support\Facades\Blade::render(
+        '<x-ark.ro.job concern-id="7" :warning="$warning" :warning-quiet="$quiet"><x-slot:header>Job</x-slot:header><x-slot:details>D</x-slot:details><x-slot:lines>L</x-slot:lines><x-slot:activity>A</x-slot:activity></x-ark.ro.job>',
+        ['warning' => $warning, 'quiet' => $quiet],
+    ));
+
+    $quiet = $render(true, 'Job margin unavailable');
+    $loud = $render(false, 'Authorization exception recorded on this job.');
+
+    expect($quiet->query('//details[@data-job-section="lines"]/summary/span[@data-ro-job-warning="7"]')->item(0)?->textContent)->toBe('Job margin unavailable')
+        ->and($quiet->query('//*[contains(@class, "alert-warning")]')->length)->toBe(0)
+        ->and($loud->query('//div[contains(@class, "alert-warning")][@data-ro-job-warning="7"]')->length)->toBe(1);
+});

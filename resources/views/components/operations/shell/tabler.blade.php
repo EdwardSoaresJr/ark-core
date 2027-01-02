@@ -34,6 +34,7 @@
             </div>
             <div class="collapse navbar-collapse" id="ark-sidebar-menu">
                 <ul class="navbar-nav pt-lg-3">
+                    @stack('ark-sidebar-context')
                     @foreach ($navSections as $section)
                         @if ($section['label'] !== null)
                             <li class="nav-item">

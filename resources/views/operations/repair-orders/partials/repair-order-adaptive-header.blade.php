@@ -46,6 +46,11 @@
     $title = 'Repair order #'.$repairOrder->repair_order_id;
     $condensedHeader = in_array($surface, ['workspace', 'builder'], true);
 @endphp
+@if ($condensedHeader && filled($shopName))
+    @push('ark-sidebar-context')
+        <li class="nav-item ark-sidebar-shop" title="{{ $shopName }}" data-ark-sidebar-shop><span class="visually-hidden">Shop: </span>{{ $shopName }}</li>
+    @endpush
+@endif
 <header
     class="ark-ro-adaptive-header"
     data-ro-adaptive-header
@@ -173,6 +178,9 @@
             <button type="button" class="btn btn-sm" data-ro-header-sheet-section="service-history" @click="openSection('service-history')" x-bind:aria-pressed="section === 'service-history' ? 'true' : 'false'">Service history</button>
             <button type="button" class="btn-close" aria-label="Close repair order details" data-ro-header-close @click="closeSheet()"></button>
         </div>
+        @if ($condensedHeader && filled($shopName))
+            <p class="ark-ro-adaptive-header__details-shop" data-ro-header-shop><span class="visually-hidden">Shop: </span>{{ $shopName }}</p>
+        @endif
         @include('operations.repair-orders.partials.operational-identity-band', [
             'repairOrder' => $repairOrder,
             'identity' => $identity,

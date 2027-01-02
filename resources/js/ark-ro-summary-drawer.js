@@ -140,6 +140,7 @@ export function initRoSummaryDrawer() {
 
     openFromHash();
     initRailFit();
+    initInspectionTabTitle();
 
     // A payment that reopens by itself (validation error, terminal in progress) needs the drawer open too.
     const followPayment = () => {
@@ -231,4 +232,17 @@ function initRailFit() {
             schedule();
         }).observe(layout, { childList: true });
     }
+}
+
+/** Worksheet refreshes replace only the inspection signal, so the whole tab follows its tooltip. */
+function initInspectionTabTitle() {
+    const sync = (event) => {
+        const tab = event.target instanceof Element ? event.target.closest('[data-workspace-tab="inspect"]') : null;
+        const title = tab?.querySelector('#ro-inspection-tab-signal')?.getAttribute('title');
+        if (title && tab.getAttribute('title') !== title) {
+            tab.setAttribute('title', title);
+        }
+    };
+    document.addEventListener('pointerover', sync);
+    document.addEventListener('focusin', sync);
 }

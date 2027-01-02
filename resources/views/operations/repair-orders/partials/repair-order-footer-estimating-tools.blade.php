@@ -103,8 +103,13 @@
                 data-parts-catalog-split
                 @click="window.dispatchEvent(new CustomEvent('ark:linked-parts-quote-open', { detail: { invokeEl: $event.currentTarget } }))"
                 title="{{ $linkedQuoteLinked ? 'Manage the linked PartsTech quote' : 'Link a PartsTech quote' }}"
+                @if ($footerSummaryToggle ?? false) aria-label="{{ $linkedQuoteLinked ? 'Manage linked quote' : 'Link PartsTech quote' }}" @endif
             >
-                {{ $linkedQuoteLinked ? 'Manage linked quote' : 'Link PartsTech quote' }}
+                @if ($footerSummaryToggle ?? false)
+                    <span class="ark-ro-footer-full">{{ $linkedQuoteLinked ? 'Manage linked quote' : 'Link PartsTech quote' }}</span><span class="ark-ro-footer-short" aria-hidden="true">{{ $linkedQuoteLinked ? 'Linked quote' : 'Link quote' }}</span>
+                @else
+                    {{ $linkedQuoteLinked ? 'Manage linked quote' : 'Link PartsTech quote' }}
+                @endif
             </button>
         </div>
     @endif

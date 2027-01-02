@@ -93,6 +93,7 @@
                             aria-controls="repair-order-workspace-panel-{{ $workspaceTab }}"
                             class="nav-link"
                             data-workspace-tab="{{ $workspaceTab }}"
+                            @if ($workspaceTab === 'inspect' && $inspectionPosture) title="{{ collect(['Inspection', $inspectionPosture->label(), $inspectionPosture->detail, $inspectionPosture->templateName])->filter()->implode(' · ') }}" @endif
                             :class="{ active: tab === @js($workspaceTab) }"
                             x-on:click="selectTab(@js($workspaceTab))"
                             :aria-selected="tab === @js($workspaceTab)"

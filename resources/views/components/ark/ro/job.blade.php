@@ -17,8 +17,8 @@
 <section {{ $attributes->class(['card', 'ark-job-ui']) }} data-ro-job="{{ $concernId }}">
     {{ $header }}
 
-    @if (filled($warning))
-        <div @class(['alert', 'alert-warning', 'ark-job-ui__warning', 'ark-job-ui__warning--quiet' => $warningQuiet]) role="status" data-ro-job-warning="{{ $concernId }}">
+    @if (filled($warning) && ! $warningQuiet)
+        <div class="alert alert-warning ark-job-ui__warning" role="status" data-ro-job-warning="{{ $concernId }}">
             {{ $warning }}
         </div>
     @endif
@@ -38,6 +38,9 @@
                 <span>{{ $label }}</span>
                 @if (filled($hint))
                     <small>{{ $hint }}</small>
+                @endif
+                @if ($key === 'lines' && filled($warning) && $warningQuiet)
+                    <span class="ark-job-ui__note" data-ro-job-warning="{{ $concernId }}" title="{{ $warning }}. A line on this job has no recorded cost.">{{ $warning }}</span>
                 @endif
             </summary>
             <div class="ark-job-ui__section">{{ $content }}</div>
