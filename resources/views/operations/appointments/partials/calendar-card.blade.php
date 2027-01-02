@@ -12,6 +12,8 @@
     $columnCount = max(1, (int) ($card['column_count'] ?? 1));
     $widthPct = 100 / $columnCount;
     $leftPct = $columnIndex * $widthPct;
+    $shortTime = fn (?string $label): string => str_replace(':00 ', ' ', (string) $label);
+    $isShort = $height < 64;
     $cardTone = match ($card['status'] ?? '') {
         'confirmed' => 'action',
         'arrived' => 'success',
@@ -22,8 +24,8 @@
 @endphp
 
 <article
-    class="ark-cal-card ark-tone--{{ $cardTone }}"
-    style="top: {{ $top }}px; height: {{ $height }}px; left: calc({{ number_format($leftPct, 4, '.', '') }}% + 0.15rem); width: calc({{ number_format($widthPct, 4, '.', '') }}% - 0.3rem);"
+    class="ark-cal-card ark-tone--{{ $cardTone }}{{ $isShort ? ' is-short' : '' }}"
+    style="top: calc({{ $top }}px + 1px); height: calc({{ $height }}px - 2px); left: calc({{ number_format($leftPct, 4, '.', '') }}% + 0.375rem); width: calc({{ number_format($widthPct, 4, '.', '') }}% - 0.75rem);"
     :class="{ 'is-open': openAppointmentId === {{ $appointmentId }} }"
     data-schedule-card
 >
@@ -33,20 +35,23 @@
         @click.stop="toggle({{ $appointmentId }}, $event.currentTarget)"
         :aria-expanded="(openAppointmentId === {{ $appointmentId }}).toString()"
     >
-        <span class="ark-cal-card__top">
-            <span class="text-truncate">{{ $card['time_label'] }} – {{ $card['ends_label'] }}</span>
-            <x-tabler.badge :tone="$cardTone">{{ $card['status_label'] }}</x-tabler.badge>
+        <span class="ark-cal-card__icon"><x-tabler.icon name="tool" /></span>
+        <span class="ark-cal-card__text">
+            <span class="ark-cal-card__top">
+                <span class="text-truncate">{{ $shortTime($card['time_label']) }}–{{ $shortTime($card['ends_label']) }}</span>
+                <x-tabler.badge :tone="$cardTone">{{ $card['status_label'] }}</x-tabler.badge>
+            </span>
+            <span class="ark-cal-card__who text-truncate">{{ $card['customer_name'] }}</span>
+            @if ($card['vehicle_label'])
+                <span class="d-block text-truncate">{{ $card['vehicle_label'] }}</span>
+            @endif
+            @if (filled($card['concern']) || filled($card['repair_order_number'] ?? null))
+                <span class="d-block text-truncate ark-cal-card__meta">@if (filled($card['repair_order_number'] ?? null))<strong>RO #{{ $card['repair_order_number'] }}</strong>@if (filled($card['concern'])) · @endif @endif{{ \Illuminate\Support\Str::limit((string) $card['concern'], 48) }}</span>
+            @endif
+            @if ($card['estimated_labor_label'] || $card['arrival_type_label'])
+                <span class="d-block text-truncate ark-cal-card__meta">{{ collect([$card['estimated_labor_label'] ? $card['estimated_labor_label'].' scheduled' : null, $card['arrival_type_label']])->filter()->implode(' · ') }}</span>
+            @endif
         </span>
-        <span class="ark-cal-card__who text-truncate">{{ $card['customer_name'] }}</span>
-        @if ($card['vehicle_label'])
-            <span class="d-block text-truncate">{{ $card['vehicle_label'] }}</span>
-        @endif
-        @if (filled($card['concern']) || filled($card['repair_order_number'] ?? null))
-            <span class="d-block text-truncate ark-cal-card__meta">@if (filled($card['repair_order_number'] ?? null))<strong>RO #{{ $card['repair_order_number'] }}</strong>@if (filled($card['concern'])) · @endif @endif{{ \Illuminate\Support\Str::limit((string) $card['concern'], 48) }}</span>
-        @endif
-        @if ($card['estimated_labor_label'] || $card['arrival_type_label'])
-            <span class="d-block text-truncate ark-cal-card__meta">{{ collect([$card['estimated_labor_label'] ? $card['estimated_labor_label'].' scheduled' : null, $card['arrival_type_label']])->filter()->implode(' · ') }}</span>
-        @endif
     </button>
     @if ($hasComms)
         <div class="ark-cal-card__comms btn-list" @click.stop data-schedule-card-comms>

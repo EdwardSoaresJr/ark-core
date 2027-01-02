@@ -19,7 +19,8 @@
 
         return $lanes->values();
     };
-    $bayLanes = $lanesFor($operationMode->usesBays() ? ($w['assign_options']['workstations'] ?? []) : [], $bayBooked, 'workstation_id', 'workstation_label', 'Bay');
+    $offersBays = $operationMode->usesBays() || $bayBooked->isNotEmpty() || empty($w['assign_options']['trucks']);
+    $bayLanes = $lanesFor($offersBays ? ($w['assign_options']['workstations'] ?? []) : [], $bayBooked, 'workstation_id', 'workstation_label', 'Bay');
     $truckLanes = $lanesFor($w['assign_options']['trucks'] ?? [], $truckBooked, 'service_truck_id', 'service_truck_name', 'Truck');
     $showBays = $operationMode->usesBays() || $bayLanes->isNotEmpty();
     $showTrucks = $operationMode->usesTrucks() || $truckLanes->isNotEmpty();
@@ -32,8 +33,9 @@
     $fromMin = $showPhoneNow ? max($openMin, (int) (ceil($minutesOf($shopNow->format('H:i')) / 15) * 15)) : $openMin;
     $clock = fn (int $minutes, string $format = 'g:i A'): string => Carbon::today()->addMinutes($minutes)->format($format);
 
-    $nextOpening = function ($lanes) use ($w, $minutesOf, $fromMin, $closeMin, $clock): ?string {
-        if (! empty($w['day_closed'])) {
+    $isPastDay = (string) ($w['focus_date'] ?? '') < $shopNow->toDateString();
+    $nextOpening = function ($lanes) use ($w, $minutesOf, $fromMin, $closeMin, $clock, $isPastDay): ?string {
+        if ($isPastDay || ! empty($w['day_closed'])) {
             return null;
         }
         $best = null;
@@ -85,7 +87,7 @@
     </div>
 
     @if (session('status'))
-        <x-tabler.notice tone="success" :title="session('status')" role="status" data-schedule-phone-assigned>{{ session('assignment_summary') }}</x-tabler.notice>
+        <x-tabler.notice tone="success" :title="session('status')" role="status" dismissible data-schedule-phone-assigned>{{ session('assignment_summary') }}</x-tabler.notice>
     @endif
     @if (! empty($w['day_closed']))
         <x-tabler.notice tone="neutral" icon="calendar">The shop is closed on this day. Appointments can still be scheduled.</x-tabler.notice>

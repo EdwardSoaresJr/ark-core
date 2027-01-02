@@ -179,6 +179,7 @@ test('schedule search can create a customer and continue without a vehicle', fun
 });
 
 test('schedule day defaults to bay columns and keeps the agenda chip', function () {
+    Carbon::setTestNow(Carbon::parse('2026-06-09 08:00:00', 'America/Denver'));
     $advisor = actingAsLearnCurrentAdvisor();
     appointmentTestBay();
 
@@ -197,6 +198,42 @@ test('schedule day defaults to bay columns and keeps the agenda chip', function 
 
     expect($workspace['lanes'])->toBe('workstation')
         ->and(collect($workspace['lane_rows'])->pluck('label')->all())->toContain('Bay 1');
+
+    Carbon::setTestNow(Carbon::parse('2026-06-11 08:00:00', 'America/Denver'));
+    $this->actingAs($advisor)
+        ->get(route('operations.appointments.index', ['day' => '2026-06-10', 'view' => 'day']))
+        ->assertOk()
+        ->assertDontSee('Next opening', false);
+    Carbon::setTestNow();
+});
+
+test('a mobile shop without trucks lays the day out by bay with hourly labels', function () {
+    $advisor = actingAsLearnCurrentAdvisor();
+    ShopSettings::current()->update(['service_operation_mode' => 'fleet']);
+    ShopSettings::forgetCurrent();
+    $bay = appointmentTestBay('Bay 7');
+    appointmentTestBay('Bay 8');
+    Appointment::query()->create([
+        'created_by_user_id' => $advisor->id,
+        'workstation_id' => $bay->id,
+        'starts_at' => ShopDisplayTimezone::parseLocal('2026-06-10 09:00')->utc(),
+        'ends_at' => ShopDisplayTimezone::parseLocal('2026-06-10 10:00')->utc(),
+        'concern' => 'Bay column check',
+        'status' => AppointmentStatus::Scheduled,
+    ]);
+
+    $workspace = app(SchedulingWorkspaceProjection::class)->resolve(Carbon::parse('2026-06-10'), 'day', 'resource', null, true);
+    $rows = collect($workspace['lane_rows']);
+    expect($workspace['lanes'])->toBe('workstation')
+        ->and($rows->pluck('label')->all())->toContain('Bay 7', 'Bay 8')
+        ->and($rows->firstWhere('label', 'Bay 7')['cards'][0]['column_count'])->toBe(1);
+
+    $html = $this->actingAs($advisor)
+        ->get(route('operations.appointments.index', ['day' => '2026-06-10', 'view' => 'day']))
+        ->assertOk()
+        ->getContent();
+    preg_match_all('/class="ark-cal-day__tick"[^>]*>([^<]*)</', $html, $ticks);
+    expect(array_values(array_filter($ticks[1])))->toContain('9 AM', '10 AM')->not->toContain('9:30 AM');
 });
 
 test('advisor can schedule an appointment with day time and suggested length', function () {

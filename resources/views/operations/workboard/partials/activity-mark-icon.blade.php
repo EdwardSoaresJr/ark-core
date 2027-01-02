@@ -3,8 +3,9 @@
     /** @var bool $filled */
     $filled = $filled ?? false;
     $badge = $badge ?? null;
+    $inline = ($inline ?? false) && in_array($badge, ['viewed', 'replied', 'check', 'alert'], true);
 @endphp
-<span class="d-inline-flex" aria-hidden="true" data-job-card-mark-icon>
+<span class="d-inline-flex" aria-hidden="true" data-job-card-mark-icon @if ($inline) data-job-card-mark-badge="{{ $badge }}" @endif>
     @switch($key)
         @case('estimate')
             @if ($filled)
@@ -86,6 +87,6 @@
         default => null,
     };
 @endphp
-@if ($badgeColor !== null)
+@if ($badgeColor !== null && ! $inline)
     <span class="badge bg-{{ $badgeColor }}" aria-hidden="true" data-job-card-mark-badge="{{ $badge }}"></span>
 @endif

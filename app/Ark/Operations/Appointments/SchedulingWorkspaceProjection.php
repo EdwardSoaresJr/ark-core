@@ -32,7 +32,7 @@ final class SchedulingWorkspaceProjection
         string|WeekAllocate|null $allocate = null,
     ): array {
         $board = ScheduleBoardView::parse($view);
-        $lanes = in_array($lanes, ['agenda', 'workstation', 'technician'], true) ? $lanes : 'agenda';
+        $lanes = in_array($lanes, ['agenda', 'workstation', 'technician', 'resource'], true) ? $lanes : 'agenda';
         $selectedLens = $lens instanceof DayLens ? $lens : DayLens::parse(is_string($lens) ? $lens : null);
         $weekAllocate = $allocate instanceof WeekAllocate
             ? $allocate
@@ -118,9 +118,15 @@ final class SchedulingWorkspaceProjection
         $visibleRangeCards = $selectedLens->filterCards($rangeCards, $operationMode);
         $visibleDayCards = $selectedLens->filterCards($dayCards, $operationMode);
 
-        $laneBundle = $isDay
-            ? $this->laneRows($lanes, $visibleDayCards, 'day', $showEmptyLanes)
-            : ['rows' => [], 'show_empty_lanes' => false, 'empty_lanes_hidden' => 0];
+        $assignOptions = $this->assignOptions();
+        $laneBundle = ['rows' => [], 'show_empty_lanes' => false, 'empty_lanes_hidden' => 0];
+        if ($isDay && $lanes === 'resource') {
+            [$lanes, $laneBundle] = $this->resourceLanes($visibleDayCards, $dayCards, $assignOptions, $operationMode, $selectedLens->isAgenda());
+        } elseif ($isDay) {
+            $laneBundle = $this->laneRows($lanes, $visibleDayCards, 'day', $showEmptyLanes);
+        } elseif ($lanes === 'resource') {
+            $lanes = 'agenda';
+        }
         if ($isDay && $lanes === 'agenda' && isset($laneBundle['rows'][0])) {
             $laneBundle['rows'][0]['label'] = (string) ($selectedChip['label'] ?? 'Agenda');
         }
@@ -196,7 +202,7 @@ final class SchedulingWorkspaceProjection
             'month_weeks' => $monthWeeks,
             'week_label' => 'Week of '.$weekStart->format('M j, Y'),
             'lens_label' => (string) ($selectedChip['label'] ?? 'Agenda'),
-            'assign_options' => $this->assignOptions(),
+            'assign_options' => $assignOptions,
         ];
     }
 
@@ -338,6 +344,68 @@ final class SchedulingWorkspaceProjection
         }
 
         return $chips;
+    }
+
+    /**
+     * One column per bay or truck. Bays follow the same rule as the assign screen: a mobile shop
+     * without trucks still schedules into its bays. Without any resource the day stays one column.
+     *
+     * @param  list<array<string, mixed>>  $cards
+     * @param  list<array<string, mixed>>  $dayCards
+     * @param  array<string, list<array<string, mixed>>>  $options
+     * @return array{0: string, 1: array{rows: list<array<string, mixed>>, show_empty_lanes: bool, empty_lanes_hidden: int}}
+     */
+    private function resourceLanes(array $cards, array $dayCards, array $options, \App\Ark\Operations\Scheduling\ServiceOperationMode $mode, bool $showEmpty): array
+    {
+        $trucks = $options['trucks'] ?? [];
+        $baysBooked = array_filter($dayCards, fn (array $card): bool => empty($card['service_truck_id']) && filled($card['workstation_id'] ?? null)) !== [];
+        $bays = ($mode->usesBays() || $baysBooked || $trucks === []) ? ($options['workstations'] ?? []) : [];
+
+        $rows = [];
+        $place = function (array $option, string $prefix) use (&$rows): void {
+            $rows[$prefix.$option['id']] = ['key' => $prefix.$option['id'], 'label' => (string) $option['label'], 'resource_id' => (int) $option['id'], 'cards' => []];
+        };
+        foreach ($bays as $bay) {
+            $place($bay, 'ws-');
+        }
+        foreach ($trucks as $truck) {
+            $place($truck, 'truck-');
+        }
+
+        $unassigned = [];
+        foreach ($cards as $card) {
+            $truckId = (int) ($card['service_truck_id'] ?? 0);
+            $bayId = (int) ($card['workstation_id'] ?? 0);
+            if ($truckId === 0 && $bayId === 0) {
+                $unassigned[] = $card;
+
+                continue;
+            }
+            $key = $truckId > 0 ? 'truck-'.$truckId : 'ws-'.$bayId;
+            if (! isset($rows[$key])) {
+                $label = $truckId > 0 ? ($card['service_truck_name'] ?? null) : ($card['workstation_label'] ?? null);
+                $rows[$key] = ['key' => $key, 'label' => filled($label) ? (string) $label : 'Unavailable assignment', 'resource_id' => null, 'cards' => []];
+            }
+            $rows[$key]['cards'][] = $card;
+        }
+
+        if ($rows === []) {
+            return ['agenda', ['rows' => [[
+                'key' => 'agenda',
+                'label' => 'Schedule',
+                'resource_id' => null,
+                'cards' => $this->packLaneCards($cards),
+            ]], 'show_empty_lanes' => false, 'empty_lanes_hidden' => 0]];
+        }
+
+        $lanes = collect(array_keys($rows))->contains(fn (string $key): bool => str_starts_with($key, 'ws-')) ? 'workstation' : 'truck';
+        $rows = array_values(array_map(fn (array $row): array => ['cards' => $this->packLaneCards($row['cards'])] + $row, $rows));
+        if ($unassigned !== []) {
+            // Work that still needs a place leads, so it is never scrolled out of view.
+            array_unshift($rows, ['key' => 'ws-none', 'label' => 'Unassigned', 'resource_id' => null, 'cards' => $this->packLaneCards($unassigned)]);
+        }
+
+        return [$lanes, $this->finalizeFloorPlannerLanes($rows, $showEmpty)];
     }
 
     /**

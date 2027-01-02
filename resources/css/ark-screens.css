@@ -194,7 +194,7 @@ body:has(.ark-schedule[data-ark-schedule]) .ark-page-context {
 
 @media (min-width: 1280px) {
     .ark-schedule[data-ark-schedule] .ark-schedule-split {
-        grid-template-columns: minmax(0, 1fr) 20rem;
+        grid-template-columns: minmax(0, 1fr) 18rem;
     }
 }
 
@@ -346,8 +346,44 @@ body:has(.ark-schedule[data-ark-schedule]) .ark-page-context {
     flex: 1 0 100%;
 }
 
+[data-schedule-lenses] .nav-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.ark-lens-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.375rem;
+    height: 1.375rem;
+    padding: 0 0.375rem;
+    border-radius: 999px;
+    background: #334155;
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+}
+
+.nav-link.active > .ark-lens-count {
+    background: #fff;
+    color: #0b1220;
+}
+
 .ark-schedule[data-ark-schedule] .ark-cal-day {
     border-radius: var(--ark-ui-radius);
+}
+
+.ark-schedule[data-ark-schedule] .ark-cal-day__times {
+    flex-basis: 4.25rem;
+}
+
+.ark-schedule[data-ark-schedule] .ark-cal-day__lane {
+    flex: 1 0 max(11rem, calc(var(--ark-cal-lane-columns, 1) * 9rem));
+    min-width: 0;
 }
 
 .ark-schedule[data-ark-schedule] .ark-cal-day__head {
@@ -369,15 +405,21 @@ body:has(.ark-schedule[data-ark-schedule]) .ark-page-context {
 }
 
 .ark-cal-day__head > strong {
-    flex-shrink: 0;
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
     font-weight: 800;
+    text-overflow: ellipsis;
 }
 
 .ark-cal-day__tech {
-    min-width: 0;
+    flex: 0 4 auto;
+    min-width: 3rem;
     margin-left: auto;
+    padding-left: 0.625rem;
     overflow: hidden;
-    color: var(--ark-muted);
+    border-left: 1px solid var(--ark-ui-edge);
+    color: var(--ark-text);
     font-size: var(--ark-type-support);
     font-weight: 600;
     text-overflow: ellipsis;
@@ -388,14 +430,20 @@ body:has(.ark-schedule[data-ark-schedule]) .ark-page-context {
 }
 
 .ark-schedule[data-ark-schedule] .ark-cal-day__tick {
-    padding: 0.25rem 0.5rem 0;
+    padding: 0.25rem 0.625rem 0 0.25rem;
     color: var(--ark-muted);
+    font-size: 0.8125rem;
     font-weight: 600;
     text-align: right;
+    white-space: nowrap;
 }
 
 .ark-schedule[data-ark-schedule] .ark-cal-slot {
-    border-bottom: 1px solid var(--ark-divider-soft, var(--ark-divider));
+    border-bottom: 1px dashed var(--ark-divider-soft, var(--ark-divider));
+}
+
+.ark-schedule[data-ark-schedule] .ark-cal-slot.is-hour-end {
+    border-bottom: 1px solid var(--ark-ui-edge);
 }
 
 .ark-schedule[data-ark-schedule] .ark-cal-card {
@@ -415,24 +463,50 @@ body:has(.ark-schedule[data-ark-schedule]) .ark-page-context {
 
 .ark-schedule[data-ark-schedule] .ark-cal-card__body {
     display: flex;
-    flex-direction: column;
-    justify-content: flex-start;
-    gap: 1px;
+    align-items: flex-start;
+    gap: 0.625rem;
     padding: 0.375rem 0.625rem;
-    line-height: 1.35;
+    overflow: hidden;
+    line-height: 1.3;
+    container-type: inline-size;
 }
 
-.ark-cal-card__body > * {
+.ark-cal-card__icon {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    margin-top: 0.125rem;
+    border-radius: 50%;
+    background: var(--ark-surface);
+    color: var(--ark-tone-ink);
+}
+
+.ark-cal-card__icon .icon {
+    width: 1.25rem;
+    height: 1.25rem;
+}
+
+.ark-cal-card__text {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+}
+
+.ark-cal-card__text > * {
     flex-shrink: 0;
     max-width: 100%;
 }
 
 .ark-cal-card__top {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 0 0.5rem;
+    gap: 0 0.375rem;
     width: 100%;
     color: var(--ark-tone-ink);
     font-size: 0.75rem;
@@ -440,10 +514,11 @@ body:has(.ark-schedule[data-ark-schedule]) .ark-page-context {
 }
 
 .ark-cal-card__top > .text-truncate {
-    max-width: 100%;
+    min-width: 0;
 }
 
 .ark-cal-card__top > .ark-badge {
+    flex-shrink: 0;
     padding: 0 0.5rem;
     background: var(--ark-surface);
     font-size: 0.6875rem;
@@ -453,8 +528,9 @@ body:has(.ark-schedule[data-ark-schedule]) .ark-page-context {
 .ark-cal-card__who {
     display: block;
     color: #0b1220;
-    font-size: 0.9375rem;
+    font-size: 1.0625rem;
     font-weight: 800;
+    line-height: 1.25;
 }
 
 .ark-cal-card__meta {
@@ -464,6 +540,62 @@ body:has(.ark-schedule[data-ark-schedule]) .ark-page-context {
 
 .ark-cal-card__meta strong {
     color: var(--ark-ink);
+}
+
+@container (max-width: 15rem) {
+    .ark-cal-card__icon {
+        width: 1.5rem;
+        height: 1.5rem;
+        margin-right: -0.25rem;
+    }
+
+    .ark-cal-card__icon .icon {
+        width: 0.9375rem;
+        height: 0.9375rem;
+    }
+
+    .ark-cal-card__who {
+        font-size: 0.9375rem;
+    }
+
+    .ark-cal-card__top {
+        flex-wrap: wrap;
+        row-gap: 1px;
+    }
+
+    .ark-cal-card__top > .ark-badge {
+        padding-inline: 0.375rem;
+    }
+}
+
+.ark-schedule[data-ark-schedule] .ark-cal-card.is-short .ark-cal-card__body {
+    gap: 0.375rem;
+    padding-block: 0.125rem;
+}
+
+.ark-cal-card.is-short .ark-cal-card__icon {
+    width: 1.375rem;
+    height: 1.375rem;
+    margin: 0;
+}
+
+.ark-cal-card.is-short .ark-cal-card__icon .icon {
+    width: 0.875rem;
+    height: 0.875rem;
+}
+
+.ark-cal-card.is-short .ark-cal-card__top {
+    flex-wrap: nowrap;
+    line-height: 1.2;
+}
+
+.ark-cal-card.is-short .ark-cal-card__top > .ark-badge {
+    line-height: 1.3;
+}
+
+.ark-cal-card.is-short .ark-cal-card__who {
+    font-size: 0.875rem;
+    line-height: 1.2;
 }
 
 /* Phone schedule */
@@ -601,9 +733,9 @@ body:has(.ark-schedule[data-ark-schedule]) .ark-page-context {
 
 .ark-timeline {
     position: relative;
-    height: 0.5rem;
+    height: 1rem;
     overflow: hidden;
-    border-radius: 999px;
+    border-radius: 0.375rem;
     background: var(--ark-surface-sunken);
     box-shadow: inset 0 0 0 1px var(--ark-divider);
 }
@@ -612,7 +744,7 @@ body:has(.ark-schedule[data-ark-schedule]) .ark-page-context {
     position: absolute;
     top: 0;
     bottom: 0;
-    border-radius: 999px;
+    border-radius: 0.375rem;
     background: var(--ark-action);
 }
 
@@ -661,12 +793,11 @@ body:has(.ark-schedule[data-ark-schedule]) .ark-page-context {
 }
 
 .ark-sched-lane__what {
-    display: -webkit-box;
+    display: block;
     overflow: hidden;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
     line-height: 1.35;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .ark-sched-lane__what strong {
@@ -727,21 +858,31 @@ body:has(.ark-schedule[data-ark-schedule]) .ark-page-context {
     gap: var(--ark-space-3) !important;
 }
 
-.ark-flow[data-appointment-assign] {
-    padding-bottom: 0;
-}
 
 .ark-flow [data-appointment-summary] {
     display: flex;
 }
 
-.ark-flow [data-appointment-detail-actions] {
+.ark-flow .ark-flow__bar > [data-appointment-detail-actions] {
+    flex: 1 0 100%;
     flex-wrap: nowrap;
-    gap: 0.625rem;
+    order: -1;
+    gap: 0.5rem;
+    padding: 0;
 }
 
 .ark-flow [data-appointment-detail-actions] .btn {
     flex: 1 1 0;
+    min-height: 2.75rem;
+    padding: 0.375rem 0.5rem;
+    font-size: 0.9375rem;
+}
+
+.ark-flow [data-appointment-actions] > .btn {
+    flex: 1 1 auto;
+    min-height: 2.75rem;
+    padding-inline: 0.625rem;
+    white-space: nowrap;
 }
 
 .ark-flow .ark-actions {
@@ -943,9 +1084,10 @@ a.ark-visit-map:hover {
         padding-bottom: 5rem;
     }
 
-    .ark-flow[data-appointment-assign]:has(.ark-flow__bar) {
-        padding-bottom: 5rem;
+    .ark-flow[data-appointment]:has([data-appointment-detail-actions]) {
+        padding-bottom: 8rem !important;
     }
+
 
     [data-intake-checkin] > .ark-ui-heading {
         margin: 0;
@@ -1006,5 +1148,402 @@ a.ark-visit-map:hover {
         min-height: 3rem;
         font-size: 1rem;
         font-weight: 700;
+    }
+}
+
+/* Board card activity: the state colors the whole icon chip. */
+.ark-job-board-cards .ark-job-board-activity {
+    gap: 0.25rem;
+}
+
+.ark-job-board-cards .ark-job-board-activity-mark [data-job-card-mark-badge] {
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 0.375rem;
+    background: var(--ark-success-tint);
+    color: var(--ark-success-ink);
+}
+
+.ark-job-board-cards .ark-job-board-activity-mark [data-job-card-mark-badge="viewed"] {
+    background: var(--ark-action-tint);
+    color: var(--ark-action-ink);
+}
+
+.ark-job-board-cards .ark-job-board-activity-mark [data-job-card-mark-badge="alert"] {
+    background: var(--ark-danger-tint);
+    color: var(--ark-danger-ink);
+}
+
+/* Dismissible notice */
+.ark-notice__close {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    margin: -0.5rem -0.5rem -0.5rem 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--ark-radius);
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+}
+
+.ark-notice__close:is(:hover, :focus-visible) {
+    background: rgb(15 23 42 / 0.08);
+}
+
+.ark-notice__close .icon {
+    width: 1.25rem;
+    height: 1.25rem;
+}
+
+/* Separate option cards with the radio on the right. */
+.ark-choices {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.ark-choices > .ark-choice {
+    min-height: 3.5rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--ark-ui-edge);
+    border-radius: var(--ark-ui-radius);
+    background: var(--ark-surface);
+}
+
+.ark-choices > .ark-choice:has(:checked) {
+    border-color: var(--ark-action);
+    background: var(--ark-action-tint);
+    box-shadow: inset 0 0 0 1px var(--ark-action);
+}
+
+.ark-choices > .ark-choice:has(:focus-visible) {
+    outline: 2px solid var(--ark-action);
+    outline-offset: 2px;
+}
+
+.ark-choices > .ark-choice > .form-check-input {
+    order: 3;
+}
+
+.ark-choices > .ark-choice--quiet {
+    min-height: 2.75rem;
+}
+
+.ark-choices > .ark-choice--quiet .ark-choice__icon .icon {
+    color: var(--ark-secondary);
+}
+
+/* Person picker with an initials avatar. */
+.ark-person-select {
+    position: relative;
+}
+
+.ark-person-select__avatar {
+    position: absolute;
+    top: 50%;
+    left: 0.625rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.125rem;
+    height: 2.125rem;
+    border-radius: 50%;
+    background: var(--ark-action-tint);
+    color: var(--ark-action-ink);
+    font-size: 0.8125rem;
+    font-weight: 800;
+    transform: translateY(-50%);
+    pointer-events: none;
+}
+
+.ark-person-select__avatar .icon {
+    display: block;
+    width: 1.125rem;
+    height: 1.125rem;
+}
+
+.ark-person-select > .form-select {
+    min-height: 3.25rem;
+    padding-left: 3.375rem;
+    border-color: var(--ark-ui-edge);
+    border-radius: var(--ark-ui-radius);
+    color: #0b1220;
+    font-size: var(--ark-type-body);
+    font-weight: 700;
+}
+
+/* Assign sheet */
+.ark-sheet-stage {
+    position: relative;
+}
+
+.ark-sheet-backdrop,
+.ark-sheet-scrim {
+    display: none;
+}
+
+.ark-flow.ark-sheet {
+    padding: 1.25rem;
+    border: 1px solid var(--ark-ui-edge);
+    border-radius: var(--ark-ui-radius);
+    background: var(--ark-surface);
+    box-shadow: var(--ark-shadow);
+}
+
+.ark-sheet__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.ark-sheet__title {
+    margin: 0;
+    color: #0b1220;
+    font-size: 1.375rem;
+    font-weight: 800;
+    line-height: 1.2;
+}
+
+.ark-sheet__close {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    margin-right: -0.5rem;
+    border-radius: 50%;
+    color: var(--ark-ink);
+}
+
+.ark-sheet__close:is(:hover, :focus-visible) {
+    background: var(--ark-surface-sunken);
+    color: var(--ark-ink);
+}
+
+.ark-assign-summary.ark-panel {
+    background: var(--ark-surface-sunken);
+    box-shadow: none;
+}
+
+.ark-assign-summary .ark-row__detail {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ark-assign-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.ark-assign-group__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.ark-assign-group__head > :is(h3, label) {
+    margin: 0;
+    color: #0b1220;
+    font-size: var(--ark-type-lead);
+    font-weight: 800;
+    line-height: 1.3;
+}
+
+.ark-assign-group__head > span {
+    color: var(--ark-muted);
+    font-size: var(--ark-type-support);
+    font-weight: 600;
+}
+
+.ark-assign-preview {
+    padding: 0.75rem;
+    border: 1px solid var(--ark-ui-edge);
+    border-radius: var(--ark-ui-radius);
+    background: var(--ark-surface-sunken);
+}
+
+.ark-assign-preview > h3 {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0 0 0.5rem;
+    color: #0b1220;
+    font-size: var(--ark-type-body);
+    font-weight: 800;
+}
+
+.ark-assign-preview > h3 .icon {
+    flex-shrink: 0;
+    width: 1.25rem;
+    height: 1.25rem;
+    color: var(--ark-action);
+}
+
+.ark-assign-preview__scale {
+    position: relative;
+    height: 1.25rem;
+    color: var(--ark-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.ark-assign-preview__scale > span {
+    position: absolute;
+    top: 0;
+    transform: translateX(-50%);
+}
+
+.ark-assign-preview__scale > span:first-child {
+    transform: none;
+}
+
+.ark-assign-preview__scale > span:last-child {
+    right: 0;
+    left: auto !important;
+    transform: none;
+}
+
+.ark-assign-preview .ark-timeline {
+    background: var(--ark-surface);
+}
+
+.ark-assign-preview > .ark-notice {
+    margin-top: 0.625rem;
+    padding-block: 0.5rem;
+    font-weight: 600;
+}
+
+@media (max-width: 767.98px) {
+    .page-body:has(.ark-sheet-stage) {
+        margin-block: 0 !important;
+    }
+
+    .ark-flow.ark-sheet[data-appointment-assign],
+    .ark-sheet .ark-panels {
+        gap: 0.625rem;
+    }
+
+    .ark-sheet .ark-choices {
+        gap: 0.375rem;
+    }
+
+    .ark-sheet .ark-choices > .ark-choice {
+        min-height: 2.625rem;
+        padding-block: 0.3125rem;
+    }
+
+    .ark-sheet .ark-choice .ark-row__body {
+        gap: 0;
+    }
+
+    .ark-sheet .ark-assign-summary .ark-row {
+        padding-block: 0.5rem;
+    }
+
+    .ark-sheet .ark-sheet__head {
+        margin-block: -0.25rem;
+    }
+
+    .ark-sheet-stage {
+        margin-inline: -0.5rem;
+    }
+
+    .ark-sheet-backdrop {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        padding: 0.75rem 1rem;
+        overflow: hidden;
+        background: var(--ark-canvas, #f1f5f9);
+        color: var(--ark-ink);
+    }
+
+    .ark-sheet-backdrop__title {
+        font-size: 1.375rem;
+        font-weight: 800;
+    }
+
+    .ark-sheet-backdrop__day,
+    .ark-sheet-backdrop__row {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.5rem 0.75rem;
+        border: 1px solid var(--ark-ui-edge);
+        border-radius: var(--ark-radius);
+        background: var(--ark-surface);
+        white-space: nowrap;
+    }
+
+    .ark-sheet-scrim {
+        position: absolute;
+        inset: 0 0 auto;
+        height: 8rem;
+        display: block;
+        background: rgb(15 23 42 / 0.5);
+    }
+
+    .ark-sheet-stage::before {
+        display: block;
+        height: 6rem;
+        content: "";
+    }
+
+    .ark-flow.ark-sheet[data-appointment-assign] {
+        position: relative;
+        min-height: calc(100vh - 12rem);
+        padding: 1.25rem 0.875rem 5.5rem;
+        border: 0;
+        border-radius: 1.25rem 1.25rem 0 0;
+        box-shadow: 0 -8px 24px rgb(15 23 42 / 0.18);
+    }
+
+    .ark-flow.ark-sheet::before {
+        position: absolute;
+        top: 0.5rem;
+        left: calc(50% - 1.25rem);
+        width: 2.5rem;
+        height: 0.25rem;
+        border-radius: 999px;
+        background: var(--ark-ui-edge);
+        content: "";
+    }
+}
+
+@media all {
+    .ark-schedule[data-ark-schedule] .ark-cal-day.is-dense .ark-cal-day__lane .ark-cal-day__head {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        align-content: center;
+        gap: 0 0.5rem;
+        line-height: 1.25;
+    }
+
+    .ark-cal-day.is-dense .ark-cal-day__head > .icon {
+        grid-row: span 2;
+    }
+
+    .ark-cal-day.is-dense .ark-cal-day__tech {
+        margin: 0;
+        padding: 0;
+        border: 0;
+        color: var(--ark-muted);
+        font-size: 0.75rem;
     }
 }

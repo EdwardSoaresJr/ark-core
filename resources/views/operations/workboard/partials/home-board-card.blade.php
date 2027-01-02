@@ -179,6 +179,7 @@
                                         'key' => $mark->key,
                                         'filled' => true,
                                         'badge' => $mark->badge,
+                                        'inline' => true,
                                     ])
                                 </a>
                             @else
@@ -198,6 +199,7 @@
                                         'key' => $mark->key,
                                         'filled' => true,
                                         'badge' => $mark->badge,
+                                        'inline' => true,
                                     ])
                                 </span>
                             @endif

@@ -109,7 +109,7 @@
                             @if (! empty($chip['selected'])) aria-current="true" @endif
                         >
                             {{ $chip['label'] }}
-                            <span class="badge ms-2 {{ ! empty($chip['selected']) ? 'bg-white text-primary' : 'bg-secondary-lt' }}">{{ $chip['count'] }}</span>
+                            <span class="ark-lens-count">{{ $chip['count'] }}</span>
                         </a>
                     @endforeach
                 </nav>

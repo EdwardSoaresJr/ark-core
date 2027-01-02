@@ -124,6 +124,7 @@ test('hybrid phone schedule keeps the day board and opens assign without moving 
 
     expect($confirmed)
         ->toContain('Appointment assigned')
+        ->toContain('data-notice-dismiss')
         ->toContain('Truck 1')
         ->toContain('2017 Toyota Camry');
 });
@@ -325,6 +326,9 @@ test('assign appointment reports a recorded bay overlap instead of no scheduling
         ->toContain('Bay 2')
         ->toContain('Overlap')
         ->toContain('Bay 2 overlaps another appointment on the current day board')
+        ->toContain('No conflicts for Bay 1 at this time.')
+        ->toContain('Bay 2 is already booked')
+        ->toContain('data-assign-technician')
         ->not->toContain('No scheduling conflicts on the current day board');
 });
 

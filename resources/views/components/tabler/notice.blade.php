@@ -1,6 +1,6 @@
-@props(['tone' => 'info', 'icon' => null, 'title' => null])
+@props(['tone' => 'info', 'icon' => null, 'title' => null, 'dismissible' => false])
 
-{{-- A short status message with an icon. --}}
+{{-- A short status message with an icon. $dismissible adds a close button. --}}
 @php
     $noticeIcon = $icon ?? match ($tone) {
         'success' => 'circle-check',
@@ -17,4 +17,7 @@
         @endif
         {{ $slot }}
     </div>
+    @if ($dismissible)
+        <button type="button" class="ark-notice__close" aria-label="Dismiss" onclick="this.closest('.ark-notice').hidden = true" data-notice-dismiss><x-tabler.icon name="x" /></button>
+    @endif
 </div>

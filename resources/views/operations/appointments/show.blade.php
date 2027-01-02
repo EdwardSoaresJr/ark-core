@@ -253,12 +253,24 @@
                     </div>
                 </x-tabler.panel>
 
+                <div class="ark-flow__bar" data-appointment-actions>
                 @if ($canCancel)
                     <div class="ark-actions ark-actions--flush" data-appointment-detail-actions>
                         <a href="{{ $editUrl }}" class="btn"><x-tabler.icon name="calendar" />Reschedule</a>
                         <a href="{{ $assignUrl }}" class="btn"><x-tabler.icon name="users" />Reassign</a>
                     </div>
                 @endif
+                    @if ($upcoming)
+                        <a href="{{ $visitUrl }}" @class(['btn', 'btn-primary order-2' => $visitLeads, 'ark-flow__bar-alt' => ! $visitLeads]) data-appointment-start-visit>Start service visit</a>
+                    @elseif ($jobUrl)
+                        <a href="{{ $jobUrl }}" class="btn ark-flow__bar-alt" data-appointment-view-job>View job</a>
+                    @endif
+                    @if (! $appointment->repair_order_id)
+                        <a href="{{ $intakeUrl }}" @class(['btn btn-primary', 'ark-flow__bar-alt' => $visitLeads]) data-appointment-check-in>Check In / Create RO</a>
+                    @elseif ($roUrl)
+                        <a href="{{ $roUrl }}" @class(['btn', 'btn-primary' => ! $visitLeads, 'ark-flow__bar-alt' => $visitLeads])>Open RO</a>
+                    @endif
+                </div>
 
                 <x-tabler.panel>
                     <div class="ark-strip border-top-0" data-appointment-status>
@@ -490,18 +502,6 @@
                     </form>
                 </details>
             @endif
-                <div class="ark-flow__bar" data-appointment-actions>
-                    @if ($upcoming)
-                        <a href="{{ $visitUrl }}" @class(['btn', 'btn-primary order-2' => $visitLeads, 'ark-flow__bar-alt' => ! $visitLeads]) data-appointment-start-visit>Start service visit</a>
-                    @elseif ($jobUrl)
-                        <a href="{{ $jobUrl }}" class="btn ark-flow__bar-alt" data-appointment-view-job>View job</a>
-                    @endif
-                    @if (! $appointment->repair_order_id)
-                        <a href="{{ $intakeUrl }}" @class(['btn btn-primary', 'ark-flow__bar-alt' => $visitLeads]) data-appointment-check-in>Check In / Create RO</a>
-                    @elseif ($roUrl)
-                        <a href="{{ $roUrl }}" @class(['btn', 'btn-primary' => ! $visitLeads, 'ark-flow__bar-alt' => $visitLeads])>Open RO</a>
-                    @endif
-                </div>
             </div>
             @endunless
         </div>
