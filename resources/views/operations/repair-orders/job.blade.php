@@ -550,9 +550,11 @@
                 </div>
                 <div class="card-body border-top">
                     <p class="text-secondary mb-2">Manual parts stay on this job. Supplier search, inventory, and catalog quotes stay on the existing repair-order parts path and do not place an order from here.</p>
-                    <div class="btn-list mb-3">
-                        <a href="{{ route('operations.repair-orders.show', $repairOrder) }}#parts-rail" class="btn btn-sm" data-job-parts-catalog>Open parts catalog</a>
-                    </div>
+                    @if ($canEdit)
+                        <div class="btn-list mb-3">
+                            <a href="{{ route('operations.repair-orders.show', $repairOrder) }}#parts-rail" class="btn btn-sm" data-job-parts-catalog>Open parts catalog</a>
+                        </div>
+                    @endif
                 @if ($canEdit)
                         <form method="post" action="{{ route('operations.repair-orders.lines.store', $repairOrder) }}" data-job-part-add>
                             @csrf
@@ -671,9 +673,11 @@
                     <p class="mb-2" data-job-warranty-summary>{{ $effectiveWarranty['summary'] ?? 'No warranty' }}</p>
                     <p class="text-secondary mb-2">Warranty is bookkeeping only. It does not change billing, tax, or the customer bill. Saving a claim does not approve work or record a payment.</p>
                     <p class="mb-2" data-job-warranty-claim>Claim {{ $warrantyClaimReference !== '' ? $warrantyClaimReference : 'not recorded' }}</p>
-                    <div class="btn-list mb-3">
-                        <a href="{{ route('operations.repair-orders.show', $repairOrder) }}" class="btn btn-sm" data-job-payers>Open warranty and payers</a>
-                    </div>
+                    @if ($canEdit)
+                        <div class="btn-list mb-3">
+                            <a href="{{ route('operations.repair-orders.show', $repairOrder) }}" class="btn btn-sm" data-job-payers>Open warranty and payers</a>
+                        </div>
+                    @endif
                     @if ($canEdit)
                         @php
                             $warrantyOverride = $concern->warrantyOverridePayload() ?? [
@@ -1353,16 +1357,20 @@
                     <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.inspection.show', [$repairOrder, 'return_to' => 'job', 'concern_id' => $concern->id]) }}">Inspection</a>
                     <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.show', $repairOrder) }}#recommendations">Recommendations</a>
                     <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.show', $repairOrder) }}#auth">Approvals</a>
-                    <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.show', $repairOrder) }}#builder">Estimate, parts catalog, deposits, payments, and invoice</a>
-                    <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.show', $repairOrder) }}#parts-rail">Parts catalog</a>
-                    <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.show', $repairOrder) }}#builder">Labor guide</a>
-                    <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.show', $repairOrder) }}">Warranty and payers</a>
+                    @if ($canEdit)
+                        <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.show', $repairOrder) }}#builder">Estimate, parts catalog, deposits, payments, and invoice</a>
+                        <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.show', $repairOrder) }}#parts-rail">Parts catalog</a>
+                        <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.show', $repairOrder) }}#builder">Labor guide</a>
+                        <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.show', $repairOrder) }}">Warranty and payers</a>
+                    @endif
                     @if ($canUseTimeClock)
                         <a class="list-group-item list-group-item-action" href="{{ route('operations.time-clock.index') }}">Time Clock</a>
                     @endif
-                    <a class="list-group-item list-group-item-action" href="{{ route('operations.canned-jobs.index') }}">Canned jobs</a>
-                    <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.portal-preview', [$repairOrder, 'return_to' => 'job', 'concern_id' => $concern->id]) }}">Customer preview</a>
-                    <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.show', $repairOrder) }}#portal">Send estimate</a>
+                    @if ($canEdit)
+                        <a class="list-group-item list-group-item-action" href="{{ route('operations.canned-jobs.index') }}">Canned jobs</a>
+                        <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.portal-preview', [$repairOrder, 'return_to' => 'job', 'concern_id' => $concern->id]) }}">Customer preview</a>
+                        <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.show', $repairOrder) }}#portal">Send estimate</a>
+                    @endif
                     <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.show', $repairOrder) }}#history">History</a>
                 </div>
             </div>

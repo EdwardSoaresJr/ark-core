@@ -1053,7 +1053,15 @@ it('hides job prices from a technician without financial access', function () {
         ->assertDontSee('Job subtotal')
         ->assertDontSee('Open payment workspace')
         ->assertDontSee('Print estimate')
-        ->assertDontSee('data-ro-builder-send', false);
+        ->assertDontSee('data-ro-builder-send', false)
+        ->assertDontSee('Send estimate')
+        ->assertDontSee('Customer preview')
+        ->assertDontSee('Canned jobs')
+        ->assertDontSee('Open parts catalog')
+        ->assertDontSee('Open warranty and payers')
+        ->assertDontSee('Estimate, parts catalog, deposits, payments, and invoice')
+        ->assertSee('Inspection')
+        ->assertSee('History');
 
     $this->actingAs($technician)
         ->get(route('operations.repair-orders.estimate.pdf', $repairOrder))
