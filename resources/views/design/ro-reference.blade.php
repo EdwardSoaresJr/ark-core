@@ -13,15 +13,15 @@
         body { background: var(--ark-canvas); color: var(--ark-ink); }
         html { scroll-padding-bottom: 8rem; }
         .ro-demo { padding-bottom: 9rem; }
+        .ro-demo [x-cloak] { display: none !important; }
+        .ro-demo .ro-summary .btn-primary:disabled { opacity: 1; color: white; background: var(--ark-primary); }
         .ro-demo h1 { font-size: 1.5rem; font-weight: 700; }
         .ro-demo h2 { font-size: 1.125rem; font-weight: 600; }
         .ro-demo .btn-primary { background: var(--ark-primary); border-color: var(--ark-primary); }
-        .ro-demo footer { border-top: 3px solid var(--ark-primary); background: var(--ark-surface); }
         .ro-demo dialog { width: min(25rem, 94vw); border: 1px solid var(--ark-divider); border-radius: var(--ark-radius); }
         .ro-demo dialog::backdrop { background: #10101466; }
         .ro-demo summary { cursor: pointer; }
-        .ro-demo .ro-actions { overflow-x: auto; white-space: nowrap; }
-        .ro-demo { max-width: 1680px; margin: auto; }
+        .ro-demo { --tblr-sidebar-width: 0px; max-width: 1680px; margin: auto; }
         .ro-demo .ro-amount { font-size: 2rem; font-weight: 700; }
         .ro-demo .ro-summary { border-top: 3px solid var(--ark-primary); font-variant-numeric: tabular-nums; }
         .ro-demo .ro-summary dd { margin: 0; text-align: right; }
@@ -33,12 +33,6 @@
         .ro-demo .ro-ledger td:first-child { white-space: normal; min-width: 10rem; }
         .ro-demo .ro-ledger small { display: block; color: var(--ark-secondary); }
         .ro-demo .warning { color: #924000; }
-        .ro-demo .ro-actions > * { flex: none; }
-        .ro-demo .ro-actions button:disabled, .ro-demo .ro-summary button:disabled { opacity: 1; }
-        .ro-demo .ro-actions button:disabled { background: white; color: var(--ark-secondary); }
-        .ro-demo .ro-actions .btn-primary:disabled, .ro-demo .ro-summary .btn-primary:disabled { background: var(--ark-primary); color: white; }
-        .ro-demo footer { box-shadow: 0 -3px 12px #14243c0d; }
-        .ro-demo .ro-actions { min-height: 44px; align-items: center; }
         @media (min-width: 992px) {
             .ro-demo .ro-summary { max-height: calc(100dvh - 8rem); overflow-y: auto; top: .5rem; }
         }
@@ -205,20 +199,30 @@
                 </div>
             </aside>
         </div>
-        <footer class="fixed-bottom p-2">
-            <div class="container-fluid">
-                <div class="d-flex gap-2 justify-content-between border-bottom pb-2 small">
-                    <span class="text-truncate"><strong>RO #4</strong> · DEMO-VIN-004 · Linda Patel · 2019 Toyota RAV4 XLE</span>
-                    <span class="text-nowrap">Waiting approval · Customer</span>
-                </div>
-                <div class="d-flex gap-2 mt-1 ro-actions">
-                    @foreach (['+ Add Work', 'Import', 'Link parts quote', 'Labor Guide', '+ Add Document', 'Customer Display', 'Print'] as $action)
-                        <button disabled class="btn btn-sm {{ $loop->first ? 'btn-primary' : '' }} {{ $loop->last ? 'ms-auto' : '' }}">{{ $action }}</button>
-                    @endforeach
-                    <a class="btn btn-sm" href="#expand" aria-label="Back to top">↑</a>
-                </div>
-            </div>
-        </footer>
+        {{-- Use the worksheet's real dock. Fixture actions are inert and have no live handlers. --}}
+        <div inert>
+            @include('operations.repair-orders.partials.repair-order-orientation-header', [
+                'workspaceStrip' => (object) [
+                    'roLabel' => 'RO #4', 'customerLabel' => 'Linda Patel',
+                    'vehicleLabel' => '2019 Toyota RAV4 XLE', 'vin' => '2T3RFREV6KW020202',
+                ],
+                'currentSituation' => ['owner_signal' => 'customer', 'owner' => 'Customer'],
+                'repairOrderFooter' => (object) [
+                    'workflow' => (object) [
+                        'key' => 'add-work', 'label' => '+ Add Work', 'opensModal' => true,
+                        'modalTask' => 'add-work', 'title' => null,
+                    ],
+                    'present' => [
+                        (object) ['label' => '+ Add Document', 'opensModal' => true, 'modalTask' => 'document', 'title' => null],
+                        (object) ['label' => 'Customer Display', 'opensModal' => true, 'modalTask' => 'display', 'title' => null],
+                    ],
+                ],
+                'estimatingTools' => [
+                    'parts_catalogs' => [['key' => 'sample', 'mode' => 'catalog', 'label' => 'Link parts quote']],
+                    'labor_guides' => [['key' => 'sample', 'label' => 'Labor Guide']],
+                ],
+            ])
+        </div>
         <dialog id="policy" aria-labelledby="policy-title">
             <h2 id="policy-title"></h2>
             <p>Illustrative options only. Prices stay fixed.</p>

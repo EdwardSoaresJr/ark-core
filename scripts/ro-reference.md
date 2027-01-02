@@ -1,6 +1,6 @@
 # Repair order component reference
 
-Use a local Core checkout with PHP 8.4, Composer dependencies, Node and the project's Puppeteer browser. Run `npm ci`, `npm run build`, then `node scripts/preview-ro.mjs` in the repository root with Laravel configured for local or testing. The script renders the Blade view with the compiled staff styles and writes the HTML and captures under `storage/app/private/ro-reference/`. No web route, login, tenant, database fixtures or deployment is required. The header, summary and footer are illustrative. This is a component reference, not a replacement for the staff shell.
+Use a local Core checkout with PHP 8.4, Composer dependencies, Node and the project's Puppeteer browser. Run `npm ci`, `npm run build`, then `node scripts/preview-ro.mjs` in the repository root with Laravel configured for local or testing. The script renders the Blade view with the compiled staff styles and writes the HTML and captures under `storage/app/private/ro-reference/`. No web route, login, tenant, database fixtures or deployment is required. The header and summary are illustrative. The existing dock renders with inert synthetic controls and a deny-all fixture user. The RO design preview check captures PNGs in a short-lived Actions artifact. This is a component reference, not a replacement for the staff shell.
 
 ## Integrate without creating a second workflow
 

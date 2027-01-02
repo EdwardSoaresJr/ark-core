@@ -15,7 +15,14 @@ const html = execFileSync('php', ['-r', String.raw`
     if (!$app->environment('local', 'testing')) {
         throw new RuntimeException('Local or testing environments only');
     }
-    echo view('design.ro-reference')->render();
+    // Standalone process only. Deny every capability, including print menu lookups.
+    auth()->setUser(new class extends App\Models\User {
+        public function can($abilities, $arguments = []): bool { return false; }
+    });
+    $repairOrder = new class extends App\Ark\Operations\RepairOrders\RepairOrder {
+        public function statusDisplayLabel(): string { return 'Waiting approval'; }
+    };
+    echo view('design.ro-reference', compact('repairOrder'))->render();
 `], { maxBuffer: 16 * 1024 * 1024 });
 mkdirSync(output, { recursive: true });
 const file = resolve(output, 'index.html');
@@ -28,6 +35,10 @@ try {
     page.on('pageerror', error => errors.push(error.message));
     await page.setViewport({width: 1600, height: 1250});
     await page.goto(pathToFileURL(file).href);
+    await page.evaluate(() => document.fonts.ready.then(() => true));
+    const dock = '[data-ro-orientation-header]';
+    assert.equal(await page.$$eval('[data-ro-footer-docked]', nodes => nodes.length), 1);
+    assert.equal(await page.$eval(dock, el => getComputedStyle(el).position), 'fixed');
     const first = '.ark-job-ui';
     const section = key => first + ' [data-job-section="' + key + '"]';
     const state = () => page.$$eval('[data-job-section]', nodes => nodes.map(node => node.open));
@@ -60,7 +71,8 @@ try {
         await page.setViewport({width, height: 900});
         await page.evaluate(() => window.scrollTo(0, 0));
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Page overflow at ' + width);
-        await page.screenshot({path: resolve(output, 'review-' + width + '.png'), fullPage: true});
+        assert.ok(await page.$eval(dock, el => Math.abs(el.getBoundingClientRect().bottom - innerHeight) < 2));
+        await page.screenshot({path: resolve(output, 'review-' + width + '.png')});
     }
     assert.deepEqual(errors, []);
 } finally {
