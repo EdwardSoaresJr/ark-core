@@ -10,6 +10,8 @@ test('learn ark print selection page lists visible guides', function () {
 
     $this->get(route('operations.learn.print'))
         ->assertOk()
+        ->assertSee('data-learn-print-guidance', false)
+        ->assertSee('Select the guides you want on paper. Whole sections or individual topics - your choice.')
         ->assertSee('Print '.\App\Support\Branding\Branding::learnName())
         ->assertSee('Five Steps to Healthier Margins')
         ->assertSee('Advisor Basics')

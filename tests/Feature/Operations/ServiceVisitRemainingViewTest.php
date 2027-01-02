@@ -363,4 +363,11 @@ test('a technician can review visit screens without estimate amounts or send act
     $this->actingAs($technician)
         ->get(route('operations.repair-orders.customer-preview', $repairOrder))
         ->assertForbidden();
+
+    $this->actingAs($technician)
+        ->get(route('operations.repair-orders.verification', $repairOrder))
+        ->assertOk()
+        ->assertSee('Verify repair')
+        ->assertDontSee('Collect payment')
+        ->assertDontSee('Review invoice');
 });

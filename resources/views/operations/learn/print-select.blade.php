@@ -9,12 +9,13 @@
         layout="fluid"
         :title="'Print '.$learnName"
         :pretitle="$learnName"
-        subtitle="Select the guides you want on paper. Whole sections or individual topics - your choice."
         actions-label="Print Actions"
     >
         <x-slot:actions>
             <x-tabler.page-action :href="route('operations.learn.index')" icon="arrow-left" label="Back to Guides" />
         </x-slot:actions>
+
+        <p class="text-secondary mb-3" data-learn-print-guidance>Select the guides you want on paper. Whole sections or individual topics - your choice.</p>
 
         <div
             x-data="arkLearnPrintSelect()"

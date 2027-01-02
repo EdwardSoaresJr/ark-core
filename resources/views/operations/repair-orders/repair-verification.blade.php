@@ -143,13 +143,17 @@
                 <div class="card-body">
                     <a href="{{ route('operations.repair-orders.inspection.show', $repairOrder) }}" class="btn btn-sm">Open inspection media</a>
                     <a href="{{ route('operations.repair-orders.release.show', $repairOrder) }}" class="btn btn-sm">Vehicle release</a>
-                    <a href="{{ route('operations.repair-orders.visit.payment', $repairOrder) }}" class="btn btn-sm">Collect payment</a>
+                    @if (auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::RepairOrdersCloseout->value))
+                        <a href="{{ route('operations.repair-orders.visit.payment', $repairOrder) }}" class="btn btn-sm">Collect payment</a>
+                    @endif
                 </div>
             </section>
 
+            @if (auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::RepairOrdersCloseout->value))
             <div class="ark-ro-verification-actions" data-visit-verification-actions>
                 <a href="{{ route('operations.repair-orders.visit.payment', $repairOrder) }}" class="btn btn-primary w-100 mb-2" data-verification-invoice>Review invoice</a>
             </div>
+            @endif
             <a href="{{ route('operations.repair-orders.release.show', $repairOrder) }}" class="btn w-100" data-verification-quality>Review quality checks</a>
         </div>
     </x-tabler.page>
