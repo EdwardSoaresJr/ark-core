@@ -81,3 +81,35 @@ test('the repair order list renders hybrid records with the vehicle first and a 
         ->and(strpos($html, 'ark-collection-hybrid-record__vehicle'))->toBeLessThan(strpos($html, 'ark-collection-hybrid-record__ro'))
         ->and($html)->not->toContain('ark-collection-mobile-list');
 });
+
+test('a technician repair order list hides estimate and balance amounts', function (): void {
+    $repairOrder = repairOrderIndexFixture()->refresh();
+    $concern = \App\Ark\Operations\RepairOrders\RepairOrderConcern::query()->create([
+        'repair_order_id' => $repairOrder->id,
+        'summary' => 'Index labor',
+        'disposition' => \App\Ark\Operations\RepairOrders\RepairOrderConcernDisposition::Recommended,
+        'position' => 1,
+    ]);
+    \App\Ark\Operations\RepairOrders\RepairOrderLine::query()->create([
+        'repair_order_id' => $repairOrder->id,
+        'repair_order_concern_id' => $concern->id,
+        'type' => \App\Ark\Operations\RepairOrders\RepairOrderLineType::Labor,
+        'description' => 'Index labor',
+        'quantity' => '1.00',
+        'unit_price_cents' => 12500,
+        'subtotal_cents' => 12500,
+        'total_cents' => 12500,
+    ]);
+    $technician = \App\Models\User::factory()->create()->assignRole(\App\Ark\Runtime\Authorization\ArkRole::Technician->value);
+
+    $this->actingAs($technician)
+        ->get(route('operations.repair-orders.index', ['view' => 'list']))
+        ->assertOk()
+        ->assertSee('RO #'.$repairOrder->repair_order_id)
+        ->assertDontSee('$125.00');
+
+    $this->actingAs(actingAsLearnCurrentAdvisor())
+        ->get(route('operations.repair-orders.index', ['view' => 'list']))
+        ->assertOk()
+        ->assertSee('$125.00');
+});

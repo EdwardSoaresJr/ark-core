@@ -84,7 +84,7 @@
                             <span class="fw-semibold">{{ $money($balance->balanceDueCents) }}</span>
                         </div>
                     @endif
-                    @if ($issuedInvoice)
+                    @if ($issuedInvoice && auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::EstimatesView->value))
                         <a href="{{ route('operations.repair-orders.estimate-documents.pdf.show', [$repairOrder, $issuedInvoice]) }}" class="btn btn-sm mt-2">{{ $invoicePaid ? 'View receipt' : 'View invoice' }}</a>
                     @endif
                     @if ($canSeeFinancials)

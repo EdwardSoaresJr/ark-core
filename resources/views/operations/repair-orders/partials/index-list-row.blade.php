@@ -19,7 +19,9 @@
     $customerName = trim((string) ($customer?->name ?? '')) !== '' ? $customer->name : 'Unknown customer';
     $openedLabel = $repairOrder->displayOpenedAt()->timezone($displayTz)->format('M j, Y');
     $updatedLabel = $repairOrder->updated_at->timezone($displayTz)->format('M j, Y');
-    $money = ($indexMoney ?? [])[$repairOrder->id] ?? null;
+    $money = auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::FinancialView->value)
+        ? (($indexMoney ?? [])[$repairOrder->id] ?? null)
+        : null;
     $isCollectible = (bool) ($money['collectible'] ?? false);
     $moneyCaption = $money['caption'] ?? null;
 @endphp

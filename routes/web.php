@@ -1754,15 +1754,15 @@ SurfaceRouting::appRoutes(function (): void {
             ->name('operations.repair-orders.estimate-documents.store');
 
         Route::get('/app/repair-orders/{repairOrder}/estimate', [EstimateDocumentOpenController::class, 'show'])
-            ->middleware('permission:'.ArkCapability::RepairOrdersView->value)
+            ->middleware('permission:'.ArkCapability::EstimatesView->value)
             ->name('operations.repair-orders.estimate.show');
 
         Route::get('/app/repair-orders/{repairOrder}/estimate/pdf', [EstimateDocumentOpenController::class, 'pdf'])
-            ->middleware('permission:'.ArkCapability::RepairOrdersView->value)
+            ->middleware('permission:'.ArkCapability::EstimatesView->value)
             ->name('operations.repair-orders.estimate.pdf');
 
         Route::get('/app/repair-orders/{repairOrder}/estimate/pdf/download', [EstimateDocumentOpenController::class, 'download'])
-            ->middleware('permission:'.ArkCapability::RepairOrdersView->value)
+            ->middleware('permission:'.ArkCapability::EstimatesView->value)
             ->name('operations.repair-orders.estimate.pdf.download');
 
         Route::get('/app/repair-orders/{repairOrder}/sheets/intake/pdf', [RepairOrderOperationalSheetController::class, 'intakePdf'])
@@ -1778,25 +1778,25 @@ SurfaceRouting::appRoutes(function (): void {
             ->name('operations.repair-orders.estimate.email');
 
         Route::get('/app/repair-orders/{repairOrder}/estimate-documents/{document}', EstimateDocumentShowController::class)
-            ->middleware('permission:'.ArkCapability::RepairOrdersView->value)
+            ->middleware('permission:'.ArkCapability::EstimatesView->value)
             ->name('operations.repair-orders.estimate-documents.show');
 
         Route::get('/app/repair-orders/{repairOrder}/estimate-documents/{document}/pdf', [EstimateDocumentPdfController::class, 'show'])
-            ->middleware('permission:'.ArkCapability::RepairOrdersView->value)
+            ->middleware('permission:'.ArkCapability::EstimatesView->value)
             ->name('operations.repair-orders.estimate-documents.pdf.show');
 
         Route::get('/app/repair-orders/{repairOrder}/estimate-documents/{document}/pdf/download', [EstimateDocumentPdfController::class, 'download'])
-            ->middleware('permission:'.ArkCapability::RepairOrdersView->value)
+            ->middleware('permission:'.ArkCapability::EstimatesView->value)
             ->name('operations.repair-orders.estimate-documents.pdf.download');
 
         Route::get('/app/repair-orders/{repairOrder}/estimate-documents/{document}/revisions/{revision}/pdf', [EstimateDocumentRevisionPdfController::class, 'show'])
             ->whereNumber('revision')
-            ->middleware('permission:'.ArkCapability::RepairOrdersView->value)
+            ->middleware('permission:'.ArkCapability::EstimatesView->value)
             ->name('operations.repair-orders.estimate-documents.revisions.pdf.show');
 
         Route::get('/app/repair-orders/{repairOrder}/estimate-documents/{document}/revisions/{revision}/pdf/download', [EstimateDocumentRevisionPdfController::class, 'download'])
             ->whereNumber('revision')
-            ->middleware('permission:'.ArkCapability::RepairOrdersView->value)
+            ->middleware('permission:'.ArkCapability::EstimatesView->value)
             ->name('operations.repair-orders.estimate-documents.revisions.pdf.download');
 
         Route::post('/app/repair-orders/{repairOrder}/post', RepairOrderPostController::class)

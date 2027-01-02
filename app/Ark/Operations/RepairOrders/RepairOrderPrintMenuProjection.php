@@ -84,22 +84,26 @@ final readonly class RepairOrderPrintMenuProjection
             }
         }
 
-        $items[] = self::item(
-            key: 'view_estimate',
-            label: 'View Estimate',
-            href: route('operations.repair-orders.estimate.pdf', $repairOrder),
-            opensInNewTab: true,
-            preview: RepairOrderPdfPreview::estimate($repairOrder),
-        );
+        $canViewEstimates = $actor === null || $actor->can(ArkCapability::EstimatesView->value);
 
-        $estimatePdfUrl = route('operations.repair-orders.estimate.pdf', $repairOrder);
-        $items[] = self::item(
-            key: 'estimate_pdf',
-            label: 'Estimate PDF',
-            href: $estimatePdfUrl,
-            opensInNewTab: true,
-            cacheBustEstimatePdf: true,
-        );
+        if ($canViewEstimates) {
+            $items[] = self::item(
+                key: 'view_estimate',
+                label: 'View Estimate',
+                href: route('operations.repair-orders.estimate.pdf', $repairOrder),
+                opensInNewTab: true,
+                preview: RepairOrderPdfPreview::estimate($repairOrder),
+            );
+
+            $estimatePdfUrl = route('operations.repair-orders.estimate.pdf', $repairOrder);
+            $items[] = self::item(
+                key: 'estimate_pdf',
+                label: 'Estimate PDF',
+                href: $estimatePdfUrl,
+                opensInNewTab: true,
+                cacheBustEstimatePdf: true,
+            );
+        }
 
         if (InspectionFindingCardProjection::recordedCountForRepairOrder($repairOrder) > 0) {
             $items[] = self::item(
@@ -111,7 +115,7 @@ final readonly class RepairOrderPrintMenuProjection
         }
 
         $issuedInvoice = $financial['invoice'] ?? null;
-        if ($issuedInvoice instanceof EstimateDocument) {
+        if ($canViewEstimates && $issuedInvoice instanceof EstimateDocument) {
             $preview = RepairOrderPdfPreview::invoice($repairOrder, $issuedInvoice);
             $items[] = self::item(
                 key: 'view_invoice',

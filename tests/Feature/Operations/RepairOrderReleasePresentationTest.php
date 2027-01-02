@@ -64,7 +64,7 @@ test('a technician can open vehicle release without advisor send or payment acti
     $this->actingAs($technician)
         ->get(route('operations.repair-orders.release.show', $repairOrder->fresh()))
         ->assertOk()
-        ->assertSee('View invoice')
+        ->assertDontSee('View invoice')
         ->assertDontSee('data-ro-builder-send', false)
         ->assertDontSee('data-ro-builder-authorization', false)
         ->assertDontSee('data-ro-builder-preview', false)

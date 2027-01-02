@@ -1147,7 +1147,7 @@
                                     <span class="fw-semibold">{{ $money($balance->balanceDueCents) }}</span>
                                 </div>
                             @endif
-                            @if ($issuedInvoice)
+                            @if ($issuedInvoice && auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::EstimatesView->value))
                                 <a href="{{ route('operations.repair-orders.estimate-documents.pdf.show', [$repairOrder, $issuedInvoice]) }}" class="btn btn-sm mt-2">{{ $invoicePaid ? 'View receipt' : 'View invoice' }}</a>
                             @endif
                         </div>
@@ -1265,9 +1265,11 @@
                 </div>
                 <div class="card-body">
                     <div class="btn-list mb-3">
-                        <a href="{{ route('operations.repair-orders.estimate.pdf', $repairOrder) }}" class="btn btn-sm" data-job-print-estimate>Print estimate</a>
-                        @if ($issuedInvoice)
-                            <a href="{{ route('operations.repair-orders.estimate-documents.pdf.show', [$repairOrder, $issuedInvoice]) }}" class="btn btn-sm" data-job-print-invoice>Print invoice</a>
+                        @if (auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::EstimatesView->value))
+                            <a href="{{ route('operations.repair-orders.estimate.pdf', $repairOrder) }}" class="btn btn-sm" data-job-print-estimate>Print estimate</a>
+                            @if ($issuedInvoice)
+                                <a href="{{ route('operations.repair-orders.estimate-documents.pdf.show', [$repairOrder, $issuedInvoice]) }}" class="btn btn-sm" data-job-print-invoice>Print invoice</a>
+                            @endif
                         @endif
                         @if ($canEdit)
                             <a href="{{ route('operations.repair-orders.portal-preview', [$repairOrder, 'return_to' => 'job', 'concern_id' => $concern->id]) }}" class="btn btn-sm" data-job-customer-preview>Customer preview</a>
