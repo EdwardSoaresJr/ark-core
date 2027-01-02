@@ -400,7 +400,9 @@ test('receive payment form posts a multi-invoice allocation through the AR UI', 
 
     $this->get(route('operations.financials.accounts-receivable.receive-payment.create', $customer))
         ->assertOk()
-        ->assertSee('Receive Payment');
+        ->assertSee('Receive Payment')
+        ->assertSee('data-ar-receive-guidance', false)
+        ->assertSee('Apply one payment across one or more outstanding invoices. When tender exceeds the selected invoices, choose whether to keep account credit, return change, or refund.');
 
     $this->post(route('operations.financials.accounts-receivable.receive-payment.store', $customer), [
         'amount' => '300.00',

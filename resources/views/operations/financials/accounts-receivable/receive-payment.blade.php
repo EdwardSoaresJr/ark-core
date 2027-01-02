@@ -3,13 +3,14 @@
         layout="fluid"
         title="Receive Payment"
         pretitle="{{ $customer->name }}"
-        subtitle="Apply one payment across one or more outstanding invoices. When tender exceeds the selected invoices, choose whether to keep account credit, return change, or refund."
         :breadcrumbs="[
             ['label' => 'Accounts Receivable', 'url' => route('operations.financials.accounts-receivable.index')],
             ['label' => $customer->name, 'url' => route('operations.financials.accounts-receivable.customer', $customer)],
             ['label' => 'Receive Payment'],
         ]"
     >
+        <p class="text-secondary mb-3" data-ar-receive-guidance>Apply one payment across one or more outstanding invoices. When tender exceeds the selected invoices, choose whether to keep account credit, return change, or refund.</p>
+
         @if (session('status'))
             <div class="alert alert-info">{{ session('status') }}</div>
         @endif
