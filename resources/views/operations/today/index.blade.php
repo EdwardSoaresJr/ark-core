@@ -221,23 +221,57 @@
                     </div>
                 </section>
 
-                <section class="card ark-shop-dashboard__panel" aria-label="Service Schedule">
+                <section class="card ark-shop-dashboard__panel ark-shop-dashboard__schedule" aria-label="Service Schedule">
                     <div class="card-header">
-                        <h2 class="card-title"><x-tabler.icon name="stack-2" /> Bay schedule</h2>
+                        <h2 class="card-title"><x-tabler.icon name="stack-2" /> {{ $board['service_schedule']['title'] ?? 'Bay Schedule' }}</h2>
                         <span class="visually-hidden">Service Schedule</span>
                         <a class="ms-auto" href="{{ $board['schedule_url'] ?? route('operations.schedule') }}"><span class="ark-shop-dashboard__link-full">View schedule →</span><span class="ark-shop-dashboard__link-short">Schedule</span></a>
                     </div>
                     <div class="card-body">
                         @php
-                            $serviceSchedule = $board['service_schedule'] ?? ['views' => ['bays'], 'view' => 'bays', 'show_bays' => true, 'stops' => [], 'trucks' => []];
+                            $serviceSchedule = $board['service_schedule'] ?? ['views' => ['bays'], 'view' => 'bays', 'show_bays' => true, 'stops' => [], 'trucks' => [], 'groups' => [], 'show_tabs' => false];
+                            $groupLabels = collect($serviceSchedule['groups'] ?? [])->mapWithKeys(fn ($group) => [$group['key'] => $group['label']]);
                         @endphp
-                        @if (count($serviceSchedule['views'] ?? []) > 1)
-                            <div class="btn-group mb-3" role="group" aria-label="Service Schedule view">
+                        @if (! empty($serviceSchedule['show_tabs']))
+                            <div class="btn-group mb-3" role="tablist" aria-label="Resource Schedule view">
                                 @foreach ($serviceSchedule['views'] as $scheduleView)
-                                    <a class="btn btn-sm {{ ($serviceSchedule['view'] ?? '') === $scheduleView ? 'btn-primary' : 'btn-outline-secondary' }}" href="{{ route('operations.today', ['schedule_view' => $scheduleView]) }}">{{ ucfirst($scheduleView) }}</a>
+                                    <a class="btn btn-sm {{ ($serviceSchedule['view'] ?? '') === $scheduleView ? 'btn-primary' : 'btn-outline-secondary' }}" role="tab" aria-selected="{{ ($serviceSchedule['view'] ?? '') === $scheduleView ? 'true' : 'false' }}" href="{{ route('operations.today', ['schedule_view' => $scheduleView]) }}">{{ $groupLabels[$scheduleView] ?? ucfirst($scheduleView) }}</a>
                                 @endforeach
                             </div>
                         @endif
+                        @if (! empty($serviceSchedule['empty']) && ($serviceSchedule['kind'] ?? '') !== 'bays' && ($serviceSchedule['kind'] ?? '') !== 'appointments')
+                            <p class="text-secondary mb-0">{{ $serviceSchedule['empty'] }}</p>
+                        @elseif (in_array(($serviceSchedule['kind'] ?? ''), ['trucks', 'technicians', 'custom'], true))
+                            @foreach (($serviceSchedule['rows'] ?? []) as $resourceRow)
+                                <div class="ark-shop-dashboard__bay">
+                                    <div class="ark-shop-dashboard__bay-head">
+                                        <strong>{{ $resourceRow['name'] }}</strong>
+                                        <span class="ark-shop-dashboard__bay-line">{{ trim(($resourceRow['vehicle'] ?? '').(($resourceRow['vehicle'] ?? '') !== '' && ($resourceRow['status'] ?? '') !== '' ? ' · ' : '').($resourceRow['status'] ?? '')) }}</span>
+                                    </div>
+                                    <div class="ark-shop-dashboard__hours" aria-hidden="true">
+                                        @foreach (($serviceSchedule['hours'] ?? []) as $hourIndex => $hour)
+                                            <span style="left: {{ round($hourIndex / max(1, (int) ($serviceSchedule['hour_count'] ?? count($serviceSchedule['hours'] ?? []))) * 100, 2) }}%;">{{ $hour }}</span>
+                                        @endforeach
+                                    </div>
+                                    <div class="ark-shop-dashboard__track" style="--ark-bay-lanes: {{ (int) ($resourceRow['lanes'] ?? 1) }}; --ark-bay-hours: {{ (int) ($serviceSchedule['hour_count'] ?? 9) }};">
+                                        @if (($serviceSchedule['now_percent'] ?? null) !== null)
+                                            <span class="ark-shop-dashboard__now" style="left: {{ $serviceSchedule['now_percent'] }}%;" aria-hidden="true"></span>
+                                        @endif
+                                        @foreach (($resourceRow['blocks'] ?? []) as $block)
+                                            @if (($block['kind'] ?? 'appointment') === 'block')
+                                                <span class="ark-shop-dashboard__block ark-shop-dashboard__block--blocked" style="left: {{ $block['left'] }}%; width: {{ $block['width'] }}%; top: calc({{ (int) ($block['lane'] ?? 0) }} * 1.9rem + 0.15rem);" title="{{ $block['detail'] ?? $block['label'] }}"><span class="ark-shop-dashboard__block-in">{{ $block['bar'] ?? $block['label'] }}</span></span>
+                                            @else
+                                                <a href="{{ $block['url'] }}" class="ark-shop-dashboard__block ark-shop-dashboard__block--{{ $block['tone'] ?? 0 }}" style="left: {{ $block['left'] }}%; width: {{ $block['width'] }}%; top: calc({{ (int) ($block['lane'] ?? 0) }} * 1.9rem + 0.15rem);" title="{{ $block['detail'] ?? $block['label'] }}" aria-label="{{ $block['detail'] ?? $block['label'] }}"><span class="ark-shop-dashboard__block-in">{{ $block['bar'] ?? $block['label'] }}</span></a>
+                                            @endif
+                                        @endforeach
+                                    </div>
+                                </div>
+                            @endforeach
+                            @if (($serviceSchedule['kind'] ?? '') === 'trucks')
+                                @include('operations.today.partials.unassigned-stops', ['serviceSchedule' => $serviceSchedule])
+                            @endif
+                        @endif
+                        @if (($serviceSchedule['kind'] ?? 'bays') === 'bays' || ($serviceSchedule['kind'] ?? '') === 'appointments' || empty($serviceSchedule['kind']))
                         @if (! ($serviceSchedule['show_bays'] ?? true))
                             @if (($serviceSchedule['view'] ?? '') === 'trucks')
                                 @forelse (($serviceSchedule['trucks'] ?? []) as $truck)
@@ -315,8 +349,15 @@
                                         @endforeach
                                     </div>
                                     <div class="ark-shop-dashboard__track" style="--ark-bay-lanes: {{ (int) ($bay['lanes'] ?? 1) }}; --ark-bay-hours: {{ (int) ($board['bays']['hour_count'] ?? 9) }};">
+                                        @if (($serviceSchedule['now_percent'] ?? null) !== null)
+                                            <span class="ark-shop-dashboard__now" style="left: {{ $serviceSchedule['now_percent'] }}%;" aria-hidden="true"></span>
+                                        @endif
                                         @foreach ($bay['blocks'] as $block)
-                                            <a href="{{ $block['url'] }}" class="ark-shop-dashboard__block ark-shop-dashboard__block--{{ $block['tone'] ?? 0 }} ark-shop-dashboard__block--caption-{{ $block['caption_side'] ?? 'after' }}" style="left: {{ $block['left'] }}%; width: {{ $block['width'] }}%; top: calc({{ (int) ($block['lane'] ?? 0) }} * 1.9rem + 0.15rem);" title="{{ $block['detail'] ?? $block['label'] }}" aria-label="{{ $block['detail'] ?? $block['label'] }}"><span class="ark-shop-dashboard__block-in">{{ $block['bar'] ?? $block['label'] }}</span><span class="ark-shop-dashboard__block-out">{{ $block['bar'] ?? $block['label'] }}</span></a>
+                                            @if (($block['kind'] ?? 'appointment') === 'block')
+                                                <span class="ark-shop-dashboard__block ark-shop-dashboard__block--blocked" style="left: {{ $block['left'] }}%; width: {{ $block['width'] }}%; top: calc({{ (int) ($block['lane'] ?? 0) }} * 1.9rem + 0.15rem);" title="{{ $block['detail'] ?? $block['label'] }}"><span class="ark-shop-dashboard__block-in">{{ $block['bar'] ?? $block['label'] }}</span></span>
+                                            @else
+                                                <a href="{{ $block['url'] }}" class="ark-shop-dashboard__block ark-shop-dashboard__block--{{ $block['tone'] ?? 0 }} ark-shop-dashboard__block--caption-{{ $block['caption_side'] ?? 'after' }}" style="left: {{ $block['left'] }}%; width: {{ $block['width'] }}%; top: calc({{ (int) ($block['lane'] ?? 0) }} * 1.9rem + 0.15rem);" title="{{ $block['detail'] ?? $block['label'] }}" aria-label="{{ $block['detail'] ?? $block['label'] }}"><span class="ark-shop-dashboard__block-in">{{ $block['bar'] ?? $block['label'] }}</span><span class="ark-shop-dashboard__block-out">{{ $block['bar'] ?? $block['label'] }}</span></a>
+                                            @endif
                                         @endforeach
                                     </div>
                                     @if (count($bay['blocks']) > 0)
@@ -333,6 +374,7 @@
                             @endif
                             <p class="ark-shop-dashboard__next">{{ $board['bays']['next_opening'] ?? '' }}</p>
                             @include('operations.today.partials.unassigned-stops', ['serviceSchedule' => $serviceSchedule])
+                        @endif
                         @endif
                     </div>
                 </section>

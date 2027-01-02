@@ -169,7 +169,7 @@ test('a closed shop and a fully booked day do not invent an opening', function (
     Carbon::setTestNow(Carbon::parse('2026-09-15 10:15:00', 'America/Denver'));
     $booked = app(TodayProjectionBuilder::class)->forUser($advisor)->todayBoard;
     expect($booked['bays']['rows'][0]['status'])->toBe('Booked until 5:00 PM')
-        ->and($booked['bays']['next_opening'])->toBe('No remaining opening is on the schedule today.');
+        ->and($booked['bays']['next_opening'])->toBe('Fully booked. No remaining opening is on the schedule today.');
 
     Carbon::setTestNow(Carbon::parse('2026-09-15 17:05:00', 'America/Denver'));
     $closed = app(TodayProjectionBuilder::class)->forUser($advisor)->todayBoard;

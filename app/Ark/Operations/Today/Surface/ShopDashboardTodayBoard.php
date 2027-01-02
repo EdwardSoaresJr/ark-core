@@ -181,7 +181,10 @@ final class ShopDashboardTodayBoard
         $openAt = Carbon::parse($now->toDateString().' '.$open, $now->timezone);
         $closeAt = Carbon::parse($now->toDateString().' '.$close, $now->timezone);
         foreach ($visible as $index => $row) {
-            $visible[$index]['status'] = $this->bayStatus($row, $cards, $now, $openAt, $closeAt, $slotMinutes);
+            if (empty($row['unassigned'])) {
+                $visible[$index] = $this->withDayBlocks($row, 'bay', (int) $row['id'], $now, $open, $close, $grid);
+            }
+            $visible[$index]['status'] = $this->bayStatus($visible[$index], $cards, $now, $openAt, $closeAt, $slotMinutes);
         }
 
         return [
@@ -214,7 +217,7 @@ final class ShopDashboardTodayBoard
 
         $start = $this->nextBookableStart($now, $closeAt, $slotMinutes);
         if ($start === null) {
-            return 'No remaining opening is on the schedule today.';
+            return 'Fully booked. No remaining opening is on the schedule today.';
         }
 
         $openNow = [];
@@ -250,7 +253,21 @@ final class ShopDashboardTodayBoard
             $cursor->addMinutes($slotMinutes);
         }
 
-        return 'No remaining opening is on the schedule today.';
+        return 'Fully booked. No remaining opening is on the schedule today.';
+    }
+
+    private function resourceBlockedNow(string $type, int $id, Carbon $now): bool
+    {
+        if (! \App\Ark\Runtime\Database\SchemaPresence::hasTable('schedule_blocks')) {
+            return false;
+        }
+
+        return \App\Ark\Operations\Scheduling\ScheduleBlock::query()
+            ->where('resource_type', $type)
+            ->where('resource_id', $id)
+            ->where('starts_at', '<=', $now->copy()->utc())
+            ->where('ends_at', '>', $now->copy()->utc())
+            ->exists();
     }
 
     private function nextBookableStart(Carbon $now, Carbon $closeAt, int $slotMinutes): ?Carbon
@@ -317,11 +334,28 @@ final class ShopDashboardTodayBoard
             }
         }
         $start = $this->nextBookableStart($now, $closeAt, $slotMinutes);
+        if ($this->resourceBlockedNow('bay', $bayId, $now)) {
+            return 'Unavailable';
+        }
         if ($start !== null && $this->bayCanStart($bayId, $cards, $start, $slotMinutes, $closeAt)) {
-            return ($row['blocks'] ?? []) === [] ? 'Available' : 'Open now';
+            $appointments = array_values(array_filter(
+                $row['blocks'] ?? [],
+                fn (array $block): bool => ($block['kind'] ?? 'appointment') === 'appointment',
+            ));
+
+            return $appointments === [] ? 'Available' : 'Open now';
+        }
+        foreach ($cards as $card) {
+            if ((int) ($card['workstation_id'] ?? 0) !== $bayId) {
+                continue;
+            }
+            $bookedStart = Carbon::parse((string) $card['starts_at'], $now->timezone);
+            if ($bookedStart->gt($now)) {
+                return 'Reserved';
+            }
         }
 
-        return 'Booked for the rest of today';
+        return 'Fully booked';
     }
 
     /**
@@ -358,6 +392,9 @@ final class ShopDashboardTodayBoard
         $index = 0;
         foreach ($cards as $card) {
             if ($resource === 'truck' && (int) ($card['service_truck_id'] ?? 0) !== $id) {
+                continue;
+            }
+            if ($resource === 'technician' && (int) ($card['technician_user_id'] ?? 0) !== $id) {
                 continue;
             }
             if ($resource === 'bay' && ! $unassigned && (int) ($card['workstation_id'] ?? 0) !== $id) {
@@ -403,7 +440,7 @@ final class ShopDashboardTodayBoard
         return [
             'id' => $id,
             'name' => $name,
-            'vehicle' => $first['vehicle'] ?? 'Available',
+            'vehicle' => $first['vehicle'] ?? '',
             'blocks' => $blocks,
             'lanes' => $lanes,
             'unassigned' => $unassigned,
@@ -523,11 +560,38 @@ final class ShopDashboardTodayBoard
             ])->all(),
         ];
 
+        $schedule = \App\Ark\Operations\Scheduling\DashboardResourceSchedule::current();
+        $visible = array_values(array_filter($schedule['groups'], fn (array $group): bool => $group['visible']));
+        $requestedGroup = is_string($requested) ? $requested : null;
+        $visibleKeys = array_column($visible, 'key');
+        if ($requestedGroup !== null && in_array($requestedGroup, $visibleKeys, true)) {
+            $view = $requestedGroup;
+        } elseif ($user !== null && ! is_string($requested)) {
+            $saved = session('service_schedule_view.'.$user->id);
+            $view = is_string($saved) && in_array($saved, $visibleKeys, true) ? $saved : $schedule['default_view'];
+        } else {
+            $view = in_array($schedule['default_view'], $visibleKeys, true) ? $schedule['default_view'] : ($visibleKeys[0] ?? 'bays');
+        }
+        if ($user !== null && is_string($requested) && in_array($requested, $visibleKeys, true)) {
+            session(['service_schedule_view.'.$user->id => $view]);
+        }
+
+        $selected = null;
+        foreach ($visible as $group) {
+            if ($group['key'] === $view) {
+                $selected = $group;
+                break;
+            }
+        }
+        $kind = $selected['kind'] ?? 'bays';
+        $rows = $this->resourceRows($kind, $selected, $cards, $grid, $now, $open, $close);
+        $nowPercent = $this->nowPercent($now, $open, $close, $grid);
+
         return [
             'mode' => $mode->value,
-            'views' => $views,
+            'views' => $visibleKeys !== [] ? $visibleKeys : $views,
             'view' => $view,
-            'show_bays' => $view === 'bays',
+            'show_bays' => $kind === 'bays',
             'stops' => $stops,
             'trucks' => $trucks,
             'unassigned' => $unassigned,
@@ -537,7 +601,194 @@ final class ShopDashboardTodayBoard
             'assign_options' => $assignOptions,
             'uses_bays' => $mode->usesBays(),
             'uses_trucks' => $mode->usesTrucks(),
+            'title' => \App\Ark\Operations\Scheduling\DashboardResourceSchedule::titleFor($visible),
+            'show_tabs' => count($visible) > 1,
+            'groups' => $visible,
+            'kind' => $kind,
+            'rows' => $rows,
+            'now_percent' => $nowPercent,
+            'empty' => $visible === []
+                ? 'No schedule resources are configured for this shop.'
+                : ($rows === [] && $kind !== 'appointments' ? 'No '.$selected['label'].' are configured for scheduled work.' : null),
         ];
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $group
+     * @param  list<array<string, mixed>>  $cards
+     * @return list<array<string, mixed>>
+     */
+    private function resourceRows(?string $kind, ?array $group, array $cards, int $grid, Carbon $now, string $open, string $close): array
+    {
+        if ($kind === 'trucks') {
+            $rows = [];
+            if (\App\Ark\Runtime\Database\SchemaPresence::hasTable('service_trucks')) {
+                foreach (\App\Ark\Operations\Scheduling\ServiceTruck::query()->where('is_active', true)->where('accepts_scheduled_work', true)->orderBy('name')->get() as $index => $truck) {
+                    $row = $this->withDayBlocks(
+                        $this->bayRow((int) $truck->id, (string) $truck->name, $cards, $grid, false, $index, 'truck'),
+                        'truck',
+                        (int) $truck->id,
+                        $now,
+                        $open,
+                        $close,
+                        $grid,
+                    );
+                    $row['status'] = $this->resourceStatus('truck', (int) $truck->id, 'service_truck_id', $row, $cards, $now, $open, $close);
+                    $rows[] = $row;
+                }
+            }
+
+            return $rows;
+        }
+        if ($kind === 'technicians') {
+            $rows = [];
+            foreach ($this->staff->technicians() as $index => $technician) {
+                $row = $this->withDayBlocks(
+                    $this->bayRow((int) $technician->id, (string) $technician->name, $cards, $grid, false, $index, 'technician'),
+                    'technician',
+                    (int) $technician->id,
+                    $now,
+                    $open,
+                    $close,
+                    $grid,
+                );
+                $row['status'] = $this->resourceStatus('technician', (int) $technician->id, 'technician_user_id', $row, $cards, $now, $open, $close);
+                $rows[] = $row;
+            }
+
+            return $rows;
+        }
+        if ($kind === 'custom') {
+            $rows = [];
+            foreach (($group['resources'] ?? []) as $index => $resource) {
+                $rows[] = [
+                    'id' => $index + 1,
+                    'name' => (string) $resource['name'],
+                    'vehicle' => '',
+                    'blocks' => [],
+                    'lanes' => 1,
+                    'unassigned' => false,
+                    'status' => 'No appointment is linked to this resource',
+                ];
+            }
+
+            return $rows;
+        }
+
+        return [];
+    }
+
+    private function resourceStatus(string $type, int $id, string $cardKey, array $row, array $cards, Carbon $now, string $open, string $close): string
+    {
+        $openAt = Carbon::parse($now->toDateString().' '.$open, $now->timezone);
+        $closeAt = Carbon::parse($now->toDateString().' '.$close, $now->timezone);
+        if ($now->gte($closeAt)) {
+            return 'Closed';
+        }
+        if ($now->lt($openAt)) {
+            return 'Opens at '.$openAt->format('g:i A');
+        }
+        if ($this->resourceBlockedNow($type, $id, $now)) {
+            return 'Unavailable';
+        }
+        foreach ($cards as $card) {
+            if ((int) ($card[$cardKey] ?? 0) !== $id) {
+                continue;
+            }
+            $bookedStart = Carbon::parse((string) $card['starts_at'], $now->timezone);
+            $bookedEnd = Carbon::parse((string) $card['ends_at'], $now->timezone);
+            if ($now->gte($bookedStart) && $now->lt($bookedEnd)) {
+                return 'Occupied until '.$bookedEnd->format('g:i A');
+            }
+        }
+
+        $slotMinutes = AppointmentSlotMinutes::resolve();
+        if ($now->copy()->addMinutes($slotMinutes)->gt($closeAt)) {
+            return 'Fully booked';
+        }
+
+        $appointments = array_values(array_filter(
+            $row['blocks'] ?? [],
+            fn (array $block): bool => ($block['kind'] ?? 'appointment') === 'appointment',
+        ));
+
+        return $appointments === [] ? 'Available' : 'Open now';
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     * @return array<string, mixed>
+     */
+    private function withDayBlocks(array $row, string $type, int $id, Carbon $now, string $open, string $close, int $grid): array
+    {
+        if ($id < 1 || ! \App\Ark\Runtime\Database\SchemaPresence::hasTable('schedule_blocks')) {
+            return $row;
+        }
+
+        $openAt = Carbon::parse($now->toDateString().' '.$open, $now->timezone);
+        $closeAt = Carbon::parse($now->toDateString().' '.$close, $now->timezone);
+        $blocks = \App\Ark\Operations\Scheduling\ScheduleBlock::query()
+            ->where('resource_type', $type)
+            ->where('resource_id', $id)
+            ->where('starts_at', '<', $closeAt->copy()->utc())
+            ->where('ends_at', '>', $openAt->copy()->utc())
+            ->orderBy('starts_at')
+            ->get();
+
+        foreach ($blocks as $block) {
+            $start = $block->starts_at->copy()->timezone($now->timezone);
+            $end = $block->ends_at->copy()->timezone($now->timezone);
+            if ($start->lt($openAt)) {
+                $start = $openAt->copy();
+            }
+            if ($end->gt($closeAt)) {
+                $end = $closeAt->copy();
+            }
+            if ($end->lte($start)) {
+                continue;
+            }
+            $startMinutes = max(0, $openAt->diffInMinutes($start));
+            $duration = max(15, $start->diffInMinutes($end));
+            $left = min(100, round($startMinutes / max(1, $grid) * 100, 2));
+            $width = min(100 - $left, round($duration / max(1, $grid) * 100, 2));
+            $reason = trim((string) $block->reason);
+            $label = $reason !== '' ? $reason : 'Blocked';
+            $row['blocks'][] = [
+                'kind' => 'block',
+                'vehicle' => '',
+                'service' => '',
+                'range' => $start->format('g:i A').'–'.$end->format('g:i A'),
+                'label' => $label,
+                'bar' => $label,
+                'detail' => $label.' · '.$start->format('g:i A').'–'.$end->format('g:i A'),
+                'tone' => 'blocked',
+                'left' => $left,
+                'width' => $width,
+                'caption_side' => 'after',
+                'lane' => 0,
+                'url' => '',
+            ];
+        }
+
+        $row['blocks'] = $this->placeBayLanes($row['blocks'] ?? []);
+        $lanes = 1;
+        foreach ($row['blocks'] as $placed) {
+            $lanes = max($lanes, ((int) $placed['lane']) + 1);
+        }
+        $row['lanes'] = $lanes;
+
+        return $row;
+    }
+
+    private function nowPercent(Carbon $now, string $open, string $close, int $grid): ?float
+    {
+        $openAt = Carbon::parse($now->toDateString().' '.$open, $now->timezone);
+        $closeAt = Carbon::parse($now->toDateString().' '.$close, $now->timezone);
+        if ($now->lt($openAt) || $now->gte($closeAt) || $grid < 1) {
+            return null;
+        }
+
+        return round(min(100, max(0, $openAt->diffInMinutes($now) / $grid * 100)), 2);
     }
 
     /**

@@ -25,6 +25,57 @@
     <button type="submit" class="btn btn-primary">Save service operations</button>
 </form>
 
+@php
+    $dashboardSchedule = \App\Ark\Operations\Scheduling\DashboardResourceSchedule::current();
+    $customNames = '';
+    foreach ($dashboardSchedule['groups'] as $dashboardGroup) {
+        if (($dashboardGroup['kind'] ?? '') === 'custom') {
+            $customNames = implode("\n", array_column($dashboardGroup['resources'] ?? [], 'name'));
+        }
+    }
+@endphp
+<form method="POST" action="{{ route('operations.settings.shop.dashboard-schedule.update') }}" class="mb-4" style="max-width: 48rem">
+    @csrf
+    @method('PATCH')
+    <h3 class="mb-2">Dashboard schedule</h3>
+    <p class="text-secondary">Choose which resource groups appear on the shop dashboard. Existing bays and trucks stay in place until you hide a group.</p>
+    <div class="mb-3">
+        <label class="form-label" for="dashboard-default-view">Default dashboard view</label>
+        <select id="dashboard-default-view" name="default_view" class="form-select">
+            @foreach ($dashboardSchedule['groups'] as $dashboardGroup)
+                <option value="{{ $dashboardGroup['key'] }}" @selected($dashboardSchedule['default_view'] === $dashboardGroup['key'])>{{ $dashboardGroup['label'] }}</option>
+            @endforeach
+        </select>
+    </div>
+    @foreach ($dashboardSchedule['groups'] as $index => $dashboardGroup)
+        <input type="hidden" name="groups[{{ $index }}][key]" value="{{ $dashboardGroup['key'] }}">
+        <input type="hidden" name="groups[{{ $index }}][kind]" value="{{ $dashboardGroup['kind'] }}">
+        <div class="row g-2 align-items-end mb-2">
+            <div class="col-sm-5">
+                <label class="form-label" for="dashboard-group-label-{{ $index }}">Group name</label>
+                <input id="dashboard-group-label-{{ $index }}" name="groups[{{ $index }}][label]" value="{{ $dashboardGroup['label'] }}" required maxlength="80" class="form-control">
+            </div>
+            <div class="col-sm-3">
+                <label class="form-label" for="dashboard-group-order-{{ $index }}">Order</label>
+                <input id="dashboard-group-order-{{ $index }}" name="groups[{{ $index }}][order]" type="number" min="0" max="1000" value="{{ $dashboardGroup['order'] }}" class="form-control">
+            </div>
+            <div class="col-sm-4">
+                <input type="hidden" name="groups[{{ $index }}][visible]" value="0">
+                <label class="form-check mb-2">
+                    <input class="form-check-input" type="checkbox" name="groups[{{ $index }}][visible]" value="1" @checked($dashboardGroup['visible'])>
+                    <span class="form-check-label">Show on dashboard</span>
+                </label>
+            </div>
+        </div>
+    @endforeach
+    <div class="mb-3">
+        <label class="form-label" for="dashboard-custom-resources">Owner-defined resources, one name per line</label>
+        <textarea id="dashboard-custom-resources" name="custom_resources" rows="3" class="form-control" placeholder="Alignment rack">{{ old('custom_resources', $customNames) }}</textarea>
+        <div class="form-hint">Fleet customer accounts and vehicles stay separate from these schedulable resources.</div>
+    </div>
+    <button type="submit" class="btn btn-primary">Save dashboard schedule</button>
+</form>
+
 @if ($mode->usesTrucks())
     <h3 class="mb-2">Trucks</h3>
     <form method="POST" action="{{ route('operations.settings.shop.service-trucks.store') }}" class="row g-2 align-items-end mb-3" style="max-width: 40rem">

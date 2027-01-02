@@ -227,6 +227,8 @@ Route::middleware('permission:'.ArkCapability::SettingsManage->value)->group(fun
 
     Route::patch('/app/settings/shop/service-operations', [\App\Ark\Operations\Settings\ServiceOperationsSettingsController::class, 'update'])
         ->name('operations.settings.shop.service-operations.update');
+    Route::patch('/app/settings/shop/dashboard-schedule', [\App\Ark\Operations\Settings\ServiceOperationsSettingsController::class, 'updateDashboardSchedule'])
+        ->name('operations.settings.shop.dashboard-schedule.update');
     Route::post('/app/settings/shop/service-trucks', [\App\Ark\Operations\Settings\ServiceOperationsSettingsController::class, 'storeTruck'])
         ->name('operations.settings.shop.service-trucks.store');
     Route::patch('/app/settings/shop/service-trucks/{truck}', [\App\Ark\Operations\Settings\ServiceOperationsSettingsController::class, 'updateTruck'])
