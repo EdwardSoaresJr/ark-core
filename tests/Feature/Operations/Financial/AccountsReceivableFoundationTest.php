@@ -70,7 +70,9 @@ test('on-account close posts the unpaid invoice to receivables and keeps it coll
 
     $this->get(route('operations.financials.accounts-receivable.customer', $closed->customer_id))
         ->assertOk()
-        ->assertSee($closed->customer->name);
+        ->assertSee($closed->customer->name)
+        ->assertSee('data-ar-customer-guidance', false)
+        ->assertSee('Outstanding invoices, account balance, and payment receipts for this customer.');
 });
 
 test('a payment can be recorded after an on-account close without reopening the RO', function () {

@@ -9,12 +9,13 @@
         layout="fluid"
         title="Team Progress"
         :pretitle="$learnName"
-        subtitle="Who has finished required training guides. Progress is tracked; workboard access is not blocked shop-wide."
         actions-label="ARKademy Actions"
     >
         <x-slot:actions>
             <x-tabler.page-action :href="route('operations.learn.index')" icon="arrow-left" label="Back to Guides" />
         </x-slot:actions>
+
+        <p class="text-secondary mb-3" data-team-progress-guidance>Who has finished required training guides. Progress is tracked; workboard access is not blocked shop-wide.</p>
 
         <div class="card">
             <div class="table-responsive">

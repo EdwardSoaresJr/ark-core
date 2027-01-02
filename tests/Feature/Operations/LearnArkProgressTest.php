@@ -250,6 +250,8 @@ test('managers can view team training roster', function () {
         ->get(route('operations.learn.team-progress'))
         ->assertOk()
         ->assertSee('Team Progress')
+        ->assertSee('data-team-progress-guidance', false)
+        ->assertSee('Who has finished required training guides. Progress is tracked; workboard access is not blocked shop-wide.')
         ->assertSee('Counter Advisor')
         ->assertSee('Current');
 

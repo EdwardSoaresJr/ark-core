@@ -3,12 +3,13 @@
         layout="fluid"
         :title="$customer->name"
         pretitle="Accounts Receivable"
-        subtitle="Outstanding invoices, account balance, and payment receipts for this customer."
         :breadcrumbs="[
             ['label' => 'Accounts Receivable', 'url' => route('operations.financials.accounts-receivable.index')],
             ['label' => $customer->name],
         ]"
     >
+        <p class="text-secondary mb-3" data-ar-customer-guidance>Outstanding invoices, account balance, and payment receipts for this customer.</p>
+
         @if (session('status'))
             <div class="alert alert-success">{{ session('status') }}</div>
         @endif
