@@ -5,7 +5,6 @@
     $partLines = $lines->where('type', \App\Ark\Operations\RepairOrders\RepairOrderLineType::Part);
     $noteLines = $lines->where('type', \App\Ark\Operations\RepairOrders\RepairOrderLineType::Note);
     $progressLabel = $concern->productionStatus()->label();
-    $linkedFinding = $recordedFindings->first();
 @endphp
 <div class="ark-ro-job-focus" data-job-focus>
     @if ($completeView)
@@ -116,160 +115,168 @@
             @endif
         </div>
     @else
-        <div class="ark-ro-job-focus__identity">
-            <a href="{{ route('operations.repair-orders.show', $repairOrder) }}" class="ark-ro-job-focus__back">RO #{{ $repairOrder->repair_order_id }}</a>
-        </div>
-        <div class="ark-ro-job-focus__heading">
-            <h2 class="ark-ro-job-focus__title">{{ $concern->summary }}</h2>
-            <span class="badge bg-secondary-lt">{{ $statusLabel }}</span>
-        </div>
-        <p class="ark-ro-job-focus__meta">
-            {{ $repairOrder->customer?->name }}
-            @if ($vehicleLabel !== '')
-                · {{ $vehicleLabel }}
-            @endif
-        </p>
-        <p class="text-secondary">
-            {{ $progressLabel }}
-            · {{ $repairOrder->assignedTechnician?->name ?: 'Unassigned' }}
-        </p>
         @php
             $phoneJobBay = $repairOrder->shopBoardBayLabel();
             $phoneJobDue = $repairOrder->operationalCommitments()->open()->orderBy('due_at')->orderBy('id')->first();
             $phoneJobDueLabel = $phoneJobDue?->due_at
                 ? 'Due '.$phoneJobDue->due_at->timezone(config('app.display_timezone'))->format('g:i A')
                 : 'Due not recorded';
+            $phoneJobStatus = $concern->productionStatus();
+            $phoneJobApproved = $concern->disposition === \App\Ark\Operations\RepairOrders\RepairOrderConcernDisposition::Approved;
+            $phoneJobVehicle = collect([$vehicleLabel, $repairOrder->vehicle?->trim])->filter()->implode(' ');
+            $phoneJobDescription = collect([$concern->recommendation, $concern->customer_states, $concern->verified_findings])->first(fn ($text) => filled($text)) ?? $concern->summary;
+            $phoneJobInspection = route('operations.repair-orders.inspection.show', [$repairOrder, 'return_to' => 'job', 'concern_id' => $concern->id]);
+            $phoneJobQuantity = fn ($line): string => rtrim(rtrim(number_format((float) $line->quantity, 2), '0'), '.');
+            $phoneJobExtra = $lines->reject(fn ($line) => in_array($line->type, [\App\Ark\Operations\RepairOrders\RepairOrderLineType::Labor, \App\Ark\Operations\RepairOrders\RepairOrderLineType::Part, \App\Ark\Operations\RepairOrders\RepairOrderLineType::Note], true));
+            $phoneJobGroups = [
+                ['Labor', 'clock', $laborLines, $laborCents, 'hrs', '/hr', 'No labor lines on this job.'],
+                ['Parts', 'package', $partLines, $partsCents, '', '', 'No part lines on this job.'],
+            ];
+            if ($phoneJobExtra->isNotEmpty()) {
+                $phoneJobGroups[] = ['Other lines', 'receipt', $phoneJobExtra, (int) $phoneJobExtra->sum('total_cents'), '', '', ''];
+            }
+            $phoneJobClock = $jobClock['seconds'] ?? null;
         @endphp
-        <p class="text-secondary" data-job-phone-visit>
-            {{ $phoneJobBay ?: 'Bay not recorded' }}
-            · {{ $phoneJobDueLabel }}
-        </p>
+        <x-tabler.heading
+            :title="$concern->summary"
+            :level="2"
+            :back-url="route('operations.repair-orders.show', $repairOrder)"
+            :back-label="'RO #'.$repairOrder->repair_order_id"
+            :context="\App\Ark\Operations\Settings\ShopSettings::current()->displayName()"
+            :support="collect([$repairOrder->customer?->name, $phoneJobVehicle])->filter()->implode(' · ')"
+        >
+            <x-slot:badge>
+                <x-tabler.badge :tone="$concern->disposition?->tone() ?? 'neutral'" :icon="$concern->disposition?->tablerIcon()">{{ $statusLabel }}</x-tabler.badge>
+            </x-slot:badge>
+            <x-slot:actions>
+                <x-tabler.menu label="Job actions" data-job-phone-menu>
+                    @if ($canEdit && ! $editing)
+                        <a href="{{ route('operations.repair-orders.jobs.show', [$repairOrder, $concern, 'edit' => 1]) }}"><x-tabler.icon name="pencil" />Edit job</a>
+                    @endif
+                    @unless ($repairOrder->isTerminal())
+                        <a href="{{ route('operations.repair-orders.jobs.recommendations.add', [$repairOrder, $concern]) }}"><x-tabler.icon name="plus" />Add recommendation</a>
+                    @endunless
+                    @if ($phoneJobApproved)
+                        <a href="{{ route('operations.repair-orders.jobs.approved', [$repairOrder, $concern]) }}"><x-tabler.icon name="circle-check" />Work approved</a>
+                    @endif
+                    <a href="{{ $phoneJobInspection }}"><x-tabler.icon name="clipboard-check" />Inspection</a>
+                    <button type="button" data-job-more-open><x-tabler.icon name="list" />More job actions</button>
+                    <hr>
+                    <a href="{{ \App\Ark\Operations\Workboard\ShopBoardReturn::url() }}"><x-tabler.icon name="layout-grid" />Shop Board</a>
+                </x-tabler.menu>
+            </x-slot:actions>
+            <ul class="ark-facts" data-job-phone-visit>
+                <li><x-tabler.icon name="map-pin" />{{ $phoneJobBay ?: 'Bay not recorded' }}</li>
+                <li><x-tabler.icon name="user" />{{ $repairOrder->assignedTechnician?->name ?: 'Unassigned' }}</li>
+                <li><x-tabler.icon name="clock" />{{ $phoneJobDueLabel }}</li>
+            </ul>
+        </x-tabler.heading>
 
-        <section class="card mb-3" data-job-phone-details>
-            <div class="card-header">
-                <h3 class="card-title">Job details</h3>
+        <div class="ark-panels">
+            <x-tabler.panel title="Job details" icon="tool" accent :level="3" class="ark-panel--open" data-job-phone-details>
                 @if ($canEdit && ! $editing)
-                    <div class="card-actions">
-                        <a href="{{ route('operations.repair-orders.jobs.show', [$repairOrder, $concern, 'edit' => 1]) }}" class="btn btn-sm">Edit</a>
-                    </div>
+                    <x-slot:aside>
+                        <a href="{{ route('operations.repair-orders.jobs.show', [$repairOrder, $concern, 'edit' => 1]) }}" class="ark-more-link">Edit</a>
+                    </x-slot:aside>
                 @endif
-            </div>
-            <div class="card-body">
-                <p class="mb-2">{{ filled($concern->customer_states) ? $concern->customer_states : $concern->summary }}</p>
-                @if ($canUseTimeClock)
-                    <a href="{{ route('operations.time-clock.index') }}" class="btn btn-sm">Time Clock</a>
-                @endif
-            </div>
-        </section>
+                <div class="ark-panel__body"><div class="ark-panel__text">{{ $phoneJobDescription }}</div></div>
+                <{{ $jobClock ? 'a' : 'div' }} @if ($jobClock) href="{{ $jobClock['url'] }}" @endif class="ark-strip" data-job-phone-progress>
+                    <x-tabler.icon name="clock" />
+                    <x-tabler.badge :tone="$phoneJobStatus->tone()">{{ $phoneJobStatus->workStatusLabel() }}</x-tabler.badge>
+                    @if ($jobClock)
+                        <span class="ark-strip__end">
+                            @if ($phoneJobClock !== null)
+                                <strong class="ark-strip__clock" data-job-clock="{{ $phoneJobClock }}">{{ sprintf('%02d:%02d:%02d', intdiv($phoneJobClock, 3600), intdiv($phoneJobClock % 3600, 60), $phoneJobClock % 60) }}</strong>
+                                <span>{{ $jobClock['label'] }}</span>
+                            @else
+                                <strong>Time clock</strong>
+                                <span>{{ $jobClock['label'] }}</span>
+                            @endif
+                        </span>
+                        <x-tabler.icon name="chevron-right" class="ark-strip__chevron" />
+                    @endif
+                </{{ $jobClock ? 'a' : 'div' }}>
+            </x-tabler.panel>
 
-        <section class="card mb-3">
-            <div class="card-header">
-                <h3 class="card-title">Labor</h3>
-                @if ($canSeeFinancials)
-                    <div class="card-actions fw-bold">{{ $money($laborCents) }}</div>
-                @endif
-            </div>
-            <div class="list-group list-group-flush">
-                @forelse ($laborLines as $line)
-                    <div class="list-group-item">
-                        <div class="d-flex justify-content-between gap-3">
-                            <div>
-                                <div>{{ $line->description }}</div>
-                                <div class="small text-secondary">
-                                    {{ rtrim(rtrim(number_format((float) $line->quantity, 2), '0'), '.') }} hrs
-                                    @if ($canSeeFinancials)
-                                        × {{ $money((int) $line->unit_price_cents) }}/hr
-                                    @endif
-                                </div>
-                            </div>
+            <x-tabler.panel aria-label="Labor and parts" data-job-phone-lines>
+                @foreach ($phoneJobGroups as [$groupTitle, $groupIcon, $groupLines, $groupCents, $groupUnit, $groupRate, $groupEmpty])
+                    <div class="ark-panel__group">
+                        <div class="ark-panel__head">
+                            <h3 class="ark-panel__title"><x-tabler.icon :name="$groupIcon" /><span>{{ $groupTitle }}</span></h3>
                             @if ($canSeeFinancials)
-                                <div>{{ $money((int) $line->total_cents) }}</div>
+                                <div class="ark-panel__aside">{{ $money($groupCents) }}</div>
                             @endif
                         </div>
-                    </div>
-                @empty
-                    <div class="list-group-item text-secondary">No labor lines on this job.</div>
-                @endforelse
-            </div>
-        </section>
-
-        <section class="card mb-3">
-            <div class="card-header">
-                <h3 class="card-title">Parts</h3>
-                @if ($canSeeFinancials)
-                    <div class="card-actions fw-bold">{{ $money($partsCents) }}</div>
-                @endif
-            </div>
-            <div class="list-group list-group-flush">
-                @forelse ($partLines as $line)
-                    <div class="list-group-item d-flex justify-content-between gap-3">
-                        <div>
-                            <div>{{ $line->description }}</div>
-                            <div class="small text-secondary">
-                                {{ rtrim(rtrim(number_format((float) $line->quantity, 2), '0'), '.') }}
-                                @if ($canSeeFinancials)
-                                    × {{ $money((int) $line->unit_price_cents) }}
-                                @endif
+                        @if ($groupLines->isEmpty())
+                            <div class="ark-panel__empty">{{ $groupEmpty }}</div>
+                        @else
+                            <div class="ark-lines ark-lines--flush">
+                                @foreach ($groupLines as $line)
+                                    <div>
+                                        <div>
+                                            <strong>{{ $line->description }}</strong>
+                                            <small>{{ trim($phoneJobQuantity($line).' '.($groupUnit === 'hrs' && (float) $line->quantity == 1.0 ? 'hr' : $groupUnit)) }}@if ($canSeeFinancials) × {{ $money((int) $line->unit_price_cents) }}{{ $groupRate }}@endif</small>
+                                        </div>
+                                        @if ($canSeeFinancials)
+                                            <span class="ark-amount">{{ $money((int) $line->total_cents) }}</span>
+                                        @endif
+                                    </div>
+                                @endforeach
                             </div>
-                        </div>
-                        @if ($canSeeFinancials)
-                            <div>{{ $money((int) $line->total_cents) }}</div>
                         @endif
                     </div>
-                @empty
-                    <div class="list-group-item text-secondary">No part lines on this job.</div>
-                @endforelse
+                @endforeach
                 @if ($canSeeFinancials)
-                    <div class="list-group-item d-flex justify-content-between fw-bold">
-                        <span>Approved subtotal</span>
-                        <span>{{ $money($approvedTotals->subtotalBeforeTaxCents()) }}</span>
-                    </div>
+                    <x-slot:total>
+                        <span>{{ $phoneJobApproved ? 'Approved subtotal' : 'Job subtotal' }}</span>
+                        <span>{{ $money($jobSubtotalCents) }}</span>
+                    </x-slot:total>
                 @endif
-            </div>
-        </section>
+            </x-tabler.panel>
 
-        <section class="card mb-3">
-            <div class="card-header">
-                <h3 class="card-title">Linked inspection</h3>
-            </div>
-            <a class="card-body d-flex gap-3 align-items-start text-reset text-decoration-none" href="{{ route('operations.repair-orders.inspection.show', [$repairOrder, 'return_to' => 'job', 'concern_id' => $concern->id]) }}">
-                @if (filled($linkedFinding['first_photo_url'] ?? null))
-                    <img src="{{ $linkedFinding['first_photo_url'] }}" alt="{{ $linkedFinding['label'] }}" width="72" height="72" style="object-fit: cover;" class="rounded">
+            <x-tabler.panel title="Linked inspection" icon="clipboard-check" :level="3" data-job-phone-inspection>
+                @if ($jobFindings->count() > 2)
+                    <x-slot:aside>
+                        <a href="{{ $phoneJobInspection }}" class="ark-more-link">View all<x-tabler.icon name="chevron-right" /></a>
+                    </x-slot:aside>
                 @endif
-                <div>
-                    @if ($linkedFinding)
-                        <div class="fw-medium">{{ $linkedFinding['label'] }}@if (filled($linkedFinding['measurement'])) · {{ $linkedFinding['measurement'] }}@endif</div>
-                        <div class="small text-secondary">
-                            {{ $linkedFinding['photo_count'] ?? 0 }} {{ ($linkedFinding['photo_count'] ?? 0) === 1 ? 'photo' : 'photos' }}
-                            @if (! empty($linkedFinding['has_video']))
-                                · video
-                            @endif
-                        </div>
-                    @else
-                        <div class="text-secondary">No recorded findings yet.</div>
-                    @endif
-                </div>
-            </a>
-        </section>
-
-        <section class="card mb-3" data-job-phone-notes>
-            <div class="card-header">
-                <h3 class="card-title">Technician notes</h3>
-                @if ($canEdit)
-                    <div class="card-actions">
-                        <a href="{{ $jobUrl }}#job-note-description" class="btn btn-sm">Add note</a>
-                    </div>
-                @endif
-            </div>
-            <div class="list-group list-group-flush">
-                @forelse ($noteLines as $line)
-                    <div class="list-group-item">{{ $line->description }}</div>
+                @forelse ($jobFindings->take(2) as $finding)
+                    <x-tabler.row
+                        :href="route('operations.repair-orders.jobs.findings.show', [$repairOrder, $concern, $finding['id']])"
+                        :image="$finding['first_photo_url']"
+                        :icon="$finding['has_video'] ? 'video' : 'clipboard-check'"
+                        :tone="$finding['tone']"
+                        :dot="$finding['tone']"
+                        :title="collect([$finding['label'], $finding['measurement']])->filter()->implode(' · ')"
+                        :detail="$finding['media'] ?: ($finding['state'] ?? $finding['category'])"
+                    />
                 @empty
-                    <div class="list-group-item text-secondary">No technician notes on this job.</div>
+                    <x-tabler.row :href="$phoneJobInspection" icon="clipboard-check" title="No findings yet" detail="Open the inspection" />
                 @endforelse
-            </div>
-        </section>
+            </x-tabler.panel>
 
-        <button type="button" class="btn w-100 mt-2 mb-2" data-job-more-toggle aria-expanded="false">More job actions</button>
+            <x-tabler.panel title="Technician notes" icon="notes" :level="3" data-job-phone-notes>
+                @if ($canEdit)
+                    <x-slot:aside>
+                        <button type="button" class="btn ark-btn-outline ark-btn-compact" data-job-dictate hidden><x-tabler.icon name="microphone" /><span>Dictate</span></button>
+                        <a href="{{ $jobUrl }}#job-note-description" class="btn btn-icon ark-btn-outline ark-btn-compact" data-job-note-open aria-label="Add note" title="Add note"><x-tabler.icon name="plus" /></a>
+                    </x-slot:aside>
+                @endif
+                @if ($noteLines->isEmpty())
+                    <div class="ark-panel__empty">No technician notes on this job.</div>
+                @else
+                    <div class="ark-lines ark-lines--flush">
+                        @foreach ($noteLines as $line)
+                            <div><div>{{ $line->description }}</div></div>
+                        @endforeach
+                    </div>
+                @endif
+                @if ($canEdit)
+                    <div class="ark-panel__body ark-form" data-job-note-slot hidden></div>
+                @endif
+            </x-tabler.panel>
+
+            <button type="button" class="btn ark-btn-outline w-100" data-job-more-toggle aria-expanded="false">More job actions</button>
+        </div>
     @endif
 </div>

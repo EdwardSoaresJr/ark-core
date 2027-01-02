@@ -67,6 +67,9 @@
     x-bind:data-ro-header-section="section"
     x-bind:data-ro-header-compact="compact ? 'true' : 'false'"
 >
+    @if ($condensedHeader)
+        @include('operations.repair-orders.partials.repair-order-phone-header')
+    @endif
     <div class="ark-ro-adaptive-header__nav">
         <a href="{{ $backHref }}" class="ark-ro-adaptive-header__back" title="{{ $backLabel }}">
             <x-tabler.icon name="arrow-left" />

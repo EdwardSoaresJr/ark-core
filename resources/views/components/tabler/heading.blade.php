@@ -1,17 +1,27 @@
-@props(['title', 'support' => null, 'backUrl' => null, 'backLabel' => 'Back'])
+@props(['title', 'support' => null, 'backUrl' => null, 'backLabel' => 'Back', 'context' => null, 'level' => 1])
 
 <header {{ $attributes->class(['ark-ui-heading']) }}>
-    <div class="min-w-0">
-        @if (filled($backUrl))
-            <a href="{{ $backUrl }}" class="ark-back-link"><x-tabler.icon name="arrow-left" />{{ $backLabel }}</a>
-        @endif
-        <h1 class="ark-ui-heading__title">{{ $title }}</h1>
+    @if (filled($backUrl) || filled($context))
+        <div class="ark-ui-heading__nav">
+            @if (filled($backUrl))
+                <a href="{{ $backUrl }}" class="ark-back-link"><x-tabler.icon name="chevron-left" />{{ $backLabel }}</a>
+            @endif
+            @if (filled($context))
+                <span class="ark-ui-heading__context">{{ $context }}</span>
+            @endif
+        </div>
+    @endif
+    <div class="ark-ui-heading__main">
+        <div class="ark-ui-heading__title-row">
+            <h{{ $level }} class="ark-ui-heading__title">{{ $title }}</h{{ $level }}>
+            {{ $badge ?? '' }}
+            @isset($actions)
+                <div class="ark-toolbar ark-ui-heading__actions">{{ $actions }}</div>
+            @endisset
+        </div>
         @if (filled($support))
             <p class="ark-ui-heading__support">{{ $support }}</p>
         @endif
         {{ $slot }}
     </div>
-    @isset($actions)
-        <div class="ark-toolbar">{{ $actions }}</div>
-    @endisset
 </header>

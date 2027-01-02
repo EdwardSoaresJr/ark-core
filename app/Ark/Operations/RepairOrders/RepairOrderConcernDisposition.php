@@ -30,6 +30,18 @@ enum RepairOrderConcernDisposition: string
         };
     }
 
+    /** Shared status tone for x-tabler.badge. */
+    public function tone(): string
+    {
+        return match ($this) {
+            self::Draft => 'neutral',
+            self::Recommended => 'info',
+            self::Approved => 'success',
+            self::Deferred => 'warning',
+            self::Declined => 'danger',
+        };
+    }
+
     public function helpText(): string
     {
         return match ($this) {

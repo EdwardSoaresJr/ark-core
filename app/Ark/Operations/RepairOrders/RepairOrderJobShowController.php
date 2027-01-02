@@ -11,7 +11,9 @@ use App\Ark\Operations\Financial\EstimateTotalsCalculator;
 use App\Ark\Operations\Inspections\InspectionCoverageProjection;
 use App\Ark\Operations\Inspections\InspectionFindingCardProjection;
 use App\Ark\Operations\Inspections\InspectionItem;
+use App\Ark\Operations\Inspections\InspectionSummaryProjection;
 use App\Ark\Operations\Labor\TechnicianTimeClockProjection;
+use App\Ark\Operations\Labor\TechnicianTimeSession;
 use App\Ark\Operations\Recommendations\RepairOrderRecommendationsWorkspaceProjection;
 use App\Ark\Operations\RepairOrders\Status\RepairOrderStatusCatalog;
 use App\Ark\Operations\Settings\ShopSettings;
@@ -106,6 +108,9 @@ final class RepairOrderJobShowController
             }
         }
 
+        $findings = InspectionSummaryProjection::for($repairOrder)['findings'];
+        $linkedFindings = $findings->where('concern_id', $concern->id)->values();
+
         return view('operations.repair-orders.job', [
             'repairOrder' => $repairOrder,
             'concern' => $concern,
@@ -122,6 +127,8 @@ final class RepairOrderJobShowController
             'recordedFindingCount' => $recordedFindings->count(),
             'recordedFindings' => $recordedFindings,
             'canUseTimeClock' => TechnicianTimeClockProjection::canAccess($request->user()),
+            'jobClock' => $this->jobClock($request, $repairOrder),
+            'jobFindings' => $linkedFindings->isNotEmpty() ? $linkedFindings : $findings,
             'issuedInvoice' => $issuedInvoice,
             'advisorName' => $repairOrder->serviceAdvisorName(),
             'canSeeFinancials' => $canSeeFinancials,
@@ -158,5 +165,35 @@ final class RepairOrderJobShowController
             'defaultLaborCategoryKey' => $settings->defaultLaborCategory()['key'],
             'technicians' => $soloShop->assignableTechnicians(),
         ]);
+    }
+
+    /**
+     * Time clock of the assigned technician when the viewer may see it, otherwise the viewer's own.
+     *
+     * @return array{url: string, label: string, seconds: ?int}|null
+     */
+    private function jobClock(Request $request, RepairOrder $repairOrder): ?array
+    {
+        $viewer = $request->user();
+        if (! TechnicianTimeClockProjection::canAccess($viewer)) {
+            return null;
+        }
+
+        $assigned = $repairOrder->assignedTechnician;
+        $forStaff = $assigned !== null && $assigned->id !== $viewer->id
+            && TechnicianTimeClockProjection::canBeClocked($assigned)
+            && (TechnicianTimeClockProjection::canManage($viewer) || TechnicianTimeClockProjection::canPunchForStaff($viewer));
+        $subject = $forStaff ? $assigned : $viewer;
+        $session = TechnicianTimeSession::openForTechnician((int) $subject->id);
+
+        return [
+            'url' => $forStaff ? route('operations.time-clock.staff', $assigned) : route('operations.time-clock.index'),
+            'label' => match (true) {
+                $session === null => 'Clocked out',
+                $session->isOpen() => 'Time clock',
+                default => 'Needs review',
+            },
+            'seconds' => $session?->isOpen() ? $session->elapsedSeconds() : null,
+        ];
     }
 }

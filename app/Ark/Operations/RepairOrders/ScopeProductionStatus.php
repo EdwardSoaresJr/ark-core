@@ -54,6 +54,17 @@ enum ScopeProductionStatus: string
         };
     }
 
+    /** Shared design-system tone for x-tabler.badge. */
+    public function tone(): string
+    {
+        return match ($this) {
+            self::Pending => 'neutral',
+            self::InProgress => 'work',
+            self::WaitingParts => 'warning',
+            self::Completed => 'success',
+        };
+    }
+
     public function tablerIcon(): string
     {
         return match ($this) {

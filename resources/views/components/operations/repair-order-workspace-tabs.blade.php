@@ -93,6 +93,7 @@
                             aria-controls="repair-order-workspace-panel-{{ $workspaceTab }}"
                             class="nav-link"
                             data-workspace-tab="{{ $workspaceTab }}"
+                            data-workspace-tab-label="{{ $tabLabels[$workspaceTab] }}"
                             @if ($workspaceTab === 'inspect' && $inspectionPosture) title="{{ collect(['Inspection', $inspectionPosture->label(), $inspectionPosture->detail, $inspectionPosture->templateName])->filter()->implode(' · ') }}" @endif
                             :class="{ active: tab === @js($workspaceTab) }"
                             x-on:click="selectTab(@js($workspaceTab))"
@@ -123,6 +124,9 @@
                         </button>
                     </li>
                 @endforeach
+                <li class="nav-item ark-ro-tabs-more" role="presentation" data-ro-tabs-more>
+                    <x-tabler.menu label="More repair order sections" text="More" text-bind="moreTabLabel()" x-bind:class="{ 'is-active': moreTabLabel() !== 'More' }" x-on:click.capture="if ($event.target.closest('[data-bs-toggle]')) fillMoreTabs($el.querySelector('.ark-menu__list'))" />
+                </li>
             </ul>
         </div>
     @endif

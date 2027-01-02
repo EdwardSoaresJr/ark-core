@@ -350,7 +350,7 @@
 }
 
 :where([data-ark-ui]) :is(.small, small) {
-    font-size: max(var(--ark-type-label), min(var(--ark-type-support), 0.93em));
+    font-size: max(0.75rem, min(var(--ark-type-support), 0.93em));
 }
 
 :where([data-ark-ui]) :is(.subheader, .datagrid-title, .dropdown-header) {
@@ -362,7 +362,35 @@
 
 [data-ark-ui] .ark-page-context .page-title {
     color: var(--ark-ink);
-    font-weight: 700;
+    font-weight: 800;
+}
+
+@media (min-width: 992px) {
+    [data-ark-ui] .ark-page-context .page-title {
+        font-size: 1.25rem;
+    }
+}
+
+:where([data-ark-ui] main) :is(strong, b) {
+    font-weight: var(--ark-weight-emphasis, 700);
+}
+
+[data-ark-foundation] .btn:where([data-ark-ui] main *) {
+    font-size: var(--ark-type-body);
+    font-weight: var(--ark-weight-control, 650);
+}
+
+[data-ark-foundation] :is(.form-control, .form-select, .form-label):where([data-ark-ui] main *) {
+    font-size: var(--ark-type-body);
+}
+
+[data-ark-foundation] .nav-tabs .nav-link:where([data-ark-ui] main *) {
+    font-size: var(--ark-type-body);
+}
+
+[data-ark-foundation] .table thead th:where([data-ark-ui] main *) {
+    font-size: var(--ark-type-label);
+    font-weight: var(--ark-weight-table-head, 700);
 }
 
 :where([data-ark-ui]) :is(.badge) {
@@ -390,12 +418,16 @@
     font-weight: 600;
 }
 
+:where([data-ark-ui] main .card-header) :is(.card-actions, .btn-list) {
+    font-weight: var(--ark-weight-card-actions, 500);
+}
+
 :where([data-ark-ui]) :is(.card-title) {
     --tblr-card-title-margin-bottom: var(--ark-space-3);
     --tblr-card-title-line-height: 1.25;
     color: var(--ark-ink);
     font-size: var(--ark-type-heading);
-    font-weight: 700;
+    font-weight: var(--ark-weight-card-title, 750);
 }
 
 :where([data-ark-ui]) :is(.card-sm .card-title, .card .card .card-title) {
@@ -4681,48 +4713,6 @@ body:has([data-ro-adaptive-header]) [data-release-identity] {
 }
 
 @media (min-width: 992px) {
-    [data-ro-builder-labor-drawer] .ark-ro-builder-drawer__panel {
-        padding: 0.5rem 0.75rem 0.55rem;
-    }
-
-    [data-ro-builder-labor-drawer] .ark-ro-builder-drawer__header,
-    [data-ro-builder-labor-drawer] .ark-ro-builder-drawer__footer {
-        margin-bottom: 0.28rem;
-        gap: 0.35rem;
-    }
-
-    [data-ro-builder-labor-drawer] .ark-ro-builder-drawer__footer {
-        margin-top: 0.35rem;
-    }
-
-    [data-ro-builder-labor-drawer] .ark-ro-builder-drawer__header .h2 {
-        font-size: 1.2rem;
-    }
-
-    [data-ro-builder-labor-drawer] .ark-ro-builder-drawer__tabs {
-        margin-bottom: 0.35rem;
-    }
-
-    [data-ro-builder-labor-drawer] p,
-    [data-ro-builder-labor-drawer] .mb-3,
-    [data-ro-builder-labor-drawer] .mb-2 {
-        margin-bottom: 0.22rem !important;
-    }
-
-    [data-ro-builder-labor-drawer] .form-label {
-        margin-bottom: 0.15rem;
-    }
-
-    [data-ro-builder-labor-drawer] .form-control,
-    [data-ro-builder-labor-drawer] .form-select {
-        min-height: 2rem;
-        padding-top: 0.25rem;
-        padding-bottom: 0.25rem;
-    }
-
-    [data-ro-builder-labor-drawer] [data-ro-builder-labor-add] {
-        margin-top: 0.28rem !important;
-    }
 
     [data-ro-builder-parts-drawer] .ark-ro-builder-drawer__panel {
         padding: 0.7rem 0.85rem 0.8rem;
@@ -4859,124 +4849,9 @@ body:has([data-ro-adaptive-header]) [data-release-identity] {
         padding-top: 0.2rem;
         padding-bottom: 0.2rem;
     }
-
-    [data-ro-builder-authorization-panel] .ark-ro-builder-drawer__panel {
-        padding: 0.45rem 0.75rem 0.5rem;
-    }
-
-    [data-ro-builder-authorization-panel] .ark-ro-builder-drawer__header,
-    [data-ro-builder-authorization-panel] .ark-ro-builder-drawer__footer {
-        margin-bottom: 0.25rem;
-        gap: 0.3rem;
-    }
-
-    [data-ro-builder-authorization-panel] .ark-ro-builder-drawer__footer {
-        margin-top: 0.35rem;
-    }
-
-    [data-ro-builder-authorization-panel] .ark-ro-builder-drawer__header .h2 {
-        font-size: 1.2rem;
-    }
-
-    [data-ro-builder-authorization-panel] .ark-ro-builder-drawer__header .mt-1 {
-        margin-top: 0.1rem !important;
-    }
-
-    [data-ro-builder-authorization-panel] .row.g-3 {
-        --bs-gutter-y: 0.4rem;
-        --bs-gutter-x: 0.6rem;
-    }
-
-    [data-ro-builder-authorization-panel] .card-header,
-    [data-ro-builder-authorization-panel] .card-body,
-    [data-ro-builder-authorization-panel] .card-footer {
-        padding: 0.4rem 0.65rem;
-    }
-
-    [data-ro-builder-authorization-panel] .card-body.pb-2 {
-        padding-bottom: 0.3rem !important;
-    }
-
-    [data-ro-builder-authorization-panel] .list-group-item {
-        padding: 0.32rem 0.65rem;
-    }
-
-    [data-ro-builder-authorization-panel] .list-group-item .small {
-        line-height: 1.2;
-    }
-
-    [data-ro-builder-authorization-panel] .mb-3 {
-        margin-bottom: 0.4rem !important;
-    }
 }
 
 @media (min-width: 992px) and (max-height: 850px) {
-    [data-ro-builder-labor-drawer] .ark-ro-builder-drawer__panel {
-        padding: 0.3rem 0.7rem 0.35rem;
-    }
-
-    [data-ro-builder-labor-drawer] .ark-ro-builder-drawer__header {
-        margin-bottom: 0.15rem;
-        gap: 0.25rem;
-    }
-
-    [data-ro-builder-labor-drawer] .ark-ro-builder-drawer__header .h2 {
-        font-size: 1.1rem;
-        line-height: 1.2;
-    }
-
-    [data-ro-builder-labor-drawer] .ark-ro-builder-drawer__tabs {
-        margin-bottom: 0.15rem;
-    }
-
-    [data-ro-builder-labor-drawer] p,
-    [data-ro-builder-labor-drawer] .mb-3,
-    [data-ro-builder-labor-drawer] .mb-2 {
-        margin-bottom: 0.1rem !important;
-    }
-
-    [data-ro-builder-labor-drawer] .ark-ro-builder-drawer__panel > p.text-secondary {
-        font-size: 0.78rem;
-        line-height: 1.2;
-    }
-
-    [data-ro-builder-labor-drawer] .form-label {
-        margin-bottom: 0.02rem;
-        font-size: 0.8rem;
-        line-height: 1.15;
-    }
-
-    [data-ro-builder-labor-drawer] .form-control,
-    [data-ro-builder-labor-drawer] .form-select {
-        min-height: 1.75rem;
-        height: 1.75rem;
-        padding-top: 0.12rem;
-        padding-bottom: 0.12rem;
-    }
-
-    [data-ro-builder-labor-drawer] [data-ro-builder-labor-technician-form] .btn {
-        min-height: 1.75rem;
-        height: 1.75rem;
-        padding-top: 0.12rem;
-        padding-bottom: 0.12rem;
-    }
-
-    [data-ro-builder-labor-drawer] .row.g-2 {
-        --bs-gutter-y: 0.15rem;
-    }
-
-    [data-ro-builder-labor-drawer] .ark-ro-builder-drawer__footer {
-        margin-top: 0.2rem;
-        margin-bottom: 0.15rem;
-    }
-
-    [data-ro-builder-labor-drawer] [data-ro-builder-labor-add] {
-        margin-top: 0.15rem !important;
-    }
-
-    [data-ro-builder-labor-drawer] [data-ro-builder-labor-add] .mb-2 {
-        margin-bottom: 0.1rem !important;
-    }
 
     [data-ro-builder-pricing-drawer] .ark-ro-builder-drawer__panel {
         padding: 0.28rem 0.7rem 0.32rem;
@@ -5066,46 +4941,6 @@ body:has([data-ro-adaptive-header]) [data-release-identity] {
         margin-top: 0.15rem;
         margin-bottom: 0;
         padding-top: 0.1rem;
-    }
-
-    [data-ro-builder-authorization-panel] .ark-ro-builder-drawer__panel {
-        padding: 0.28rem 0.7rem 0.32rem;
-    }
-
-    [data-ro-builder-authorization-panel] .ark-ro-builder-drawer__header {
-        margin-bottom: 0.12rem;
-    }
-
-    [data-ro-builder-authorization-panel] .ark-ro-builder-drawer__header .h2 {
-        font-size: 1.1rem;
-        line-height: 1.2;
-    }
-
-    [data-ro-builder-authorization-panel] .card-header,
-    [data-ro-builder-authorization-panel] .card-body,
-    [data-ro-builder-authorization-panel] .card-footer {
-        padding: 0.28rem 0.55rem;
-    }
-
-    [data-ro-builder-authorization-panel] .list-group-item {
-        padding: 0.2rem 0.55rem;
-    }
-
-    [data-ro-builder-authorization-panel] .btn-sm {
-        min-height: 1.75rem;
-        padding-top: 0.12rem;
-        padding-bottom: 0.12rem;
-    }
-
-    [data-ro-builder-authorization-panel] .ark-ro-builder-drawer__footer {
-        margin-top: 0.2rem;
-        margin-bottom: 0;
-    }
-
-    [data-ro-builder-authorization-panel] .ark-ro-builder-drawer__footer .btn {
-        min-height: 1.85rem;
-        padding-top: 0.2rem;
-        padding-bottom: 0.2rem;
     }
 }
 
@@ -6575,8 +6410,8 @@ body:has([data-ro-header-surface="inspection"]) .ark-page-context {
 
 /* Tokens */
 :root {
-    --ark-text: #1e293b;
-    --ark-muted: #475569;
+    --ark-text: #111c2d;
+    --ark-muted: #3f4c5f;
     --ark-control-border: #7b8798;
     --ark-divider-soft: #e2e8f0;
     --ark-surface-sunken: #f4f7fb;
@@ -6587,13 +6422,15 @@ body:has([data-ro-header-surface="inspection"]) .ark-page-context {
     --ark-space-3: 0.75rem;
     --ark-space-4: 1rem;
     --ark-space-5: 1.5rem;
-    --ark-type-title: 1.625rem;
+    --ark-type-title: 1.75rem;
     --ark-type-amount: 2rem;
-    --ark-type-heading: 1.125rem;
-    --ark-type-lead: 0.9375rem;
-    --ark-type-body: 0.875rem;
-    --ark-type-support: 0.8125rem;
-    --ark-type-label: 0.75rem;
+    --ark-type-heading: 1.1875rem;
+    --ark-type-lead: 1.0625rem;
+    --ark-type-body: 0.9375rem;
+    --ark-type-support: 0.875rem;
+    --ark-type-label: 0.8125rem;
+    --ark-weight-title: 800;
+    --ark-weight-strong: 700;
     --ark-control: 2.5rem;
     --ark-control-sm: 2.25rem;
     --ark-touch: 2.75rem;
@@ -7248,33 +7085,14 @@ body:has([data-ro-header-surface="inspection"]) .ark-page-context {
     color: var(--ark-action-ink);
 }
 
+/* The board and collection lists keep their established density. */
+[data-ark-foundation] .page-wrapper:not([data-ark-ui]) {
+    --ark-type-label: 0.75rem;
+}
+
 /* Record labels on the board and collection lists. */
 [data-ark-foundation] .page-wrapper :is(.ark-job-board-hybrid__sort-label, .ark-job-board-hybrid-record__field-label, .ark-job-board-money__caption, .ark-collection-hybrid__sort-label, .ark-collection-hybrid-record__field-label, .ark-collection-hybrid-record__stat-caption, .ark-job-board-sort) {
-    font-size: var(--ark-type-label);
-}
-
-/* Shared page heading */
-.ark-ui-heading {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--ark-space-3);
-    margin-bottom: var(--ark-space-4);
-}
-
-.ark-ui-heading__title {
-    margin: 0;
-    color: var(--ark-ink);
-    font-size: var(--ark-type-title);
-    font-weight: 700;
-    line-height: 1.2;
-}
-
-.ark-ui-heading__support {
-    margin: var(--ark-space-1) 0 0;
-    color: var(--ark-muted);
-    font-size: var(--ark-type-body);
+    font-size: 0.75rem;
 }
 
 /* Financial summary cards */
@@ -7339,7 +7157,7 @@ a.ark-metric:hover {
 .ark-metric__value {
     color: var(--ark-ink);
     font-size: var(--ark-type-amount);
-    font-weight: 700;
+    font-weight: var(--ark-weight-title);
     font-variant-numeric: tabular-nums;
     line-height: 1.15;
     overflow-wrap: anywhere;
@@ -7367,7 +7185,7 @@ a.ark-metric:hover {
 }
 
 .ark-metrics--compact .ark-metric__value:not(.is-unavailable) {
-    font-size: 1.375rem;
+    font-size: 1.5rem;
 }
 
 .ark-metric--success { --ark-metric-accent: var(--ark-success-solid); --ark-metric-ink: var(--ark-success-ink); --ark-metric-tint: var(--ark-success-tint); }
@@ -7396,14 +7214,14 @@ a.ark-metric:hover {
 }
 
 .ark-ledger dt {
-    color: var(--ark-muted);
-    font-weight: 400;
+    color: var(--ark-text);
+    font-weight: 500;
 }
 
 .ark-ledger dd {
     margin: 0;
     color: var(--ark-ink);
-    font-weight: 600;
+    font-weight: 700;
     font-variant-numeric: tabular-nums;
     text-align: right;
     white-space: nowrap;
@@ -7454,7 +7272,7 @@ a.ark-metric:hover {
     margin: 0;
     color: var(--ark-ink);
     font-size: var(--ark-type-lead);
-    font-weight: 600;
+    font-weight: 700;
     line-height: 1.35;
 }
 
@@ -7543,25 +7361,10 @@ a.ark-metric:hover {
     min-width: 0;
 }
 
-.ark-back-link {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--ark-space-1);
-    color: var(--ark-action);
-    font-weight: 600;
-    text-decoration: none;
-}
-
-.ark-back-link .icon {
-    width: 1.125rem;
-    height: 1.125rem;
-}
-
 /* Responsive */
 @media (max-width: 767.98px) {
-    :where([data-ark-ui] main) :is(h1),
-    .ark-ui-heading__title {
-        font-size: 1.375rem;
+    :where([data-ark-ui] main) :is(h1) {
+        font-size: 1.625rem;
     }
 
     :where([data-ark-ui]) :is(.card) {
@@ -7620,6 +7423,6 @@ a.ark-metric:hover {
     }
 
     .ark-metric__value {
-        font-size: 1.375rem;
+        font-size: 1.5rem;
     }
 }

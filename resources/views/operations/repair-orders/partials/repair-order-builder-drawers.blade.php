@@ -467,42 +467,45 @@
         </aside>
     </div>
 
-    <div class="ark-ro-builder-drawer" data-ro-builder-labor-drawer x-show="panel === 'labor'" x-cloak>
+    <div class="ark-ro-builder-drawer ark-ro-builder-drawer--roomy" data-ro-builder-labor-drawer x-show="panel === 'labor'" x-cloak>
         <div class="ark-ro-builder-drawer__backdrop" x-on:click="close()"></div>
-        <aside class="ark-ro-builder-drawer__panel" role="dialog" aria-labelledby="ro-builder-labor-title">
+        <aside class="ark-ro-builder-drawer__panel" role="dialog" aria-labelledby="ro-builder-labor-title" x-data="{ adding: false }" x-effect="if (panel !== 'labor') adding = false">
             <div class="ark-ro-builder-drawer__header">
                 <div>
-                    <div class="small text-secondary">RO #{{ $repairOrder->repair_order_id }} · {{ $customerName }}</div>
-                    <h2 class="h2 mb-0" id="ro-builder-labor-title">Edit labor<span x-show="currentConcern()"> · </span><span x-text="currentConcern()?.summary ?? ''"></span></h2>
-                    <div class="text-secondary">{{ $vehicleTitle }}</div>
+                    <div class="ark-ro-builder-drawer__context">RO #{{ $repairOrder->repair_order_id }} · {{ $customerName }}</div>
+                    <h2 class="h2 mb-0" id="ro-builder-labor-title"><span x-text="adding || ! currentLabor() ? 'Add labor' : 'Edit labor'">Edit labor</span><span x-show="currentConcern()"> · </span><span x-text="currentConcern()?.summary ?? ''"></span></h2>
+                    <div class="ark-ro-builder-drawer__subject">{{ $vehicleTitle }}</div>
                 </div>
-                <button type="button" class="btn btn-sm" x-on:click="close()" aria-label="Close edit labor">Close</button>
+                <button type="button" class="btn btn-icon" x-on:click="close()" aria-label="Close edit labor" title="Close"><x-tabler.icon name="x" /></button>
             </div>
-            <div class="ark-ro-builder-drawer__tabs" data-ro-builder-labor-tabs>
-                <span class="badge bg-azure-lt">Labor details</span>
+            <div class="ark-ro-builder-drawer__tabs ark-filters" data-ro-builder-labor-tabs>
+                <button type="button" class="btn" x-show="currentLabor()" :class="! adding ? 'btn-primary' : ''" :aria-pressed="(! adding).toString()" x-on:click="adding = false"><x-tabler.icon name="pencil" />Labor details</button>
+                <button type="button" class="btn" data-ro-builder-labor-add-tab :class="adding || ! currentLabor() ? 'btn-primary' : ''" :aria-pressed="(adding || ! currentLabor()).toString()" x-on:click="adding = true"><x-tabler.icon name="plus" />Add labor</button>
             </div>
-            <p class="text-secondary">Guide time, billed hours, and entered hours stay separate. Apply a guide value only from the existing labor guide.</p>
-            <div class="mb-2">
-                <label class="form-label" for="ro-builder-labor-job">Job</label>
-                <select id="ro-builder-labor-job" class="form-select" x-model.number="concernId" x-on:change="laborId = currentConcern()?.labor?.[0]?.id ?? null">
-                    @foreach ($repairOrder->concerns->sortBy('position') as $concern)
-                        <option value="{{ $concern->id }}">{{ $concern->summary }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <template x-if="currentConcern() && currentConcern().labor.length">
-                <div class="mb-3">
-                    <label class="form-label" for="ro-builder-labor-line">Labor line</label>
-                    <select id="ro-builder-labor-line" class="form-select" x-model.number="laborId">
-                        <template x-for="line in currentConcern().labor" :key="line.id">
-                            <option x-bind:value="line.id" x-text="line.description"></option>
-                        </template>
+            <div class="ark-form">
+            <div class="ark-form__grid" style="--ark-form-min: 14rem">
+                <div>
+                    <label class="form-label" for="ro-builder-labor-job">Job</label>
+                    <select id="ro-builder-labor-job" class="form-select" x-model.number="concernId" x-on:change="laborId = currentConcern()?.labor?.[0]?.id ?? null">
+                        @foreach ($repairOrder->concerns->sortBy('position') as $concern)
+                            <option value="{{ $concern->id }}">{{ $concern->summary }}</option>
+                        @endforeach
                     </select>
                 </div>
-            </template>
-            <template x-if="currentLabor()">
-                <div>
-                <form method="post" id="ro-builder-labor-update" x-bind:action="'{{ route('operations.repair-orders.lines.store', $repairOrder) }}/' + currentLabor().id" data-ro-builder-labor-update>
+                <template x-if="currentConcern() && currentConcern().labor.length && ! adding">
+                    <div>
+                        <label class="form-label" for="ro-builder-labor-line">Labor line</label>
+                        <select id="ro-builder-labor-line" class="form-select" x-model.number="laborId">
+                            <template x-for="line in currentConcern().labor" :key="line.id">
+                                <option x-bind:value="line.id" x-bind:selected="line.id == laborId" x-text="line.description"></option>
+                            </template>
+                        </select>
+                    </div>
+                </template>
+            </div>
+            <template x-if="currentLabor() && ! adding">
+                <div class="ark-form">
+                <form method="post" id="ro-builder-labor-update" class="ark-form" x-bind:action="'{{ route('operations.repair-orders.lines.store', $repairOrder) }}/' + currentLabor().id" data-ro-builder-labor-update>
                     @csrf
                     @method('PATCH')
                     <input type="hidden" name="opened_estimate_version" value="{{ $estimateVersion }}">
@@ -511,25 +514,46 @@
                     <input type="hidden" name="unit_price_override" value="1">
                     <input type="hidden" name="return_to" value="builder">
                     <input type="hidden" name="labor_hours_overridden" value="1">
-                    <label class="form-label">Job description</label>
-                    <input name="description" class="form-control mb-2" x-bind:value="currentLabor().description" required>
-                    <div class="row g-2 mb-2">
-                        <div class="col-6">
-                            <label class="form-label">Billed hours</label>
-                            <input name="quantity" class="form-control" x-bind:value="currentLabor().quantity" required>
+                    <div>
+                        <label class="form-label" for="ro-builder-labor-description">Job description</label>
+                        <input id="ro-builder-labor-description" name="description" class="form-control" x-bind:value="currentLabor().description" required>
+                    </div>
+                    <div class="ark-form__grid" style="--ark-form-min: 9rem">
+                        <div>
+                            <label class="form-label" for="ro-builder-labor-hours">Billed hours</label>
+                            <input id="ro-builder-labor-hours" name="quantity" class="form-control" inputmode="decimal" x-bind:value="currentLabor().quantity" required>
                         </div>
-                        <div class="col-6">
-                            <label class="form-label">Labor rate</label>
-                            <input name="unit_price" class="form-control" x-bind:value="currentLabor().rate">
+                        <div>
+                            <label class="form-label" for="ro-builder-labor-rate">Labor rate</label>
+                            <input id="ro-builder-labor-rate" name="unit_price" class="form-control" inputmode="decimal" x-bind:value="currentLabor().rate">
+                        </div>
+                        <div>
+                            <label class="form-label" for="ro-builder-labor-entered">Entered hours</label>
+                            <input id="ro-builder-labor-entered" form="ro-builder-labor-update" name="labor_entered_hours" class="form-control" inputmode="decimal" x-bind:value="currentLabor().entered">
                         </div>
                     </div>
-                    <p class="small mb-2" data-ro-builder-labor-guide>
-                        <span x-show="currentLabor().guide_hours">Guide time <span x-text="currentLabor().guide_hours"></span> h</span>
-                        <span x-show="!currentLabor().guide_hours">Guide time not recorded</span>
+                    <p class="ark-form__hint ark-form__hint--attached">
+                        <span data-ro-builder-labor-guide><span x-show="currentLabor().guide_hours">Guide time <span x-text="currentLabor().guide_hours"></span> h</span><span x-show="!currentLabor().guide_hours">Guide time not recorded</span>.</span>
+                        Guide time, billed hours, and entered hours stay separate. Apply a guide value only from the existing labor guide.
                     </p>
                 </form>
+                    <div class="ark-form__grid" style="--ark-form-min: 14rem">
+                        <div>
+                            <label class="form-label" for="ro-builder-labor-category">Labor category</label>
+                            <select id="ro-builder-labor-category" form="ro-builder-labor-update" name="labor_category_key" class="form-select" x-bind:value="currentLabor().category || ''">
+                                <option value="">Not recorded</option>
+                                @foreach ($laborCategories as $category)
+                                    <option value="{{ $category['key'] }}">{{ $category['name'] }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label class="form-label" for="ro-builder-labor-reason">Hours override reason</label>
+                            <input id="ro-builder-labor-reason" form="ro-builder-labor-update" name="labor_override_reason" class="form-control" x-bind:value="currentLabor().override_reason">
+                        </div>
+                    </div>
                     @if ($canEdit && ($technicians ?? collect())->isNotEmpty() && ! $repairOrder->isTerminal())
-                        <form method="post" action="{{ route('operations.repair-orders.technician-assignment.update', $repairOrder) }}" class="mb-2" data-ro-builder-labor-technician-form>
+                        <form method="post" action="{{ route('operations.repair-orders.technician-assignment.update', $repairOrder) }}" data-ro-builder-labor-technician-form>
                             @csrf
                             @method('PATCH')
                             <input type="hidden" name="opened_estimate_version" value="{{ $estimateVersion }}">
@@ -543,48 +567,40 @@
                                         <option value="{{ $technician->id }}" @selected((int) $repairOrder->assigned_technician_id === (int) $technician->id)>{{ $technician->name }}</option>
                                     @endforeach
                                 </select>
-                                <button type="submit" class="btn">Save technician</button>
+                                <button type="submit" class="btn text-nowrap">Save technician</button>
                             </div>
+                            <p class="ark-form__hint">Split labor is not recorded.</p>
                         </form>
-                        <p class="small text-secondary mb-2">Split labor is not recorded.</p>
                     @else
-                        <p class="mb-2" data-ro-builder-labor-technician>Assigned technician: {{ $repairOrder->assignedTechnician?->name ?? 'Unassigned' }}</p>
+                        <div>
+                            <div class="form-label">Assigned technician</div>
+                            <p class="ark-form__readout" data-ro-builder-labor-technician>{{ $repairOrder->assignedTechnician?->name ?? 'Unassigned' }}</p>
+                        </div>
                     @endif
-                    <label class="form-label">Customer-facing description</label>
-                    <p class="mb-2" data-ro-builder-labor-customer-description>
-                        <span x-show="currentLabor().customer_description" x-text="currentLabor().customer_description"></span>
-                        <span x-show="!currentLabor().customer_description">Customer-facing description not recorded</span>
-                    </p>
-                    <label class="form-label">Internal notes</label>
-                    <p class="mb-2" data-ro-builder-labor-internal-notes>Internal notes not recorded</p>
-                    <div class="row g-2 mb-2">
-                        <div class="col-6">
-                            <label class="form-label">Entered hours</label>
-                            <input form="ro-builder-labor-update" name="labor_entered_hours" class="form-control" x-bind:value="currentLabor().entered">
+                    <div class="ark-form__grid" style="--ark-form-min: 14rem">
+                        <div>
+                            <div class="form-label">Customer-facing description</div>
+                            <p class="ark-form__readout" data-ro-builder-labor-customer-description>
+                                <span x-show="currentLabor().customer_description" x-text="currentLabor().customer_description"></span>
+                                <span x-show="!currentLabor().customer_description">Customer-facing description not recorded</span>
+                            </p>
                         </div>
-                        <div class="col-6">
-                            <label class="form-label">Labor category</label>
-                            <select form="ro-builder-labor-update" name="labor_category_key" class="form-select" x-bind:value="currentLabor().category || ''">
-                                <option value="">Not recorded</option>
-                                @foreach ($laborCategories as $category)
-                                    <option value="{{ $category['key'] }}">{{ $category['name'] }}</option>
-                                @endforeach
-                            </select>
+                        <div>
+                            <div class="form-label">Internal notes</div>
+                            <p class="ark-form__readout" data-ro-builder-labor-internal-notes>Internal notes not recorded</p>
                         </div>
-                    </div>
-                    <label class="form-label">Hours override reason</label>
-                    <input form="ro-builder-labor-update" name="labor_override_reason" class="form-control mb-2" x-bind:value="currentLabor().override_reason">
-                    <div class="d-flex justify-content-between align-items-baseline gap-3 mb-3">
-                        <div class="small text-secondary"><span x-text="currentLabor().quantity"></span> h × $<span x-text="currentLabor().rate"></span></div>
-                        <div class="fw-semibold">Labor total <span x-text="currentLabor().labor_amount"></span></div>
                     </div>
                     <div class="ark-ro-builder-drawer__footer">
+                        <div class="ark-panel__total ark-panel__total--box ark-ro-builder-drawer__footer-total">
+                            <span>Labor total <span x-text="currentLabor().labor_amount"></span></span>
+                            <span class="ark-panel__total-note"><span x-text="currentLabor().quantity"></span> h × $<span x-text="currentLabor().rate"></span></span>
+                        </div>
                         <button type="button" class="btn" x-on:click="close()">Cancel</button>
                         <button form="ro-builder-labor-update" type="submit" class="btn btn-primary">Save labor</button>
                     </div>
                 </div>
             </template>
-            <form method="post" action="{{ route('operations.repair-orders.lines.store', $repairOrder) }}" class="mt-3" data-ro-builder-labor-add>
+            <form method="post" action="{{ route('operations.repair-orders.lines.store', $repairOrder) }}" class="ark-form" data-ro-builder-labor-add x-show="adding || ! currentLabor()">
                 @csrf
                 <input type="hidden" name="opened_estimate_version" value="{{ $estimateVersion }}">
                 <input type="hidden" name="repair_order_concern_id" x-bind:value="concernId">
@@ -592,25 +608,30 @@
                 <input type="hidden" name="unit_price_override" value="1">
                 <input type="hidden" name="return_to" value="builder">
                 <input type="hidden" name="labor_hours_overridden" value="1">
-                <div class="fw-semibold mb-2">Add labor</div>
-                <label class="form-label" for="ro-builder-labor-add-description">Job description</label>
-                <input id="ro-builder-labor-add-description" name="description" class="form-control mb-2" required>
-                <div class="row g-2 mb-2">
-                    <div class="col-4">
+                <div>
+                    <label class="form-label" for="ro-builder-labor-add-description">Job description</label>
+                    <input id="ro-builder-labor-add-description" name="description" class="form-control" required>
+                </div>
+                <div class="ark-form__grid" style="--ark-form-min: 9rem">
+                    <div>
                         <label class="form-label" for="ro-builder-labor-add-hours">Billed hours</label>
-                        <input id="ro-builder-labor-add-hours" name="quantity" class="form-control" value="1.00" required>
+                        <input id="ro-builder-labor-add-hours" name="quantity" class="form-control" inputmode="decimal" value="1.00" required>
                     </div>
-                    <div class="col-4">
+                    <div>
                         <label class="form-label" for="ro-builder-labor-add-entered">Entered hours</label>
-                        <input id="ro-builder-labor-add-entered" name="labor_entered_hours" class="form-control" value="1.00">
+                        <input id="ro-builder-labor-add-entered" name="labor_entered_hours" class="form-control" inputmode="decimal" value="1.00">
                     </div>
-                    <div class="col-4">
+                    <div>
                         <label class="form-label" for="ro-builder-labor-add-rate">Labor rate</label>
-                        <input id="ro-builder-labor-add-rate" name="unit_price" class="form-control">
+                        <input id="ro-builder-labor-add-rate" name="unit_price" class="form-control" inputmode="decimal">
                     </div>
                 </div>
-                <button type="submit" class="btn btn-primary">Add labor</button>
+                <div class="ark-ro-builder-drawer__footer">
+                    <button type="button" class="btn" x-on:click="currentLabor() ? adding = false : close()">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Add labor</button>
+                </div>
             </form>
+            </div>
         </aside>
     </div>
 

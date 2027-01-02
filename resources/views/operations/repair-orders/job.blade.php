@@ -2,6 +2,7 @@
     $money = fn (int $cents): string => '$'.number_format($cents / 100, 2);
     $vehicleLabel = trim(($repairOrder->vehicle?->year ?? '').' '.($repairOrder->vehicle?->make ?? '').' '.($repairOrder->vehicle?->model ?? ''));
     $statusLabel = $concern->disposition?->label() ?? $repairOrder->statusDisplayLabel();
+    $jobCanComplete = ! request()->boolean('complete') && ! $repairOrder->isTerminal() && (auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::RepairOrdersManage->value) || auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::ProductionAccess->value)) && $concern->productionStatus() !== \App\Ark\Operations\RepairOrders\ScopeProductionStatus::Completed;
 @endphp
 <x-operations.app :title="$concern->summary.' · RO #'.$repairOrder->repair_order_id" ui="tabler">
     <x-tabler.page layout="focused" :title="$concern->summary" :pretitle="'RO #'.$repairOrder->repair_order_id">
@@ -630,7 +631,7 @@
                 @endif
             </div>
 
-            @if (! request()->boolean('complete') && ! $repairOrder->isTerminal() && (auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::RepairOrdersManage->value) || auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::ProductionAccess->value)) && $concern->productionStatus() !== \App\Ark\Operations\RepairOrders\ScopeProductionStatus::Completed)
+            @if ($jobCanComplete)
                 <a href="{{ route('operations.repair-orders.jobs.show', [$repairOrder, $concern, 'complete' => 1]) }}" class="btn btn-primary w-100 ark-ro-job-focus__complete-link ark-ro-job-phone-complete d-md-none" data-job-open-complete>Complete job</a>
             @endif
 
@@ -1392,8 +1393,34 @@
                             toggle?.setAttribute('aria-expanded', String(open));
                             if (toggle) toggle.textContent = open ? 'Hide more job actions' : 'More job actions';
                         };
+                        const phone = window.matchMedia('(max-width: 767.98px)');
+                        const form = job.querySelector('[data-job-note-add]');
+                        const slot = job.querySelector('[data-job-note-slot]');
+                        const home = form?.parentElement;
+                        const field = form?.querySelector('textarea');
+                        const dictation = () => document.querySelector('[data-native-repair-dictation]');
+                        // One note form serves both layouts, so dictation attached to it follows.
+                        const place = () => {
+                            if (! form || ! slot) return;
+                            const target = phone.matches ? slot : home;
+                            if (form.parentElement !== target) {
+                                const attached = dictation();
+                                target.append(form);
+                                if (attached) form.after(attached);
+                            }
+                            home.hidden = phone.matches;
+                        };
+                        const openNotes = () => {
+                            place();
+                            slot.hidden = false;
+                            requestAnimationFrame(() => {
+                                field.scrollIntoView({ block: 'center', behavior: 'instant' });
+                                field.focus({ preventScroll: true });
+                            });
+                        };
                         const follow = () => {
                             const target = location.hash.length > 1 ? document.getElementById(location.hash.slice(1)) : null;
+                            if (target && target === field && slot && phone.matches) return openNotes();
                             const card = target?.closest('[data-ro-job] > *');
                             if (card && ! card.matches('[data-job-focus]')) {
                                 reveal(card, true);
@@ -1404,16 +1431,74 @@
                             }
                         };
                         toggle?.addEventListener('click', () => show(! job.hasAttribute('data-job-more')));
+                        job.querySelector('[data-job-more-open]')?.addEventListener('click', () => {
+                            show(true);
+                            job.querySelector(':scope > [data-job-revealed]')?.scrollIntoView({ block: 'start' });
+                        });
+                        job.querySelector('[data-job-note-open]')?.addEventListener('click', (event) => {
+                            if (! form || ! slot) return;
+                            event.preventDefault();
+                            if (slot.hidden || ! field.value) {
+                                if (! slot.hidden && ! dictation()?.open) slot.hidden = true; else openNotes();
+                            } else openNotes();
+                        });
+
+                        const dictate = job.querySelector('[data-job-dictate]');
+                        const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+                        const native = () => !! document.querySelector('meta[name="ark-native-dictation-url"]');
+                        let listening = null;
+                        const offerDictation = () => { if (dictate && form) dictate.hidden = ! (native() || Speech); };
+                        dictate?.addEventListener('click', () => {
+                            place();
+                            slot.hidden = false;
+                            const attached = dictation();
+                            if (attached) {
+                                attached.open = true;
+                                requestAnimationFrame(() => attached.scrollIntoView({ block: 'center', behavior: 'instant' }));
+                                return;
+                            }
+                            if (native()) return window.location.assign(document.querySelector('meta[name="ark-native-dictation-url"]').content);
+                            if (listening) return listening.stop();
+                            const label = dictate.querySelector('span');
+                            listening = new Speech();
+                            listening.lang = document.documentElement.lang || 'en-US';
+                            listening.continuous = true;
+                            listening.onresult = (event) => {
+                                const heard = Array.from(event.results).slice(event.resultIndex).map((result) => result[0].transcript.trim()).join(' ');
+                                field.value = [field.value.trim(), heard].filter(Boolean).join(' ');
+                                field.dispatchEvent(new Event('input', { bubbles: true }));
+                            };
+                            listening.onend = listening.onerror = () => { listening = null; label.textContent = 'Dictate'; dictate.removeAttribute('aria-pressed'); };
+                            listening.start();
+                            label.textContent = 'Stop';
+                            dictate.setAttribute('aria-pressed', 'true');
+                            openNotes();
+                        });
+
+                        const clock = job.querySelector('[data-job-clock]');
+                        if (clock) {
+                            const started = Date.now() - Number(clock.dataset.jobClock) * 1000;
+                            const pad = (n) => String(n).padStart(2, '0');
+                            setInterval(() => {
+                                const s = Math.floor((Date.now() - started) / 1000);
+                                clock.textContent = `${pad(Math.floor(s / 3600))}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`;
+                            }, 1000);
+                        }
+
                         window.addEventListener('hashchange', follow);
+                        phone.addEventListener('change', place);
                         if (job.hasAttribute('data-job-editing')) reveal(job.querySelector('[data-job-details]'), true);
+                        offerDictation();
+                        place();
                         follow();
-                        window.addEventListener('load', follow, { once: true });
+                        window.addEventListener('load', () => { offerDictation(); place(); follow(); }, { once: true });
                     })();
                 </script>
             @endunless
         </div>
         @include('operations.repair-orders.partials.repair-order-persistent-footer', [
             'repairOrder' => $repairOrder,
+            'dockPrimaryAction' => $jobCanComplete ? ['href' => route('operations.repair-orders.jobs.show', [$repairOrder, $concern, 'complete' => 1]), 'label' => 'Complete job', 'hook' => 'data-job-dock-complete'] : null,
         ])
     </x-tabler.page>
 </x-operations.app>

@@ -123,6 +123,19 @@ final class RepairOrderStatusColor
         };
     }
 
+    /** Shared design-system tone for x-tabler.badge. */
+    public static function sharedTone(?string $chipTone): string
+    {
+        return match (self::normalizeChipTone($chipTone)) {
+            'approval' => 'attention',
+            'blocked' => 'warning',
+            'motion' => 'work',
+            'ready' => 'success',
+            'building' => 'info',
+            default => 'neutral',
+        };
+    }
+
     /**
      * Shared CSS modifier for the status-colored left edge on hybrid rows and cards.
      * Status drives the edge; attention never does.

@@ -34,6 +34,66 @@ export function arkRoWorkspaceTabs(config = {}) {
 
         init() {
             this.initWorkspaceTabs();
+            this.onHashChange = () => {
+                const fromHash = this.hashTab();
+                if (fromHash && fromHash !== this.tab && this.tabs.length > 1) {
+                    this.tab = fromHash;
+                    this.queueTabLoad(fromHash);
+                }
+            };
+            window.addEventListener('hashchange', this.onHashChange);
+        },
+
+        destroy() {
+            window.removeEventListener('hashchange', this.onHashChange);
+        },
+
+        /** Phone layout: tabs after the third move into the More menu, including tabs added by extensions. */
+        overflowTabs() {
+            const list = document.querySelector('#repair-order-workspace-tabs [role="tablist"]');
+            const items = [...(list?.querySelectorAll(':scope > li.nav-item:not([data-ro-tabs-more])') ?? [])];
+
+            return items.slice(3).map((item) => item.querySelector('a, button')).filter(Boolean);
+        },
+
+        fillMoreTabs(menu) {
+            menu.replaceChildren(...this.overflowTabs().map((source) => {
+                const href = source.getAttribute('href');
+                const entry = document.createElement(href ? 'a' : 'button');
+                const name = source.getAttribute('data-workspace-tab');
+                entry.append(source.getAttribute('data-workspace-tab-label') ?? source.textContent.trim());
+
+                if (href) {
+                    entry.setAttribute('href', href);
+                } else {
+                    entry.type = 'button';
+                    entry.addEventListener('click', () => source.click());
+                }
+
+                if (name) {
+                    entry.setAttribute('data-ro-tabs-more-item', name);
+                    if (name === this.tab) {
+                        entry.classList.add('active');
+                        entry.setAttribute('aria-current', 'true');
+                    }
+                }
+
+                const count = source.querySelector('[data-workspace-tab-count]')?.textContent.trim();
+                if (count) {
+                    const badge = document.createElement('span');
+                    badge.className = 'ark-badge ark-tone--neutral';
+                    badge.textContent = count;
+                    entry.append(badge);
+                }
+
+                return entry;
+            }));
+        },
+
+        moreTabLabel() {
+            const active = this.overflowTabs().find((source) => source.getAttribute('data-workspace-tab') === this.tab);
+
+            return active ? active.getAttribute('data-workspace-tab-label') : 'More';
         },
 
         initWorkspaceTabs() {

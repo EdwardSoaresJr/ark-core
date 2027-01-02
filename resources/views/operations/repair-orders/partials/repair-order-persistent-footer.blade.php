@@ -11,5 +11,6 @@
     'repairOrderFooter' => $repairOrderFooter,
     'financial' => $financial ?? null,
     'estimatingTools' => $estimatingTools ?? null,
+    'dockPrimaryAction' => $dockPrimaryAction ?? null,
     'footerWorkspaceFallback' => route('operations.repair-orders.show', $repairOrder),
 ])

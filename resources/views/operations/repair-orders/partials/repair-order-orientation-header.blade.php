@@ -27,6 +27,7 @@
         id="ro-orientation-header"
         data-ro-orientation-header
         @if (filled($footerWorkspaceFallback ?? null)) data-ro-dock-subpage @endif
+        @if (filled($dockPrimaryAction ?? null)) data-ro-dock-merged @endif
         aria-label="Repair Order Next Step"
     >
         <div class="card-status-top bg-primary"></div>
@@ -54,6 +55,15 @@
                     <span class="text-secondary flex-shrink-0 d-none d-sm-inline">{{ $currentSituation['owner'] }}</span>
                 </div>
             </div>
+
+            @if ($dockApprovedSubtotal ?? false)
+                @php($dockApproved = app(\App\Ark\Operations\Financial\EstimateTotalsCalculator::class)->approvedTotalsForRead($repairOrder))
+                <div class="ark-ro-dock-total" data-ro-phone-approved-subtotal title="Before taxes and fees">
+                    <span>Approved subtotal</span>
+                    <strong>{{ $dockApproved->format($dockApproved->subtotalBeforeTaxCents()) }}</strong>
+                    <a href="#estimate-total-panel" class="ark-more-link" data-ro-summary-toggle aria-controls="estimate-builder-rail" aria-expanded="false">View totals<x-tabler.icon name="chevron-right" /></a>
+                </div>
+            @endif
 
             @isset($repairOrderFooter)
                 @include('operations.repair-orders.partials.repair-order-footer', [

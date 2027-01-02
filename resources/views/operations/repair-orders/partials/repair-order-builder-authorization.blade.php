@@ -20,7 +20,7 @@
     $displayTimezone = config('app.display_timezone') ?: config('app.timezone');
 @endphp
 <div
-    class="ark-ro-builder-drawer"
+    class="ark-ro-builder-drawer ark-ro-builder-drawer--roomy"
     data-ro-builder-authorization-panel
     x-data="{
         open: @js($openAuthorization),
@@ -38,102 +38,81 @@
     <aside class="ark-ro-builder-drawer__panel" role="dialog" aria-labelledby="ro-builder-authorization-title">
         <div class="ark-ro-builder-drawer__header">
             <div>
-                <div class="small text-secondary">RO #{{ $repairOrder->repair_order_id }} · {{ $customerName }}</div>
+                <div class="ark-ro-builder-drawer__context">RO #{{ $repairOrder->repair_order_id }} · {{ $customerName }}</div>
                 <h2 class="h2 mb-0" id="ro-builder-authorization-title">Authorization review</h2>
-                <div class="text-secondary">{{ $vehicleTitle }}</div>
-                <div class="small text-secondary mt-1">Version {{ $repairOrder->estimate_version ?: 1 }} · Customer portal</div>
+                <div class="ark-ro-builder-drawer__subject">{{ $vehicleTitle }}</div>
+                <x-tabler.badge tone="info" icon="file-text" class="mt-2">Version {{ $repairOrder->estimate_version ?: 1 }} · Customer portal</x-tabler.badge>
             </div>
-            <button type="button" class="btn btn-sm" x-on:click="close()" aria-label="Close authorization review">Close</button>
+            <button type="button" class="btn btn-icon" x-on:click="close()" aria-label="Close authorization review" title="Close"><x-tabler.icon name="x" /></button>
         </div>
 
-        <div class="row g-3">
+        <div class="row g-4">
             <div class="col-12 col-lg-7">
-                <div class="card">
-                    <div class="card-header">
-                        <h3 class="card-title">Decisions by job</h3>
-                        <div class="card-actions small text-secondary">Before tax</div>
+                <x-tabler.panel title="Decisions by job" icon="list-check" :level="3">
+                    <x-slot:aside><span class="ark-row__detail">Before tax</span></x-slot:aside>
+                    <div class="ark-panel__body ark-filters" data-ro-builder-authorization-filters role="group" aria-label="Filter decisions">
+                        @foreach (['all' => ['All', null, null], 'approved' => ['Approved', 'success', 'circle-check'], 'deferred' => ['Deferred', 'warning', 'calendar-time'], 'declined' => ['Declined', 'danger', 'circle-x']] as $filterKey => [$filterLabel, $filterTone, $filterIcon])
+                            <button type="button" @class(['btn', "ark-tone--{$filterTone}" => $filterTone]) :class="filter === '{{ $filterKey }}' ? 'btn-primary' : ''" :aria-pressed="(filter === '{{ $filterKey }}').toString()" x-on:click="filter = '{{ $filterKey }}'">@if ($filterIcon)<x-tabler.icon :name="$filterIcon" />@endif{{ $filterLabel }} {{ $reviewCounts[$filterKey] }}</button>
+                        @endforeach
                     </div>
-                    <div class="card-body pb-2">
-                        <div class="d-flex flex-wrap gap-2" data-ro-builder-authorization-filters>
-                            <button type="button" class="btn btn-sm" :class="filter === 'all' ? 'btn-primary' : ''" x-on:click="filter = 'all'">All {{ $reviewCounts['all'] }}</button>
-                            <button type="button" class="btn btn-sm" :class="filter === 'approved' ? 'btn-primary' : ''" x-on:click="filter = 'approved'">Approved {{ $reviewCounts['approved'] }}</button>
-                            <button type="button" class="btn btn-sm" :class="filter === 'deferred' ? 'btn-primary' : ''" x-on:click="filter = 'deferred'">Deferred {{ $reviewCounts['deferred'] }}</button>
-                            <button type="button" class="btn btn-sm" :class="filter === 'declined' ? 'btn-primary' : ''" x-on:click="filter = 'declined'">Declined {{ $reviewCounts['declined'] }}</button>
-                        </div>
-                    </div>
-                    <div class="list-group list-group-flush">
+                    <div class="ark-panel__list">
                         @forelse ($reviewConcerns as $reviewConcern)
                             @php
-                                $decision = $reviewConcern->disposition?->value ?? 'draft';
-                                $decisionLabel = $reviewConcern->disposition?->decisionLabel() ?? 'Draft';
+                                $reviewDisposition = $reviewConcern->disposition ?? \App\Ark\Operations\RepairOrders\RepairOrderConcernDisposition::Draft;
                             @endphp
-                            <a
-                                href="{{ route('operations.repair-orders.jobs.show', [$repairOrder, $reviewConcern]) }}"
-                                class="list-group-item list-group-item-action"
+                            <x-tabler.row
+                                :href="route('operations.repair-orders.jobs.show', [$repairOrder, $reviewConcern])"
+                                :title="$reviewConcern->summary"
+                                :detail="filled($reviewConcern->customer_states) ? $reviewConcern->customer_states : 'Customer concern not recorded'"
+                                :value="$totals->format($totals->concernSubtotalCents($reviewConcern->id))"
                                 data-ro-builder-authorization-job="{{ $reviewConcern->id }}"
-                                x-show="visible(@js($decision))"
+                                x-show="visible('{{ $reviewDisposition->value }}')"
                             >
-                                <div class="d-flex justify-content-between gap-3">
-                                    <div>
-                                        <div class="fw-semibold">{{ $reviewConcern->summary }}</div>
-                                        <div class="small text-secondary">{{ filled($reviewConcern->customer_states) ? $reviewConcern->customer_states : 'Customer concern not recorded' }}</div>
-                                        <div class="small text-secondary">{{ $decisionLabel }}</div>
-                                    </div>
-                                    <div class="ark-money">{{ $totals->format($totals->concernSubtotalCents($reviewConcern->id)) }}</div>
-                                </div>
-                            </a>
+                                <x-slot:end><x-tabler.badge :tone="$reviewDisposition->tone()" :icon="$reviewDisposition->tablerIcon()">{{ $reviewDisposition->decisionLabel() }}</x-tabler.badge></x-slot:end>
+                            </x-tabler.row>
                         @empty
-                            <div class="list-group-item text-secondary">No jobs on this estimate.</div>
+                            <div class="ark-panel__empty">No jobs on this estimate.</div>
                         @endforelse
                     </div>
-                    <div class="card-footer small text-secondary">Only approved work is released.</div>
-                </div>
+                    <div class="ark-panel__foot">Only approved work is released.</div>
+                </x-tabler.panel>
             </div>
-            <div class="col-12 col-lg-5">
-                <div class="card mb-3">
-                    <div class="card-header">
-                        <h3 class="card-title">Portal history</h3>
-                    </div>
-                    <div class="list-group list-group-flush">
+            <div class="col-12 col-lg-5 ark-panels">
+                <x-tabler.panel title="Portal history" icon="clock" :level="3">
+                    <div class="ark-lines ark-lines--flush">
                         @if ($presentationRevision)
-                            <div class="list-group-item">
-                                <div class="fw-semibold">Estimate presented</div>
-                                <div class="small text-secondary">{{ $presentationRevision->presented_at?->timezone($displayTimezone)->format('M j, Y g:i A') ?? 'time not recorded' }}</div>
-                            </div>
+                            <div><div><strong>Estimate presented</strong><small>{{ $presentationRevision->presented_at?->timezone($displayTimezone)->format('M j, Y g:i A') ?? 'time not recorded' }}</small></div></div>
                         @else
-                            <div class="list-group-item small text-secondary">Estimate presented not recorded.</div>
+                            <div class="ark-row__detail">Estimate presented not recorded.</div>
                         @endif
                         @forelse ($approvalEvents as $approvalEvent)
-                            <div class="list-group-item">
-                                <div class="fw-semibold">{{ \App\Ark\Operations\Approvals\ApprovalEventStaffPresentation::headline($approvalEvent) }}</div>
-                                <div class="small text-secondary">
-                                    {{ $approvalEvent->approved_by ?: 'Customer' }}
-                                    · {{ $approvalEvent->approved_at?->timezone($displayTimezone)->format('M j, Y g:i A') ?? 'time not recorded' }}
-                                </div>
-                            </div>
+                            <div><div>
+                                <strong>{{ \App\Ark\Operations\Approvals\ApprovalEventStaffPresentation::headline($approvalEvent) }}</strong>
+                                <small>{{ $approvalEvent->approved_by ?: 'Customer' }} · {{ $approvalEvent->approved_at?->timezone($displayTimezone)->format('M j, Y g:i A') ?? 'time not recorded' }}</small>
+                            </div></div>
                         @empty
-                            <div class="list-group-item small text-secondary">No customer approval has been recorded yet.</div>
-                            <div class="list-group-item small text-secondary">Customer response not recorded.</div>
-                            <div class="list-group-item small text-secondary">View signed record not recorded.</div>
+                            <div class="ark-row__detail">No customer approval has been recorded yet.</div>
+                            <div class="ark-row__detail">Customer response not recorded.</div>
+                            <div class="ark-row__detail">View signed record not recorded.</div>
                         @endforelse
                     </div>
-                </div>
-                <div class="card">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between gap-3">
-                            <span>Approved subtotal</span>
-                            <span class="ark-money" data-ro-builder-approved-subtotal>{{ $totals->format($approvedSubtotalCents) }}</span>
+                </x-tabler.panel>
+                <x-tabler.panel aria-label="Totals">
+                    <div class="ark-lines ark-lines--flush">
+                        <div>
+                            <strong>Approved subtotal</strong>
+                            <span class="ark-amount ark-money" data-ro-builder-approved-subtotal>{{ $totals->format($approvedSubtotalCents) }}</span>
                         </div>
-                        <div class="d-flex justify-content-between gap-3 py-1">
+                        <div>
                             <span>Tax</span>
-                            <span class="ark-money">{{ $totals->format($totals->taxCents()) }}</span>
-                        </div>
-                        <div class="d-flex justify-content-between gap-3 fw-bold">
-                            <span>{{ $allApproved ? 'Authorized total' : 'Estimate total' }}</span>
-                            <span class="ark-money">{{ $totals->format($totals->totalCents()) }}</span>
+                            <span class="ark-amount ark-money">{{ $totals->format($totals->taxCents()) }}</span>
                         </div>
                     </div>
-                </div>
+                    <x-slot:total>
+                        <span>{{ $allApproved ? 'Authorized total' : 'Estimate total' }}</span>
+                        <span class="ark-money">{{ $totals->format($totals->totalCents()) }}</span>
+                    </x-slot:total>
+                </x-tabler.panel>
             </div>
         </div>
 

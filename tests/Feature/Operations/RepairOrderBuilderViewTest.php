@@ -298,15 +298,16 @@ test('the estimate builder keeps Select parts compact enough for the desktop fir
         ->toContain('[data-ro-builder-parts-drawer] .mt-3 {');
 });
 
-test('the estimate builder keeps Edit labor compact enough for the desktop first viewport', function (): void {
+test('the estimate builder gives Edit labor room and keeps Add labor on its own tab', function (): void {
     $theme = (string) file_get_contents(resource_path('css/ark-theme.css'));
+    $drawers = (string) file_get_contents(resource_path('views/operations/repair-orders/partials/repair-order-builder-drawers.blade.php'));
 
     expect($theme)
-        ->toContain('[data-ro-builder-labor-drawer] .ark-ro-builder-drawer__footer {')
-        ->toContain('[data-ro-builder-labor-drawer] .ark-ro-builder-drawer__tabs {')
-        ->toContain('[data-ro-builder-labor-drawer] [data-ro-builder-labor-add] {')
+        ->not->toContain('[data-ro-builder-labor-drawer]')
         ->toContain('@media (min-width: 992px) and (max-height: 850px)')
-        ->toContain('[data-ro-builder-labor-drawer] [data-ro-builder-labor-technician-form] .btn {');
+        ->and($drawers)
+        ->toContain('data-ro-builder-labor-add-tab')
+        ->toContain('data-ro-builder-labor-add x-show="adding || ! currentLabor()"');
 });
 
 test('the estimate builder keeps Pricing and discounts compact enough for the desktop first viewport', function (): void {
@@ -318,13 +319,16 @@ test('the estimate builder keeps Pricing and discounts compact enough for the de
         ->toContain('[data-ro-builder-pricing-drawer] .btn-sm {');
 });
 
-test('the estimate builder keeps Authorization review compact enough for the desktop first viewport', function (): void {
+test('the estimate builder shows Authorization review decisions as badges', function (): void {
     $theme = (string) file_get_contents(resource_path('css/ark-theme.css'));
+    $review = (string) file_get_contents(resource_path('views/operations/repair-orders/partials/repair-order-builder-authorization.blade.php'));
 
     expect($theme)
-        ->toContain('[data-ro-builder-authorization-panel] .ark-ro-builder-drawer__footer {')
-        ->toContain('[data-ro-builder-authorization-panel] .list-group-item {')
-        ->toContain('[data-ro-builder-authorization-panel] .ark-ro-builder-drawer__footer .btn {');
+        ->not->toContain('[data-ro-builder-authorization-panel]')
+        ->and($review)
+        ->toContain('<x-tabler.badge :tone="$reviewDisposition->tone()"')
+        ->toContain('ark-filters" data-ro-builder-authorization-filters')
+        ->toContain("x-show=\"visible('{{ \$reviewDisposition->value }}')\"");
 });
 
 test('the estimate builder keeps Send estimate Message and the first Included row on the desktop first viewport', function (): void {
