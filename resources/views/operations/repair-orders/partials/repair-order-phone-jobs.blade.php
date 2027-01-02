@@ -56,7 +56,7 @@
             </div>
             @if ($phoneCanSeeFinancials)
                 <div class="ark-panel__total ark-panel__total--plain">
-                    <span>Job subtotal</span>
+                    <span>Job total</span>
                     <span>{{ $totals->format($totals->concernSubtotalCents($phoneConcern->id)) }}</span>
                 </div>
             @endif

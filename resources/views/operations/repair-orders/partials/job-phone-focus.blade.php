@@ -128,6 +128,7 @@
             $phoneJobInspection = route('operations.repair-orders.inspection.show', [$repairOrder, 'return_to' => 'job', 'concern_id' => $concern->id]);
             $phoneJobQuantity = fn ($line): string => rtrim(rtrim(number_format((float) $line->quantity, 2), '0'), '.');
             $phoneJobExtra = $lines->reject(fn ($line) => in_array($line->type, [\App\Ark\Operations\RepairOrders\RepairOrderLineType::Labor, \App\Ark\Operations\RepairOrders\RepairOrderLineType::Part, \App\Ark\Operations\RepairOrders\RepairOrderLineType::Note], true));
+            $phoneJobIncludes = collect([(int) $lines->sum('shop_fee_cents') !== 0 ? 'fees' : null, (int) $lines->sum('tax_cents') !== 0 ? 'tax' : null])->filter()->implode(' and ');
             $phoneJobGroups = [
                 ['Labor', 'clock', $laborLines, $laborCents, 'hrs', '/hr', 'No labor lines on this job.'],
                 ['Parts', 'package', $partLines, $partsCents, '', '', 'No part lines on this job.'],
@@ -228,7 +229,7 @@
                 @endforeach
                 @if ($canSeeFinancials)
                     <x-slot:total>
-                        <span>{{ $phoneJobApproved ? 'Approved subtotal' : 'Job subtotal' }}</span>
+                        <span>Job total @if ($phoneJobIncludes !== '')<small class="ark-panel__total-includes">Includes {{ $phoneJobIncludes }}</small>@endif</span>
                         <span>{{ $money($jobSubtotalCents) }}</span>
                     </x-slot:total>
                 @endif

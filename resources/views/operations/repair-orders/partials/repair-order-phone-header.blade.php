@@ -29,11 +29,6 @@
                 @endif
                 <a href="{{ route('operations.repair-orders.release.show', $repairOrder) }}"><x-tabler.icon name="car" />Vehicle release</a>
                 <hr>
-                @if (filled($phoneHref))
-                    <a href="{{ $phoneHref }}"><x-tabler.icon name="phone" />Call {{ $phone }}</a>
-                @endif
-                <a href="#communication-rail" @click.prevent="window.arkSelectRepairOrderWorkspaceTab?.('comms')"><x-tabler.icon name="message" />Message customer</a>
-                <hr>
                 <button type="button" @click="openSection('customer')"><x-tabler.icon name="list" />View details</button>
                 <button type="button" @click="openSection('vehicle')"><x-tabler.icon name="file-text" />VIN and plate</button>
                 <button type="button" @click="openSection('service-history')"><x-tabler.icon name="clock" />Service history <x-tabler.badge>{{ (int) ($historyCounts['repairs'] ?? 0) }}</x-tabler.badge></button>
@@ -45,7 +40,14 @@
     </x-tabler.heading>
 
     <x-tabler.panel aria-label="Customer, vehicle and team">
-        <x-tabler.row type="button" class="ark-row--inline" :title="$lane['customer']['name']" data-ro-phone-customer @click="openSection('customer')" />
+        <x-tabler.row type="button" class="ark-row--inline" :title="$lane['customer']['name']" data-ro-phone-customer @click="openSection('customer')">
+            <x-slot:actions>
+                @if (filled($phoneHref))
+                    <a href="{{ $phoneHref }}" class="btn btn-icon ark-btn-outline" aria-label="Call {{ $lane['customer']['name'] }}" title="Call {{ $phone }}" data-ro-phone-call><x-tabler.icon name="phone" /></a>
+                @endif
+                <a href="#communication-rail" class="btn btn-icon ark-btn-outline" aria-label="Message {{ $lane['customer']['name'] }}" title="Message" data-ro-phone-message @click.prevent="window.arkSelectRepairOrderWorkspaceTab?.('comms')"><x-tabler.icon name="message" /></a>
+            </x-slot:actions>
+        </x-tabler.row>
         <x-tabler.row type="button" icon="car" tone="info" :title="$phoneVehicleTitle !== '' ? $phoneVehicleTitle : 'Vehicle not recorded'" :detail="$phoneVehicleMeta" data-ro-phone-vehicle @click="openSection('vehicle')" />
         <button type="button" class="ark-people" data-ro-phone-people @click="openSection('visit')">
             @foreach ($phonePeople as $phoneRole => $phonePerson)

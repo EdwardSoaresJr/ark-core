@@ -659,7 +659,7 @@
             @if ($canSeeFinancials)
                 <div class="card mb-3" data-job-subtotal>
                     <div class="card-body d-flex justify-content-between">
-                        <span class="fw-bold">Job subtotal</span>
+                        <span class="fw-bold">Job total</span>
                         <span class="fw-bold">{{ $money($jobSubtotalCents) }}</span>
                     </div>
                 </div>

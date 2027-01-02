@@ -1050,7 +1050,7 @@ it('hides job prices from a technician without financial access', function () {
         ->assertSee('1.2 billed hrs')
         ->assertDontSee('$150.00/hr')
         ->assertDontSee('$180.00')
-        ->assertDontSee('Job subtotal')
+        ->assertDontSee('Job total')
         ->assertDontSee('Open payment workspace')
         ->assertDontSee('Print estimate')
         ->assertDontSee('data-ro-builder-send', false)

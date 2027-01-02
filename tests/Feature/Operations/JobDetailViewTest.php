@@ -32,7 +32,7 @@ test('job detail keeps existing controls and opens a focused complete view', fun
         ->toContain('data-job-phone-visit')
         ->toContain('Bay not recorded')
         ->toContain('Due not recorded')
-        ->toContain('Job subtotal')
+        ->toContain('Job total')
         ->toContain('data-job-phone-progress')
         ->toContain('data-job-dictate')
         ->toContain('data-job-note-open')

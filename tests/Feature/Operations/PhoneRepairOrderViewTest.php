@@ -40,6 +40,7 @@ test('the phone repair order keeps existing worksheet records and job actions', 
         ->not->toContain('data-ro-phone-inspection-counts')
         ->toContain('Inspection not started')
         ->toContain('data-ro-phone-customer')
+        ->toContain('data-ro-phone-message')
         ->toContain('data-ro-phone-vehicle')
         ->toContain('data-ro-phone-people')
         ->toContain('data-ro-tabs-more')
@@ -92,7 +93,8 @@ test('the phone repair order summarizes recorded inspection results and folds ex
 
     expect($focus)
         ->toContain('ark-tone--success')
-        ->toContain('Approved subtotal')
+        ->toContain('Job total')
+        ->not->toContain('Approved subtotal')
         ->toContain('Front brake pads')
         ->not->toContain('Tires');
 });
