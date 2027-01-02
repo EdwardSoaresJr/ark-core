@@ -297,5 +297,7 @@ test('the estimate builder keeps Edit labor compact enough for the desktop first
     expect($theme)
         ->toContain('[data-ro-builder-labor-drawer] .ark-ro-builder-drawer__footer {')
         ->toContain('[data-ro-builder-labor-drawer] .ark-ro-builder-drawer__tabs {')
-        ->toContain('[data-ro-builder-labor-drawer] [data-ro-builder-labor-add] {');
+        ->toContain('[data-ro-builder-labor-drawer] [data-ro-builder-labor-add] {')
+        ->toContain('@media (min-width: 992px) and (max-height: 850px)')
+        ->toContain('[data-ro-builder-labor-drawer] [data-ro-builder-labor-technician-form] .btn {');
 });
