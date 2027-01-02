@@ -180,6 +180,7 @@ final class ShopDashboardTodayBoard
         $slotMinutes = AppointmentSlotMinutes::resolve();
         $openAt = Carbon::parse($now->toDateString().' '.$open, $now->timezone);
         $closeAt = Carbon::parse($now->toDateString().' '.$close, $now->timezone);
+        $dayClosed = $this->shopClosedOn($now);
         foreach ($visible as $index => $row) {
             if (empty($row['unassigned'])) {
                 $visible[$index] = $this->withDayBlocks($row, 'bay', (int) $row['id'], $now, $open, $close, $grid);
@@ -194,7 +195,7 @@ final class ShopDashboardTodayBoard
             'hour_count' => max(1, count($hours)),
             'rows' => $visible,
             'next_opening' => $this->nextOpening($visible, $cards, $now, $open, $close, $slotMinutes),
-            'closed' => $now->lt($openAt) || $now->gte($closeAt),
+            'closed' => $dayClosed || $now->lt($openAt) || $now->gte($closeAt),
             'slot_minutes' => $slotMinutes,
         ];
     }
@@ -211,7 +212,7 @@ final class ShopDashboardTodayBoard
 
         $openAt = Carbon::parse($now->toDateString().' '.$open, $now->timezone);
         $closeAt = Carbon::parse($now->toDateString().' '.$close, $now->timezone);
-        if ($now->gte($closeAt)) {
+        if ($this->shopClosedOn($now) || $now->gte($closeAt)) {
             return 'The shop is closed for today.';
         }
 
@@ -270,6 +271,14 @@ final class ShopDashboardTodayBoard
             ->exists();
     }
 
+    private function shopClosedOn(Carbon $now): bool
+    {
+        $hours = ShopSettings::current()->schedulingHours();
+        $row = $hours[strtolower($now->englishDayOfWeek)] ?? null;
+
+        return $row === null || ! ($row['enabled'] ?? false);
+    }
+
     private function nextBookableStart(Carbon $now, Carbon $closeAt, int $slotMinutes): ?Carbon
     {
         $start = Carbon::instance(SchedulingHours::nextOpenSlot(
@@ -316,7 +325,7 @@ final class ShopDashboardTodayBoard
         if (! empty($row['unassigned'])) {
             return 'Not assigned to a bay';
         }
-        if ($now->gte($closeAt)) {
+        if ($this->shopClosedOn($now) || $now->gte($closeAt)) {
             return 'Closed';
         }
         if ($now->lt($openAt)) {
@@ -682,7 +691,7 @@ final class ShopDashboardTodayBoard
     {
         $openAt = Carbon::parse($now->toDateString().' '.$open, $now->timezone);
         $closeAt = Carbon::parse($now->toDateString().' '.$close, $now->timezone);
-        if ($now->gte($closeAt)) {
+        if ($this->shopClosedOn($now) || $now->gte($closeAt)) {
             return 'Closed';
         }
         if ($now->lt($openAt)) {

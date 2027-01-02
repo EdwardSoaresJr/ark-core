@@ -175,6 +175,12 @@ test('a closed shop and a fully booked day do not invent an opening', function (
     $closed = app(TodayProjectionBuilder::class)->forUser($advisor)->todayBoard;
     expect($closed['bays']['rows'][0]['status'])->toBe('Closed')
         ->and($closed['bays']['next_opening'])->toBe('The shop is closed for today.');
+
+    Carbon::setTestNow(Carbon::parse('2026-09-19 07:15:00', 'America/Denver'));
+    $saturday = app(TodayProjectionBuilder::class)->forUser($advisor)->todayBoard;
+    expect($saturday['bays']['rows'][0]['status'])->toBe('Closed')
+        ->and($saturday['bays']['next_opening'])->toBe('The shop is closed for today.')
+        ->and($saturday['bays']['closed'])->toBeTrue();
 });
 
 test('attention shows the three most urgent repair orders', function (): void {
