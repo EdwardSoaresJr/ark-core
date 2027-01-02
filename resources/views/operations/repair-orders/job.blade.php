@@ -1123,7 +1123,7 @@
                                 <span class="fw-semibold">{{ $money($balance->balanceDueCents) }}</span>
                             </div>
                             @if ($issuedInvoice)
-                                <a href="{{ route('operations.repair-orders.estimate-documents.pdf.show', [$repairOrder, $issuedInvoice]) }}" class="btn btn-sm mt-2">View receipt</a>
+                                <a href="{{ route('operations.repair-orders.estimate-documents.pdf.show', [$repairOrder, $issuedInvoice]) }}" class="btn btn-sm mt-2">{{ $invoicePaid ? 'View receipt' : 'View invoice' }}</a>
                             @endif
                         </div>
                     </div>

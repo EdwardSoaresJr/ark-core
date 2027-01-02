@@ -22,6 +22,12 @@ test('an unpaid issued invoice keeps vehicle release blocked and labels the docu
         ->assertDontSee('View receipt')
         ->assertSee('Collect the full balance due before closing paid')
         ->assertSee('data-release-confirm-button disabled', false);
+
+    $concern = $repairOrder->fresh()->concerns()->firstOrFail();
+    $this->get(route('operations.repair-orders.jobs.show', [$repairOrder->fresh(), $concern]))
+        ->assertOk()
+        ->assertSee('View invoice')
+        ->assertDontSee('View receipt');
 });
 
 test('a paid invoice labels the issued document as a receipt and allows paid release', function () {
