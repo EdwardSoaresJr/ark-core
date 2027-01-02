@@ -272,3 +272,12 @@ test('the estimate builder hides part cost from staff without financial access',
         ->assertDontSee('name="part_cost"', false)
         ->assertDontSee('data-ro-builder-profit-drawer', false);
 });
+
+test('the estimate builder keeps Manage payers compact enough for the desktop first viewport', function (): void {
+    $theme = (string) file_get_contents(resource_path('css/ark-theme.css'));
+
+    expect($theme)
+        ->toContain('[data-ro-builder] .ark-ro-adaptive-header {')
+        ->toContain('[data-ro-builder] #estimate-builder-rail {')
+        ->toContain('[data-ro-builder] [data-ro-builder-payers] p {');
+});

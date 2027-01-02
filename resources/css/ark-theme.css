@@ -4674,6 +4674,93 @@ body:has([data-ro-adaptive-header]) [data-release-identity] {
     [data-ro-builder] [data-ro-builder-payers] p {
         margin-top: 0.35rem !important;
     }
+
+    [data-ro-builder] .ark-ro-adaptive-header {
+        min-height: 0;
+        gap: 0.28rem;
+        margin-bottom: 0.4rem;
+        padding: 0.38rem 0.65rem;
+    }
+
+    [data-ro-builder] .ark-ro-adaptive-header__title {
+        font-size: 1.2rem;
+    }
+
+    [data-ro-builder] .ark-ro-adaptive-header__identity {
+        gap: 0.35rem;
+    }
+
+    [data-ro-builder] .ark-ro-adaptive-header__customer,
+    [data-ro-builder] .ark-ro-adaptive-header__vehicle {
+        padding: 0.22rem 0.4rem;
+    }
+
+    [data-ro-builder] #estimate-builder-rail {
+        gap: 0.5rem !important;
+    }
+
+    [data-ro-builder] [data-ro-builder-summary] .h3,
+    [data-ro-builder] [data-ro-builder-summary] .card-title {
+        font-size: 1.05rem;
+    }
+}
+
+@media (min-width: 992px) and (max-width: 1399.98px) {
+    [data-ro-builder] .ark-ro-adaptive-header {
+        gap: 0.22rem;
+        margin-bottom: 0.25rem;
+        padding: 0.3rem 0.55rem;
+    }
+
+    [data-ro-builder] .ark-ro-workspace-tabs .card-header {
+        min-height: 2.35rem;
+        padding-top: 0.2rem;
+        padding-bottom: 0.2rem;
+    }
+
+    [data-ro-builder] .ark-ro-workspace-tabs .nav-link {
+        padding-top: 0.25rem;
+        padding-bottom: 0.25rem;
+    }
+
+    [data-ro-builder] [data-ro-builder-summary] .card-header,
+    [data-ro-builder] [data-ro-builder-summary] .card-body,
+    [data-ro-builder] [data-ro-builder-summary] .card-footer,
+    [data-ro-builder] [data-ro-builder-payers] .card-header,
+    [data-ro-builder] [data-ro-builder-payers] .card-body,
+    [data-ro-builder] [data-ro-builder-payers] .card-footer {
+        padding-top: 0.28rem;
+        padding-bottom: 0.28rem;
+    }
+
+    [data-ro-builder] [data-ro-builder-summary] .card-footer,
+    [data-ro-builder] [data-ro-builder-payers] .card-footer {
+        gap: 0.3rem;
+        padding-top: 0.18rem;
+        padding-bottom: 0.18rem;
+    }
+
+    [data-ro-builder] [data-ro-builder-payers] p {
+        margin-top: 0.2rem !important;
+        font-size: 0.75rem;
+        line-height: 1.25;
+    }
+
+    [data-ro-builder] [data-ro-builder-summary] .py-1 {
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+    }
+
+    [data-ro-builder] [data-ro-builder-summary] .btn,
+    [data-ro-builder] [data-ro-builder-payers] .btn {
+        min-height: 1.85rem;
+        padding-top: 0.2rem;
+        padding-bottom: 0.2rem;
+    }
+
+    [data-ro-builder] .ark-ro-adaptive-header__people dd {
+        white-space: nowrap;
+    }
 }
 
 @media (max-width: 767.98px) {
