@@ -43,6 +43,7 @@ test('the repair order workspace keeps customer, vehicle, due time, and assignme
         ->toContain('data-ro-header-sheet-section="vehicle"')
         ->toContain('data-ro-header-sheet-section="visit"')
         ->toContain('data-ro-header-sheet-section="service-history"')
+        ->toContain('x-bind:data-ro-header-section="section"')
         ->toContain('Repair order #'.$repairOrder->repair_order_id)
         ->toContain('RO #'.$repairOrder->repair_order_id)
         ->toContain('Rosa Garcia')

@@ -90,13 +90,13 @@ export function arkRoAdaptiveHeader(config = {}) {
             }
             this.sync();
             this.$nextTick(() => {
-                const target = this.$el.querySelector(`[data-identity-present="${section}"]`);
+                const target = this.root().querySelector(`[data-identity-present="${section}"]`);
                 if (target && ! this.mobile) {
                     target.scrollIntoView({ block: 'nearest' });
                 }
                 this.restoreScroll();
                 if (this.mobile) {
-                    this.$el.querySelector('[data-ro-header-close]')?.focus();
+                    this.root().querySelector('[data-ro-header-close]')?.focus();
                 }
             });
         },
@@ -111,13 +111,17 @@ export function arkRoAdaptiveHeader(config = {}) {
                 }
             });
         },
+        root() {
+            return this.$root ?? this.$el.closest('[data-ro-adaptive-header]') ?? this.$el;
+        },
         sync() {
-            this.$el.dataset.roHeaderExpanded = this.expanded ? 'true' : 'false';
-            this.$el.dataset.roHeaderSheet = this.sheetOpen ? 'true' : 'false';
-            this.$el.dataset.roHeaderSection = this.section;
-            this.$el.dataset.roHeaderCompact = this.compact ? 'true' : 'false';
+            const root = this.root();
+            root.dataset.roHeaderExpanded = this.expanded ? 'true' : 'false';
+            root.dataset.roHeaderSheet = this.sheetOpen ? 'true' : 'false';
+            root.dataset.roHeaderSection = this.section;
+            root.dataset.roHeaderCompact = this.compact ? 'true' : 'false';
             document.body.classList.toggle('ark-ro-header-sheet-open', this.sheetOpen);
-            const height = Math.round(this.$el.getBoundingClientRect().height);
+            const height = Math.round(root.getBoundingClientRect().height);
             document.documentElement.style.setProperty('--ark-ro-header-height', `${height}px`);
         },
     };

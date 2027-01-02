@@ -53,6 +53,8 @@
     x-data="arkRoAdaptiveHeader({ repairOrderId: @js((string) $repairOrder->repair_order_id) })"
     x-bind:data-ro-header-expanded="expanded ? 'true' : 'false'"
     x-bind:data-ro-header-sheet="sheetOpen ? 'true' : 'false'"
+    x-bind:data-ro-header-section="section"
+    x-bind:data-ro-header-compact="compact ? 'true' : 'false'"
 >
     <div class="ark-ro-adaptive-header__nav">
         <a href="{{ $backHref }}" class="ark-ro-adaptive-header__back">
@@ -166,10 +168,10 @@
     <div class="ark-ro-adaptive-header__details" data-ro-header-details>
         <div class="ark-ro-adaptive-header__sheet-bar" x-show="sheetOpen" x-cloak>
             <strong>Repair order details</strong>
-            <button type="button" class="btn btn-sm" data-ro-header-sheet-section="customer" data-ro-header-section="customer" @click="openSection('customer')" x-bind:aria-pressed="section === 'customer' ? 'true' : 'false'">Customer</button>
-            <button type="button" class="btn btn-sm" data-ro-header-sheet-section="vehicle" data-ro-header-section="vehicle" @click="openSection('vehicle')" x-bind:aria-pressed="section === 'vehicle' ? 'true' : 'false'">Vehicle</button>
-            <button type="button" class="btn btn-sm" data-ro-header-sheet-section="visit" data-ro-header-section="visit" @click="openSection('visit')" x-bind:aria-pressed="section === 'visit' ? 'true' : 'false'">Visit and assignment</button>
-            <button type="button" class="btn btn-sm" data-ro-header-sheet-section="service-history" data-ro-header-section="service-history" @click="openSection('service-history')" x-bind:aria-pressed="section === 'service-history' ? 'true' : 'false'">Service history</button>
+            <button type="button" class="btn btn-sm" data-ro-header-sheet-section="customer" @click="openSection('customer')" x-bind:aria-pressed="section === 'customer' ? 'true' : 'false'">Customer</button>
+            <button type="button" class="btn btn-sm" data-ro-header-sheet-section="vehicle" @click="openSection('vehicle')" x-bind:aria-pressed="section === 'vehicle' ? 'true' : 'false'">Vehicle</button>
+            <button type="button" class="btn btn-sm" data-ro-header-sheet-section="visit" @click="openSection('visit')" x-bind:aria-pressed="section === 'visit' ? 'true' : 'false'">Visit and assignment</button>
+            <button type="button" class="btn btn-sm" data-ro-header-sheet-section="service-history" @click="openSection('service-history')" x-bind:aria-pressed="section === 'service-history' ? 'true' : 'false'">Service history</button>
             <button type="button" class="btn-close" aria-label="Close repair order details" data-ro-header-close @click="closeSheet()"></button>
         </div>
         @include('operations.repair-orders.partials.operational-identity-band', [

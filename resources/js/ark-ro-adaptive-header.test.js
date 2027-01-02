@@ -11,4 +11,6 @@ test('desktop header starts semi-expanded and expands only after deliberate inte
     assert.match(source, /this\.pinnedExpanded = this\.expanded;/);
     assert.doesNotMatch(source, /localStorage/);
     assert.doesNotMatch(source, /stored === null \? true/);
+    assert.match(source, /this\.\$root/);
+    assert.match(source, /root\.dataset\.roHeaderSection = this\.section/);
 });
