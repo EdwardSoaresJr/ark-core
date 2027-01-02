@@ -6588,4 +6588,33 @@ body:has([data-ro-header-surface="inspection"]) .ark-page-context {
     [data-ark-ro-workspace] .ark-line-grid--financial > :not(:first-child) {
         white-space: nowrap;
     }
+
+    [data-ark-ro-workspace] .ark-line-grid--financial.subheader {
+        font-size: 0.68rem;
+        letter-spacing: 0.01em;
+    }
+}
+
+.ark-ro-adaptive-header [data-ro-workspace-status] {
+    flex: 0 0 auto;
+    max-width: none;
+    overflow: visible;
+    white-space: nowrap;
+}
+
+@media (min-width: 1024px) and (max-width: 1279.98px) {
+    [data-ark-ro-workspace] .ops-estimate-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    [data-ark-ro-workspace] .ops-review-rail {
+        width: 100%;
+        min-width: 0;
+        max-width: none;
+        justify-self: stretch;
+    }
+
+    [data-ark-ro-workspace] .ops-review-rail--pinned {
+        position: static;
+    }
 }

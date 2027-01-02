@@ -112,6 +112,8 @@ test('the repair order workspace keeps the first viewport compact enough for aut
         ->toContain('[data-ark-foundation] [data-procurement-select].form-select {')
         ->toContain('[data-ark-ro-workspace] .ark-line-grid--financial {')
         ->toContain('4.75rem;')
+        ->toContain('@media (min-width: 1024px) and (max-width: 1279.98px)')
+        ->toContain('[data-ark-ro-workspace] .ops-estimate-layout {')
         ->and($shell)
         ->toContain(".ark-topbar-global {\n    flex-shrink: 1;\n    min-width: 0;\n    overflow: hidden;\n}");
 });
