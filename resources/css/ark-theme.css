@@ -4025,7 +4025,7 @@ body:has([data-ro-adaptive-header]) [data-release-identity] {
 
     .ark-vehicle-release {
         gap: 0.25rem;
-        padding-bottom: 12.5rem;
+        padding-bottom: 18rem;
     }
 
     .ark-vehicle-release__back {
@@ -4048,7 +4048,7 @@ body:has([data-ro-adaptive-header]) [data-release-identity] {
 
     .ark-vehicle-release__invoice-body {
         display: flex;
-        flex-wrap: nowrap;
+        flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
         gap: 0.35rem 0.6rem;
@@ -4121,7 +4121,7 @@ body:has([data-ro-adaptive-header]) [data-release-identity] {
     .ark-vehicle-release__confirm {
         position: fixed;
         right: 0;
-        bottom: var(--ark-phone-bar-offset, 3.65rem);
+        bottom: calc(var(--ops-ro-dock-reserve, 5.25rem) + var(--ark-phone-bar-offset, 3.65rem));
         left: 0;
         z-index: 1000;
         padding: 0.35rem 0.75rem 0.4rem;
