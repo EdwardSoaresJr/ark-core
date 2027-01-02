@@ -21,6 +21,12 @@ test('workspace modal blade uses a static backdrop and never wires outside-click
     assert.doesNotMatch(modalBlade, /onBackdrop\(\)/);
 });
 
+test('opening a line editor focuses the authoring field after the form paints', () => {
+    assert.match(modalSource, /scheduleAuthoringFocus\(\)/);
+    assert.match(modalSource, /alreadyAuthoring/);
+    assert.match(modalSource, /focusFirstUsefulInput\(\)/);
+});
+
 test('requestClose confirms dirty drafts and onBackdrop is a no-op', () => {
     assert.match(modalSource, /hasUnsavedModalChanges/);
     assert.match(modalSource, /Discard unsaved changes in this form\?/);

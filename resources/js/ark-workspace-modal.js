@@ -173,7 +173,7 @@ export function arkWorkspaceModal(config = {}) {
                 document.body.classList.toggle('overflow-y-hidden', Boolean(value));
 
                 if (value) {
-                    this.$nextTick(() => this.focusFirstUsefulInput());
+                    this.$nextTick(() => this.scheduleAuthoringFocus());
                 } else {
                     this.teardownEditorBaselineHooks();
                 }
@@ -568,7 +568,7 @@ export function arkWorkspaceModal(config = {}) {
 
                 this.syncLineCreateForm();
                 this.syncDeleteAvailability();
-                this.focusFirstUsefulInput();
+                this.scheduleAuthoringFocus();
                 this.bindEditorBaselineHooks();
 
                 // Refs/panels settle after x-show - re-sync type once more so line forms
@@ -890,6 +890,28 @@ export function arkWorkspaceModal(config = {}) {
 
             return [...root.querySelectorAll(selector)]
                 .filter((el) => el.offsetParent !== null || el === document.activeElement);
+        },
+
+        scheduleAuthoringFocus() {
+            this.focusFirstUsefulInput();
+            this.$nextTick(() => {
+                requestAnimationFrame(() => {
+                    if (! this.open) {
+                        return;
+                    }
+
+                    const form = this.activeForm();
+                    const active = document.activeElement;
+                    const alreadyAuthoring = form instanceof HTMLElement
+                        && active instanceof HTMLElement
+                        && form.contains(active)
+                        && active.matches('input, textarea, select');
+
+                    if (! alreadyAuthoring) {
+                        this.focusFirstUsefulInput();
+                    }
+                });
+            });
         },
 
         focusFirstUsefulInput() {
