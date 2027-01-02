@@ -3,7 +3,8 @@
     $shopNow = \App\Ark\Operations\Settings\ShopDisplayTimezone::now();
     $focusDate = (string) ($w['focus_date'] ?? '');
     $openAt = \Illuminate\Support\Carbon::parse($focusDate.' '.($w['open_time'] ?? '08:00'), $shopNow->timezone);
-    $nowMinutes = $focusDate === $shopNow->toDateString() ? $openAt->diffInMinutes($shopNow, false) : -1;
+    $isToday = $focusDate === $shopNow->toDateString();
+    $nowMinutes = $isToday ? $openAt->diffInMinutes($shopNow, false) : -1;
     $showNowLine = $nowMinutes >= 0 && $nowMinutes <= (int) ($w['grid_minutes'] ?? 540);
     $nowTop = (int) round(max(0, $nowMinutes) * $pxPerMinute);
     $nowLabel = $shopNow->format('g:i A');
@@ -26,6 +27,9 @@
             <div class="fw-medium">No appointments yet.</div>
             <div class="small text-secondary">Click a time slot below, or use Schedule to book the next drop-off.</div>
         </div>
+    @endif
+    @if ($isToday)
+        <div class="card-body border-bottom py-2 small text-secondary" data-schedule-day-now>Current shop time · {{ $nowLabel }}</div>
     @endif
     <div class="ark-cal-day" style="--ark-cal-grid-height: {{ $gridHeight }}px;">
         <div class="ark-cal-day__times" aria-hidden="true">
