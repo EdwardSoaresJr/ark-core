@@ -41,14 +41,14 @@
         @if ($estimateVersion ?? null)
             <input type="hidden" name="{{ App\Ark\Operations\RepairOrders\RepairOrderConcurrency::FIELD }}" value="{{ $estimateVersion }}">
         @endif
-        <label for="part-procurement-{{ $line->id }}" class="sr-only">Part Status For {{ $line->description }}</label>
+        <label for="part-procurement-{{ $line->id }}" class="visually-hidden">Part Status For {{ $line->description }}</label>
         <select
             id="part-procurement-{{ $line->id }}"
             name="procurement_state"
             data-procurement-select
             data-current-state="{{ $currentState->value }}"
             class="form-select form-select-sm border-{{ $statusColor }} text-{{ $statusColor }}"
-            style="width: auto"
+            aria-label="Part Status For {{ $line->description }}"
         >
             @foreach ($selectOptions as $state)
                 <option value="{{ $state->value }}" @selected($state === $currentState)>

@@ -176,6 +176,8 @@ test('part procurement actions use worksheet continuity on the ro editor', funct
     expect($html)->toContain('lines/'.$line->id.'/procurement')
         ->and($html)->toContain('data-procurement-form')
         ->and($html)->toContain('data-procurement-select')
+        ->and($html)->toContain('visually-hidden')
+        ->and($html)->toContain('Part Status For')
         ->and($html)->toContain('data-current-state="none"')
         ->and($html)->toContain('data-refresh-scope="worksheet"')
         ->and($html)->toContain('data-continuity-focus="#line-'.$line->id.'"');

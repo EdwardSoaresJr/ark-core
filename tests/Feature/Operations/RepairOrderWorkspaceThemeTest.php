@@ -108,6 +108,8 @@ test('the repair order workspace keeps the first viewport compact enough for aut
         ->toContain('[data-ark-ro-workspace]:not([data-ro-builder]) [data-approval-forecast] {')
         ->toContain('[data-ark-ro-workspace]:not([data-ro-builder]) #estimate-balance-region dt .d-block {')
         ->toContain('[data-ark-ro-workspace]:not([data-ro-builder]) #estimate-totals-region > dl.card-body {')
+        ->toContain('.sr-only {')
+        ->toContain('[data-ark-foundation] [data-procurement-select].form-select {')
         ->and($shell)
         ->toContain(".ark-topbar-global {\n    flex-shrink: 1;\n    min-width: 0;\n    overflow: hidden;\n}");
 });
