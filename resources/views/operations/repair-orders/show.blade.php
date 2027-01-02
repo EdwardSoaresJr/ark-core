@@ -1039,9 +1039,15 @@
                                 $jobActivitySummary = $jobExceptions->isNotEmpty()
                                     ? $jobExceptions->count().' authorization '.($jobExceptions->count() === 1 ? 'exception' : 'exceptions')
                                     : $concern->disposition->label();
-                                $jobWarning = $jobExceptions->isNotEmpty()
-                                    ? 'Authorization exception recorded on this job.'
-                                    : null;
+                                $jobCostUnknown = \App\Ark\Operations\RepairOrders\RepairOrderLineItemPresentation::canSeeLineFinancials(auth()->user())
+                                    && $jobWorksheetLines->contains(
+                                        fn ($line) => \App\Ark\Operations\RepairOrders\RepairOrderLineItemPresentation::lineCostIsUnknown($line),
+                                    );
+                                $jobWarning = collect([
+                                    $jobExceptions->isNotEmpty() ? 'Authorization exception recorded on this job.' : null,
+                                    $jobCostUnknown ? 'Job margin unavailable' : null,
+                                ])->filter()->implode(' ');
+                                $jobWarning = $jobWarning !== '' ? $jobWarning : null;
                             @endphp
                             <x-ark.ro.job
                                 id="concern-{{ $concern->id }}"

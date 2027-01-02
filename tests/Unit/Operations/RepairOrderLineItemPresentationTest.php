@@ -154,6 +154,52 @@ test('matrix inspect card explains matrix decision', function () {
         ->and(collect($card['items'])->firstWhere('label', 'Decision')['detail'])->toBe('Accepted');
 });
 
+test('ledger financials keep a missing part cost unknown', function () {
+    $line = new RepairOrderLine([
+        'type' => RepairOrderLineType::Part,
+        'quantity' => '1.00',
+        'unit_price_cents' => 12000,
+        'part_cost_cents' => null,
+    ]);
+    $totals = new EstimateTotals(
+        lines: collect([$line]),
+        concernSubtotals: [],
+        laborCents: 0,
+        partsCents: 12000,
+        feesCents: 0,
+        taxCents: 0,
+    );
+
+    expect(RepairOrderLineItemPresentation::ledgerFinancials($line, $totals))
+        ->unit_cost->toBe('Unknown')
+        ->gross_profit->toBe('Unknown')
+        ->margin->toBe('Unknown')
+        ->cost_known->toBeFalse();
+});
+
+test('ledger financials use the recorded part cost for gross profit and margin', function () {
+    $line = new RepairOrderLine([
+        'type' => RepairOrderLineType::Part,
+        'quantity' => '2.00',
+        'unit_price_cents' => 10000,
+        'part_cost_cents' => 4000,
+    ]);
+    $totals = new EstimateTotals(
+        lines: collect([$line]),
+        concernSubtotals: [],
+        laborCents: 0,
+        partsCents: 20000,
+        feesCents: 0,
+        taxCents: 0,
+    );
+
+    expect(RepairOrderLineItemPresentation::ledgerFinancials($line, $totals))
+        ->unit_cost->toBe('$40.00')
+        ->gross_profit->toBe('$120.00')
+        ->margin->toBe('60%')
+        ->cost_known->toBeTrue();
+});
+
 test('procurement inspect card includes status timestamp and vendor context', function () {
     $line = new RepairOrderLine([
         'type' => RepairOrderLineType::Part,

@@ -2931,8 +2931,8 @@ html:has([data-ark-topbar]) {
 
 /*
  * Repair order line rows: a flexible description column and fixed money columns from md, shared with the ledger head.
- * On phones the money cells form a labelled three-column strip (quantity, price, total) under the description; from md
- * the ledger head labels the columns.
+ * On phones the money cells form a labelled three-column strip (quantity, rate/price, total) under the description; from md
+ * the ledger head labels the columns. Financial viewers also see unit cost, gross profit, and margin.
  */
 .ark-line-grid {
     display: grid;
@@ -2955,6 +2955,10 @@ html:has([data-ark-topbar]) {
     .ark-line-grid {
         align-items: start;
         grid-template-columns: minmax(0, 1fr) 4.25rem 78px 64px 64px 64px 88px;
+    }
+
+    .ark-line-grid--financial {
+        grid-template-columns: minmax(8rem, 1fr) 4.25rem 72px 78px 72px 56px 64px 64px 64px 88px;
     }
 
     .ark-line-ledger {

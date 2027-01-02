@@ -41,6 +41,7 @@
         box-shadow: inset 3px 0 var(--ark-primary);
     }
     .ark-job-ui summary small { color: var(--ark-secondary); font-weight: 400; }
+    .ark-job-ui .ark-job-ui__section { overflow-x: auto; }
     .ark-job-ui :focus-visible { outline: 2px solid var(--ark-focus); outline-offset: -2px; }
     .ark-job-ui__warning {
         margin: .75rem 1rem 0;

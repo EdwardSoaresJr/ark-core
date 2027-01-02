@@ -264,3 +264,74 @@ test('each concern renders as one job card with independent sections and live li
         ->and($xpath->query('.//*[@data-ro-job-actions]//button[@aria-label="Add Sublet"]', $card)->length)->toBe(1)
         ->and($xpath->query('.//*[@data-ro-job-actions]//button[@aria-label="Add Note"]', $card)->length)->toBe(1);
 });
+
+test('the worksheet ledger shows live cost columns and keeps a missing cost unknown', function (): void {
+    [$advisor, $repairOrder, $concern] = worksheetTablerFixture();
+
+    $this->actingAs($advisor)
+        ->post(route('operations.repair-orders.lines.store', $repairOrder), [
+            'repair_order_concern_id' => $concern->id,
+            'type' => RepairOrderLineType::Part->value,
+            'description' => 'Known cost rotor',
+            'quantity' => '1.00',
+            'part_cost' => '40.00',
+            'pricing_mode' => 'manual',
+            'unit_price' => '100.00',
+        ])
+        ->assertRedirect();
+
+    $unknown = RepairOrderLine::query()->create([
+        'repair_order_id' => $repairOrder->id,
+        'repair_order_concern_id' => $concern->id,
+        'type' => RepairOrderLineType::Part,
+        'description' => 'Unknown cost gasket',
+        'quantity' => '1.00',
+        'unit_price_cents' => 2500,
+        'part_cost_cents' => null,
+        'subtotal_cents' => 2500,
+        'total_cents' => 2500,
+    ]);
+
+    $html = $this->actingAs($advisor)
+        ->get(route('operations.repair-orders.show', $repairOrder))
+        ->assertOk()
+        ->assertSee('Unit cost')
+        ->assertSee('Rate/price')
+        ->assertSee('GP')
+        ->assertSee('Margin')
+        ->assertSee('Estimate total')
+        ->assertSee('Profitability')
+        ->assertSee('Job margin unavailable')
+        ->assertSee('Authorization history')
+        ->getContent();
+
+    $known = RepairOrderLine::query()->where('description', 'Known cost rotor')->firstOrFail();
+    $xpath = worksheetTablerXpath($html);
+
+    expect($xpath->query('//*[@data-line-unit-cost="'.$known->id.'"]')->item(0)?->textContent)->toContain('$40.00')
+        ->and($xpath->query('//*[@data-line-gross-profit="'.$known->id.'"]')->item(0)?->textContent)->toContain('$60.00')
+        ->and($xpath->query('//*[@data-line-margin="'.$known->id.'"]')->item(0)?->textContent)->toContain('60%')
+        ->and($xpath->query('//*[@data-line-unit-cost="'.$unknown->id.'"]')->item(0)?->textContent)->toContain('Unknown')
+        ->and($xpath->query('//*[@data-line-gross-profit="'.$unknown->id.'"]')->item(0)?->textContent)->toContain('Unknown')
+        ->and($xpath->query('//*[@data-ro-profitability]')->length)->toBe(1)
+        ->and($html)->toContain('Missing cost stays unknown');
+});
+
+test('the worksheet hides cost columns from staff without financial access', function (): void {
+    [$advisor, $repairOrder] = worksheetTablerFixture();
+    $advisor->roles->first()->revokePermissionTo('financial.view');
+    $advisor->unsetRelation('roles')->unsetRelation('permissions');
+    app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+
+    $html = $this->actingAs($advisor->fresh())
+        ->get(route('operations.repair-orders.show', $repairOrder))
+        ->assertOk()
+        ->assertDontSee('data-line-unit-cost', false)
+        ->assertDontSee('data-ro-profitability', false)
+        ->assertDontSee('Job margin unavailable')
+        ->assertSee('Qty/Hrs')
+        ->assertSee('Rate/price')
+        ->getContent();
+
+    expect($html)->not->toContain('ark-line-grid--financial');
+});

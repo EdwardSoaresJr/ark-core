@@ -13,6 +13,55 @@ use Illuminate\Support\Carbon;
 
 final class RepairOrderLineItemPresentation
 {
+    public static function canSeeLineFinancials(?\Illuminate\Contracts\Auth\Authenticatable $user): bool
+    {
+        return $user?->can(\App\Ark\Runtime\Authorization\ArkCapability::FinancialView->value) === true;
+    }
+
+    public static function lineCostIsUnknown(RepairOrderLine $line): bool
+    {
+        if ($line->type->isNote()) {
+            return false;
+        }
+
+        if ($line->isPart() && ($line->profitabilityIsUnknown() || $line->part_cost_cents === null)) {
+            return true;
+        }
+
+        return $line->part_cost_cents === null;
+    }
+
+    /**
+     * Ledger cost columns. Missing cost stays Unknown and is never shown as zero.
+     *
+     * @return array{unit_cost: string, gross_profit: string, margin: string, cost_known: bool}
+     */
+    public static function ledgerFinancials(RepairOrderLine $line, EstimateTotals $totals): array
+    {
+        if (self::lineCostIsUnknown($line)) {
+            return [
+                'unit_cost' => 'Unknown',
+                'gross_profit' => 'Unknown',
+                'margin' => 'Unknown',
+                'cost_known' => false,
+            ];
+        }
+
+        $costCents = (int) $line->part_cost_cents;
+        $sellCents = (int) $line->unit_price_cents;
+        $grossProfitCents = (int) round(((float) $line->quantity) * ($sellCents - $costCents));
+        $margin = $sellCents > 0
+            ? ((string) (int) round((($sellCents - $costCents) / $sellCents) * 100)).'%'
+            : 'Unknown';
+
+        return [
+            'unit_cost' => $totals->format($costCents),
+            'gross_profit' => $totals->format($grossProfitCents),
+            'margin' => $margin,
+            'cost_known' => true,
+        ];
+    }
+
     public static function supplierLabel(RepairOrderLine $line): ?string
     {
         if (! $line->isPart()) {

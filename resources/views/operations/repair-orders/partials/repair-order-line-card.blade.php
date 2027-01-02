@@ -49,6 +49,10 @@
         )
         : collect();
     $canEditLine = $showActions && ! ($isTerminal ?? true) && $lineGrid !== 'review';
+    $canSeeLineFinancials = RepairOrderLineItemPresentation::canSeeLineFinancials(auth()->user());
+    $ledgerFinancials = $canSeeLineFinancials
+        ? RepairOrderLineItemPresentation::ledgerFinancials($line, $totals)
+        : null;
     $canAcknowledgeUnknownCost = $isPartLine
         && $canEditLine
         && ! $line->isCustomerSupplied()
@@ -118,7 +122,7 @@
         </p>
     </div>
 @else
-    <div class="ark-line-grid">
+    <div @class(['ark-line-grid', 'ark-line-grid--financial' => $canSeeLineFinancials])>
         <div style="min-width: 0">
             <div class="d-flex align-items-start gap-2">
                 <div class="flex-fill" style="min-width: 0">
@@ -326,10 +330,25 @@
                 <div>{{ $line->quantity }}</div>
             </div>
 
+            @if ($ledgerFinancials)
+                <div class="d-none d-md-block" data-line-unit-cost="{{ $line->id }}">
+                    <div @class(['text-orange' => ! $ledgerFinancials['cost_known']])>{{ $ledgerFinancials['unit_cost'] }}</div>
+                </div>
+            @endif
+
             <div>
-                <div class="subheader d-md-none">Price</div>
+                <div class="subheader d-md-none">Rate/price</div>
                 <div>{{ $totals->format($line->unit_price_cents) }}</div>
             </div>
+
+            @if ($ledgerFinancials)
+                <div class="d-none d-md-block" data-line-gross-profit="{{ $line->id }}">
+                    <div @class(['text-orange' => ! $ledgerFinancials['cost_known']])>{{ $ledgerFinancials['gross_profit'] }}</div>
+                </div>
+                <div class="d-none d-md-block" data-line-margin="{{ $line->id }}">
+                    <div @class(['text-orange' => ! $ledgerFinancials['cost_known']])>{{ $ledgerFinancials['margin'] }}</div>
+                </div>
+            @endif
 
             <div class="d-none d-md-block">
                 <div>{{ $totals->format($line->subtotal_cents) }}</div>

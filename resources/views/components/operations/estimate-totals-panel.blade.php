@@ -43,6 +43,10 @@
     $balanceDueLabel = $hasFinancial
         ? ($financial['projectedBalance'] ?? $financial['balanceDue'] ?? $financial['estimatedDueAtPickup'] ?? null)
         : null;
+    $canSeeProfitability = \App\Ark\Operations\RepairOrders\RepairOrderLineItemPresentation::canSeeLineFinancials(auth()->user());
+    $profitability = ($canSeeProfitability && $repairOrder)
+        ? \App\Ark\Operations\RepairOrders\RepairOrderProfitabilityPresentation::forRepairOrder($repairOrder, $totals)
+        : null;
 @endphp
 
 <div
@@ -131,6 +135,25 @@
                     @include('operations.repair-orders.partials.repair-order-billing-minimum-summary', [
                         'repairOrder' => $repairOrder,
                     ])
+                </div>
+            @endif
+            <div class="d-flex justify-content-between align-items-baseline gap-3 border-bottom pb-2 mb-1" data-total-row="final">
+                <dt class="h3 mb-0">Estimate total</dt>
+                <dd class="h3 mb-0 ark-money">{{ $totals->format($totals->totalCents()) }}</dd>
+            </div>
+            @if ($needsAuthorizationCents > 0)
+                <div class="d-flex justify-content-between align-items-baseline gap-3 py-1" data-total-row="pending">
+                    <dt class="fw-semibold mb-0">Pending approvals</dt>
+                    <dd class="mb-0 fw-bold ark-money">{{ $totals->format($needsAuthorizationCents) }}</dd>
+                </div>
+            @endif
+            @if ($approvedTotals)
+                <div class="d-flex justify-content-between align-items-baseline gap-3 py-1 ark-ro-approved-subtotal" data-total-row="approved-subtotal">
+                    <dt class="fw-semibold mb-0">
+                        Approved subtotal
+                        <span class="d-block small fw-normal text-secondary">Before tax</span>
+                    </dt>
+                    <dd class="mb-0 fw-bold ark-money">{{ $totals->format($approvedTotals->subtotalBeforeTaxCents()) }}</dd>
                 </div>
             @endif
             <div class="d-flex justify-content-between align-items-baseline gap-3 py-1">
@@ -224,19 +247,6 @@
                 </dt>
                 <dd class="mb-0 fw-semibold ark-money">{{ $totals->format($totals->taxCents()) }}</dd>
             </div>
-            <div class="d-flex justify-content-between align-items-baseline gap-3 border-top pt-2 mt-1" data-total-row="final">
-                <dt class="h3 mb-0">Total</dt>
-                <dd class="h3 mb-0 ark-money">{{ $totals->format($totals->totalCents()) }}</dd>
-            </div>
-            @if ($approvedTotals)
-                <div class="d-flex justify-content-between align-items-baseline gap-3 py-1 ark-ro-approved-subtotal" data-total-row="approved-subtotal">
-                    <dt class="fw-semibold mb-0">
-                        Approved subtotal
-                        <span class="d-block small fw-normal text-secondary">Before tax</span>
-                    </dt>
-                    <dd class="mb-0 fw-bold ark-money">{{ $totals->format($approvedTotals->subtotalBeforeTaxCents()) }}</dd>
-                </div>
-            @endif
             @if (filled($balanceDueLabel) && ! $showPreInvoiceSettlement && ! $showPostInvoiceSettlement)
                 <div class="d-flex justify-content-between align-items-baseline gap-3 py-1" data-total-row="balance-due">
                     <dt class="fw-semibold mb-0">Balance Due</dt>
@@ -244,6 +254,48 @@
                 </div>
             @endif
         </dl>
+        @if ($profitability)
+            <details class="card-body border-top" data-ro-profitability>
+                <summary class="fw-semibold">Profitability</summary>
+                <dl class="mt-2 mb-0">
+                    <div class="d-flex justify-content-between align-items-baseline gap-3 py-1">
+                        <dt class="fw-normal text-secondary">Sales before tax</dt>
+                        <dd class="mb-0 fw-semibold ark-money">{{ $profitability['sales'] }}</dd>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-baseline gap-3 py-1">
+                        <dt class="fw-normal text-secondary">Parts cost</dt>
+                        <dd class="mb-0 fw-semibold ark-money">{{ $profitability['parts_cost'] }}</dd>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-baseline gap-3 py-1">
+                        <dt class="fw-normal text-secondary">Parts gross profit</dt>
+                        <dd class="mb-0 fw-semibold ark-money">{{ $profitability['parts_gross_profit'] }}</dd>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-baseline gap-3 py-1">
+                        <dt class="fw-normal text-secondary">Parts margin</dt>
+                        <dd class="mb-0 fw-semibold">{{ $profitability['parts_margin'] }}</dd>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-baseline gap-3 py-1">
+                        <dt class="fw-normal text-secondary">Labor cost</dt>
+                        <dd class="mb-0 fw-semibold ark-money">{{ $profitability['labor_cost'] }}</dd>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-baseline gap-3 py-1">
+                        <dt class="fw-normal text-secondary">Labor gross profit</dt>
+                        <dd class="mb-0 fw-semibold ark-money">{{ $profitability['labor_gross_profit'] }}</dd>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-baseline gap-3 py-1">
+                        <dt class="fw-normal text-secondary">Gross profit</dt>
+                        <dd class="mb-0 fw-semibold ark-money">{{ $profitability['gross_profit'] }}</dd>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-baseline gap-3 py-1">
+                        <dt class="fw-normal text-secondary">Gross margin</dt>
+                        <dd class="mb-0 fw-semibold">{{ $profitability['gross_margin'] }}</dd>
+                    </div>
+                </dl>
+                @if ($profitability['incomplete'])
+                    <p class="small text-secondary mt-2 mb-0">Missing cost stays unknown. It is not treated as zero.</p>
+                @endif
+            </details>
+        @endif
     </div>
 
     <div id="authorized-lines" data-continuity-region="authorized-money">
