@@ -118,7 +118,6 @@
         :title="$work_queue->label()"
         :title-id="'ops-work-queue-'.$work_queue->value"
         :title-count="$queueCount"
-        :subtitle="$queueDescription"
         actions-label="Queue Actions"
     >
         <x-slot:actions>
@@ -131,6 +130,7 @@
         </x-slot:actions>
 
         <div class="ark-attention" data-ark-attention data-work-queue="{{ $work_queue->value }}">
+            <p class="text-secondary mb-0" data-work-queue-guidance>{{ $queueDescription }}</p>
             @include('operations.work.partials.attention-header', [
                 'attentionScope' => $attentionScope,
                 'attentionSelectedId' => $attentionSelectedId,

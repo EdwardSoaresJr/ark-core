@@ -33,6 +33,8 @@ test('work queues render on tabler with their count, add form, and lists', funct
     $page = $xpath->query('//*[@data-work-queue="'.$queue->value.'"]')->item(0);
 
     expect($html)->toContain('id="ark-sidebar-menu"')
+        ->and($html)->toContain('data-work-queue-guidance')
+        ->and($html)->toContain($queue->description())
         ->and($xpath->query('//h2['.tablerQueueHasClass('page-title').'][@id="ops-work-queue-'.$queue->value.'"]')->length)->toBe(1)
         ->and($page)->toBeInstanceOf(DOMElement::class)
         ->and($xpath->query('ancestor-or-self::*['.tablerQueueHasClass('ark-legacy').']', $page)->length)->toBe(0);

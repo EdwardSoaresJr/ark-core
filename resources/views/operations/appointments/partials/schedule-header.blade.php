@@ -9,6 +9,7 @@
     <div class="ark-schedule-header__copy">
         <p class="ark-schedule-header__shop">{{ $shopName }}</p>
         <h1 class="ark-schedule-header__title">Schedule</h1>
+        <p class="text-secondary mb-0" data-schedule-count>{{ $countLabel }}</p>
     </div>
     <div class="ark-schedule-header__nav">
         <a href="{{ route('operations.appointments.index', array_merge($queryBase, ['day' => $w['nav_prev_date']])) }}" class="btn btn-icon" aria-label="Previous" title="Previous">

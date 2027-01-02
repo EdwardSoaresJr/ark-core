@@ -55,6 +55,7 @@
             @include('operations.appointments.partials.schedule-header', [
                 'w' => $w,
                 'queryBase' => $queryBase,
+                'countLabel' => $countLabel,
             ])
 
             @if (session('status'))

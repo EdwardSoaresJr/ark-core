@@ -57,6 +57,8 @@ test('schedule keeps the day board, month rail, and unassigned waiting list toge
     expect($html)
         ->toContain('data-ark-schedule')
         ->toContain('data-schedule-header')
+        ->toContain('data-schedule-count')
+        ->toContain('1 appointment')
         ->toContain('Schedule')
         ->toContain('data-schedule-board="day"')
         ->toContain('data-schedule-view-switch')
