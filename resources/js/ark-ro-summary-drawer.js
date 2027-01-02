@@ -223,6 +223,7 @@ function initRailFit() {
     }
     fit();
     window.addEventListener('resize', schedule);
+    window.addEventListener('ark-ro-header-resize', schedule);
     window.addEventListener('load', schedule, { once: true });
     document.addEventListener('click', (event) => {
         if (event.target instanceof Element && event.target.closest('[data-totals-tab]') && rail()) {

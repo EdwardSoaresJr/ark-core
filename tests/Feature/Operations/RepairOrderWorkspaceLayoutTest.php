@@ -108,6 +108,29 @@ test('the shop name, inspection state and shortened footer labels stay discovera
         ->and($dom->query('//footer[@data-ro-footer]//button[@aria-label="+ Add Document"]')->length)->toBe(1);
 });
 
+test('the scrolled header keeps every action reachable from its overflow menu', function (): void {
+    $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
+    $repairOrder = repairOrderForEstimateWorkspace();
+
+    $dom = workspaceLayoutDom($this->actingAs($advisor)
+        ->get(route('operations.repair-orders.show', $repairOrder))
+        ->assertOk()
+        ->getContent());
+
+    $menu = '//header[@data-ro-header-condensed]//*[@data-ro-header-more]';
+    $folded = $dom->query('//header[@data-ro-header-condensed]//a[@data-ro-header-fold]');
+
+    expect($folded->length)->toBe(3)
+        ->and($dom->query($menu.'/button[@aria-label="More repair order actions"][@aria-expanded="false"]')->length)->toBe(1)
+        ->and($dom->query($menu.'//button')->length)->toBe(3)
+        ->and($dom->query('//header[@data-ro-header-condensed]//a[@data-ro-builder-send and not(@data-ro-header-fold)]')->length)->toBe(1);
+
+    foreach ($folded as $link) {
+        $level = $link->getAttribute('data-ro-header-fold');
+        expect($dom->query($menu.'//a[@data-ro-header-folded="'.$level.'"]')->item(0)?->getAttribute('href'))->toBe($link->getAttribute('href'));
+    }
+});
+
 test('an unknown job margin is a quiet note while authorization exceptions stay prominent', function (): void {
     $render = fn (bool $quiet, string $warning) => workspaceLayoutDom(\Illuminate\Support\Facades\Blade::render(
         '<x-ark.ro.job concern-id="7" :warning="$warning" :warning-quiet="$quiet"><x-slot:header>Job</x-slot:header><x-slot:details>D</x-slot:details><x-slot:lines>L</x-slot:lines><x-slot:activity>A</x-slot:activity></x-ark.ro.job>',

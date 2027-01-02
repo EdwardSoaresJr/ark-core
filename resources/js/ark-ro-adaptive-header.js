@@ -9,6 +9,8 @@ export function arkRoAdaptiveHeader(config = {}) {
         lastFocus: null,
         compact: false,
         pinnedExpanded: false,
+        rest: null,
+        fittedWidth: 0,
         init() {
             this.mobile = this.isMobileLayout();
             this.expanded = false;
@@ -17,7 +19,11 @@ export function arkRoAdaptiveHeader(config = {}) {
                 if (this.mobile) {
                     this.compact = false;
                 } else {
-                    this.compact = window.scrollY > 72;
+                    const next = this.singleRow() ? this.wantsSingleRow() : window.scrollY > 72;
+                    if (this.singleRow() && next === this.compact) {
+                        return;
+                    }
+                    this.compact = next;
                     if (this.compact && ! this.pinnedExpanded) {
                         this.expanded = false;
                     }
@@ -26,11 +32,21 @@ export function arkRoAdaptiveHeader(config = {}) {
             };
             window.addEventListener('scroll', this.onScroll, { passive: true });
             this.sync();
+            if (this.singleRow()) {
+                this.onScroll();
+            }
             if (typeof ResizeObserver !== 'undefined') {
-                this.sizes = new ResizeObserver(() => this.measure());
+                this.sizes = new ResizeObserver(() => {
+                    this.measure();
+                    if (this.singleRow() && this.compact && this.root().clientWidth !== this.fittedWidth) {
+                        this.rest = null;
+                        this.sync();
+                    }
+                });
                 this.sizes.observe(this.root());
             }
             this.onResize = () => {
+                this.rest = null;
                 const nextMobile = this.isMobileLayout();
                 if (nextMobile !== this.mobile) {
                     this.mobile = nextMobile;
@@ -47,6 +63,11 @@ export function arkRoAdaptiveHeader(config = {}) {
                 if (event.key === 'Escape' && this.sheetOpen) {
                     event.preventDefault();
                     this.closeSheet();
+                } else if (event.key === 'Escape' && ! event.defaultPrevented && this.compact && this.expanded && this.singleRow()
+                    && this.root().contains(document.activeElement) && ! this.root().querySelector('.dropdown-menu.show')) {
+                    event.preventDefault();
+                    this.toggle();
+                    this.root().querySelector('[data-ro-header-expand]')?.focus({ preventScroll: true });
                 }
             };
             window.addEventListener('resize', this.onResize);
@@ -66,7 +87,7 @@ export function arkRoAdaptiveHeader(config = {}) {
             this.scrollY = window.scrollY;
         },
         restoreScroll() {
-            window.scrollTo(0, this.scrollY);
+            window.scrollTo({ top: this.scrollY, behavior: 'instant' });
         },
         toggle() {
             this.rememberScroll();
@@ -96,7 +117,16 @@ export function arkRoAdaptiveHeader(config = {}) {
             this.sync();
             this.$nextTick(() => {
                 const target = this.root().querySelector(`[data-identity-present="${section}"]`);
-                if (target && ! this.mobile) {
+                if (target && ! this.mobile && this.compact && this.singleRow()) {
+                    const panel = this.root().querySelector('[data-ro-header-details]');
+                    const below = target.getBoundingClientRect().bottom - panel.getBoundingClientRect().bottom;
+                    if (below > 0) {
+                        panel.scrollTop += Math.min(below, target.getBoundingClientRect().top - panel.getBoundingClientRect().top);
+                    }
+                    if (! document.activeElement?.checkVisibility?.()) {
+                        this.root().querySelector('[data-ro-header-expand]')?.focus({ preventScroll: true });
+                    }
+                } else if (target && ! this.mobile) {
                     target.scrollIntoView({ block: 'nearest' });
                 }
                 this.restoreScroll();
@@ -119,8 +149,91 @@ export function arkRoAdaptiveHeader(config = {}) {
         root() {
             return this.$root ?? this.$el.closest('[data-ro-adaptive-header]') ?? this.$el;
         },
+        singleRow() {
+            return this.root().hasAttribute('data-ro-header-condensed');
+        },
+        // The scrolled row keeps the resting header's place in the page flow, and only
+        // appears once that space is above the viewport. Content never shifts.
+        measureRest() {
+            const root = this.root();
+            const { roHeaderCompact, roHeaderExpanded } = root.dataset;
+            const hold = root.style.getPropertyValue('--ark-ro-header-hold');
+            root.style.removeProperty('--ark-ro-header-hold');
+            root.dataset.roHeaderCompact = 'false';
+            root.dataset.roHeaderExpanded = 'false';
+            const style = getComputedStyle(root);
+            const height = root.getBoundingClientRect().height;
+            const gap = parseFloat(style.marginBottom) || 0;
+            const sticky = parseFloat(style.top) || 0;
+            root.style.position = 'static';
+            const top = root.getBoundingClientRect().top + window.scrollY;
+            root.style.removeProperty('position');
+            root.dataset.roHeaderCompact = roHeaderCompact ?? 'false';
+            root.dataset.roHeaderExpanded = roHeaderExpanded ?? 'false';
+            if (hold) {
+                root.style.setProperty('--ark-ro-header-hold', hold);
+            }
+            this.rest = { height, gap, lead: Math.max(0, top - sticky) };
+
+            return this.rest;
+        },
+        wantsSingleRow() {
+            const y = window.scrollY;
+            if (y <= 0) {
+                return false;
+            }
+            const rest = this.rest ?? this.measureRest();
+            return y >= Math.ceil(rest.lead + Math.max(0, rest.height - 46) + rest.gap);
+        },
+        placeIdentity(compact) {
+            const root = this.root();
+            const identity = root.querySelector('.ark-ro-adaptive-header__identity');
+            const row = root.querySelector('.ark-ro-adaptive-header__title-row');
+            const workflow = row?.querySelector('.ark-ro-adaptive-header__workflow');
+            if (! identity || ! workflow || (identity.parentElement === row) === compact) {
+                return;
+            }
+            const focused = identity.contains(document.activeElement) ? document.activeElement : null;
+            if (compact) {
+                workflow.before(identity);
+            } else {
+                row.after(identity);
+            }
+            focused?.focus({ preventScroll: true });
+        },
+        fitRow() {
+            const root = this.root();
+            const last = root.querySelector('[data-ro-header-expand]');
+            const limit = root.querySelector('[data-ro-header-fold]') ? 3 : 1;
+            this.fittedWidth = root.clientWidth;
+            root.setAttribute('data-ro-header-fitting', '');
+            for (let level = 0; level <= limit; level++) {
+                root.dataset.roHeaderFolded = String(level);
+                const edge = root.getBoundingClientRect().right - (parseFloat(getComputedStyle(root).paddingRight) || 0);
+                if (! last || last.getBoundingClientRect().right <= edge) {
+                    break;
+                }
+            }
+            root.removeAttribute('data-ro-header-fitting');
+        },
         sync() {
             const root = this.root();
+            if (this.singleRow()) {
+                const compact = this.compact && ! this.mobile;
+                if (! compact) {
+                    root.style.removeProperty('--ark-ro-header-hold');
+                    delete root.dataset.roHeaderFolded;
+                    this.rest = null;
+                }
+                this.placeIdentity(compact);
+                root.dataset.roHeaderCompact = compact ? 'true' : 'false';
+                if (compact) {
+                    const rest = this.rest ?? this.measureRest();
+                    const held = rest.height - root.getBoundingClientRect().height;
+                    root.style.setProperty('--ark-ro-header-hold', `${rest.gap + Math.max(0, held)}px`);
+                    this.fitRow();
+                }
+            }
             root.dataset.roHeaderExpanded = this.expanded ? 'true' : 'false';
             root.dataset.roHeaderSheet = this.sheetOpen ? 'true' : 'false';
             root.dataset.roHeaderSection = this.section;
@@ -132,10 +245,11 @@ export function arkRoAdaptiveHeader(config = {}) {
             const height = Math.round(this.root().getBoundingClientRect().height);
             document.documentElement.style.setProperty('--ark-ro-header-height', `${height}px`);
             // The financial sidebar sticks below the collapsed header, so it refits when that height changes.
+            // A window resize would also make the workspace strip scroll the page.
             if (! this.expanded && height !== this.stickyHeight && this.root().hasAttribute('data-ro-header-condensed')) {
                 this.stickyHeight = height;
                 document.documentElement.style.setProperty('--ark-ro-header-sticky', `${height}px`);
-                window.dispatchEvent(new Event('resize'));
+                window.dispatchEvent(new Event('ark-ro-header-resize'));
             }
         },
     };

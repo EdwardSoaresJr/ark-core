@@ -26,6 +26,7 @@
         filled($trim) && ! str_contains(mb_strtolower($vehicleTitle), mb_strtolower((string) $trim)) ? $trim : null,
         filled($engine) && ! str_contains(mb_strtolower($vehicleTitle.' '.$nickname), mb_strtolower((string) $engine)) ? $engine : null,
     ])->filter()->implode(' · ');
+    [$vehicleLead, $vehicleExtra] = array_pad(explode(' · ', $vehicleBits, 2), 2, '');
     $history = \App\Ark\Operations\RepairOrders\Workspace\RepairOrderServiceHistoryPresenter::history($repairOrder);
     $historyCounts = $history['counts'] ?? [];
     $customerAlert = $repairOrder->customerIdentityPressure()->showsChip();
@@ -89,11 +90,26 @@
         @endif
         <div class="ark-ro-adaptive-header__workflow">
             @if ($canManageRepairOrder)
-                <a href="{{ $previewUrl }}" class="btn btn-sm ark-ro-adaptive-header__workflow-secondary" data-ro-builder-preview>Preview</a>
-                <a href="{{ $authorizationUrl }}" class="btn btn-sm ark-ro-adaptive-header__workflow-secondary" data-ro-builder-authorization>Authorization review</a>
+                <a href="{{ $previewUrl }}" class="btn btn-sm ark-ro-adaptive-header__workflow-secondary" data-ro-builder-preview @if ($condensedHeader) data-ro-header-fold="1" @endif>Preview</a>
+                <a href="{{ $authorizationUrl }}" class="btn btn-sm ark-ro-adaptive-header__workflow-secondary" data-ro-builder-authorization @if ($condensedHeader) data-ro-header-fold="3" @endif>Authorization review</a>
                 <a href="{{ $sendUrl }}" class="btn btn-sm btn-primary" data-ro-builder-send>Send estimate</a>
             @endif
-            <a href="{{ route('operations.repair-orders.release.show', $repairOrder) }}" class="btn btn-sm ark-ro-adaptive-header__workflow-secondary" data-ro-open-release>Vehicle release</a>
+            <a href="{{ route('operations.repair-orders.release.show', $repairOrder) }}" class="btn btn-sm ark-ro-adaptive-header__workflow-secondary" data-ro-open-release @if ($condensedHeader && $canManageRepairOrder) data-ro-header-fold="2" @endif>Vehicle release</a>
+            @if ($condensedHeader)
+                <x-tabler.menu label="More repair order actions" class="ark-ro-adaptive-header__more" data-ro-header-more>
+                    @if ($canManageRepairOrder)
+                        <a href="{{ $previewUrl }}" data-ro-header-folded="1"><x-tabler.icon name="external-link" />Preview</a>
+                        <a href="{{ $authorizationUrl }}" data-ro-header-folded="3"><x-tabler.icon name="circle-check" />Authorization review</a>
+                        <a href="{{ route('operations.repair-orders.release.show', $repairOrder) }}" data-ro-header-folded="2"><x-tabler.icon name="car" />Vehicle release</a>
+                        <hr data-ro-header-folded="1">
+                    @endif
+                    <button type="button" @click="openSection('service-history')"><x-tabler.icon name="clock" />Service history <x-tabler.badge>{{ (int) ($historyCounts['repairs'] ?? 0) }}</x-tabler.badge></button>
+                    <button type="button" @click="openSection('service-history')"><x-tabler.icon name="calendar" />Deferred work <x-tabler.badge>{{ (int) ($historyCounts['deferred'] ?? 0) }}</x-tabler.badge></button>
+                    @if ($surface === 'builder')
+                        <p class="ark-menu__note mb-0" data-ro-header-folded="1">Billing: {{ $repairOrder->customer?->customer_type ?: 'Retail' }}</p>
+                    @endif
+                </x-tabler.menu>
+            @endif
         </div>
         <button
             type="button"
@@ -132,7 +148,11 @@
         </div>
 
         <button type="button" class="ark-ro-adaptive-header__vehicle" data-ro-workspace-vehicle data-ro-header-section="vehicle" @click="openSection('vehicle')" title="{{ $vehicleBits }}">
-            <span class="fw-semibold">{{ $vehicleBits !== '' ? $vehicleBits : 'Vehicle not recorded' }}</span>
+            @if ($condensedHeader && $vehicleExtra !== '')
+                <span class="fw-semibold">{{ $vehicleLead }}<span class="ark-ro-adaptive-header__vehicle-extra"> · {{ $vehicleExtra }}</span></span>
+            @else
+                <span class="fw-semibold">{{ $vehicleBits !== '' ? $vehicleBits : 'Vehicle not recorded' }}</span>
+            @endif
             <span class="small text-secondary ark-ro-adaptive-header__vehicle-meta">
                 <span>{{ filled($plate) ? $plate : 'Plate not recorded' }}</span>
                 <span aria-hidden="true"> · </span>
