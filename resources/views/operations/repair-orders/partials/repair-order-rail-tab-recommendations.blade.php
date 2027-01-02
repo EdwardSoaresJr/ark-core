@@ -15,6 +15,7 @@
     $isTerminal = (bool) ($isTerminal ?? false);
     $displayTz = \App\Ark\Operations\Settings\ShopDisplayTimezone::resolve();
     $money = fn (?int $cents): string => $cents ? '$'.number_format($cents / 100, 2) : '-';
+    $canSeeFinancials = (bool) auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::FinancialView->value);
     $when = fn ($value) => $value?->timezone($displayTz)->format('M j, Y') ?? '-';
 @endphp
 
@@ -30,7 +31,7 @@
                     @if ($workspace['safety_count'] > 0) · @endif
                     {{ $workspace['follow_up_due_count'] }} follow-up due
                 @endif
-                @if ($workspace['estimated_cents'] > 0)
+                @if ($canSeeFinancials && $workspace['estimated_cents'] > 0)
                     @if ($workspace['safety_count'] > 0 || $workspace['follow_up_due_count'] > 0) · @endif
                     {{ $money($workspace['estimated_cents']) }} previously estimated
                 @endif
@@ -151,7 +152,9 @@
                                     @if ($row['last_decision_reason'])
                                         - {{ $row['last_decision_reason'] }}
                                     @endif
-                                    · {{ $money($row['estimated_cents']) }}
+                                    @if ($canSeeFinancials)
+                                        · {{ $money($row['estimated_cents']) }}
+                                    @endif
                                 </div>
                                 @if ($row['follow_up_at'])
                                     <div @class(['small', 'fw-bold text-orange' => $row['follow_up_due'], 'text-secondary' => ! $row['follow_up_due']])>
@@ -272,7 +275,7 @@
                             @forelse ($row['history'] as $event)
                                 <li class="text-secondary">
                                     <span class="fw-bold text-body">{{ $event['label'] }}</span>
-                                    @if ($event['amount_cents'])
+                                    @if ($canSeeFinancials && $event['amount_cents'])
                                         · {{ $money($event['amount_cents']) }}
                                     @endif
                                     @if ($event['reason'])

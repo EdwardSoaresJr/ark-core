@@ -168,6 +168,41 @@ test('a technician can open history without estimate amounts or document links',
         ->not->toContain('View Invoice');
 });
 
+test('a technician can open recommendations without estimated amounts', function () {
+    $current = workspaceRepairOrder();
+    $recommendation = Recommendation::query()->create([
+        'customer_id' => $current->customer_id,
+        'vehicle_id' => $current->vehicle_id,
+        'title' => 'Serpentine belt cracking',
+        'lifecycle' => RecommendationLifecycle::Open,
+        'discovered_at' => now()->subMonth(),
+        'source_kind' => 'advisor',
+    ]);
+    \App\Ark\Operations\Recommendations\RecommendationEvent::query()->create([
+        'recommendation_id' => $recommendation->id,
+        'type' => \App\Ark\Operations\Recommendations\RecommendationEventType::Presented,
+        'occurred_at' => now()->subWeek(),
+        'amount_cents' => 26000,
+        'repair_order_id' => $current->id,
+    ]);
+    $technician = User::factory()->create()->assignRole(ArkRole::Technician->value);
+
+    $advisorHtml = $this->actingAs($this->advisor)
+        ->get(route('operations.repair-orders.workspace-tabs.show', ['repairOrder' => $current, 'tab' => 'recommendations']))
+        ->assertOk()
+        ->getContent();
+    $technicianHtml = $this->actingAs($technician)
+        ->get(route('operations.repair-orders.workspace-tabs.show', ['repairOrder' => $current, 'tab' => 'recommendations']))
+        ->assertOk()
+        ->getContent();
+
+    expect($advisorHtml)->toContain('Serpentine belt cracking')->toContain('$260.00')
+        ->and($technicianHtml)
+        ->toContain('Serpentine belt cracking')
+        ->not->toContain('$260.00')
+        ->not->toContain('previously estimated');
+});
+
 test('a technician can open authorization history without the approved amount', function () {
     $current = workspaceRepairOrder();
     \App\Ark\Operations\Approvals\ApprovalEvent::query()->create([
