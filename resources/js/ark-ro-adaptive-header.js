@@ -8,18 +8,17 @@ export function arkRoAdaptiveHeader(config = {}) {
         scrollY: 0,
         lastFocus: null,
         compact: false,
+        pinnedExpanded: false,
         init() {
             this.mobile = this.isMobileLayout();
-            if (! this.mobile) {
-                const stored = window.localStorage.getItem(this.storageKey());
-                this.expanded = stored === null ? true : stored === '1';
-            }
+            this.expanded = false;
+            this.pinnedExpanded = false;
             this.onScroll = () => {
                 if (this.mobile) {
                     this.compact = false;
                 } else {
                     this.compact = window.scrollY > 72;
-                    if (this.compact && window.localStorage.getItem(this.storageKey()) !== '1') {
+                    if (this.compact && ! this.pinnedExpanded) {
                         this.expanded = false;
                     }
                 }
@@ -35,7 +34,7 @@ export function arkRoAdaptiveHeader(config = {}) {
                         this.expanded = false;
                     } else {
                         this.sheetOpen = false;
-                        this.expanded = window.localStorage.getItem(this.storageKey()) === '1';
+                        this.expanded = this.pinnedExpanded;
                     }
                     this.sync();
                 }
@@ -53,9 +52,6 @@ export function arkRoAdaptiveHeader(config = {}) {
             window.removeEventListener('resize', this.onResize);
             window.removeEventListener('keydown', this.onKey);
             window.removeEventListener('scroll', this.onScroll);
-        },
-        storageKey() {
-            return `ark:ro-header-expanded:${this.repairOrderId}`;
         },
         isMobileLayout() {
             const portrait = window.matchMedia('(orientation: portrait)').matches;
@@ -77,7 +73,7 @@ export function arkRoAdaptiveHeader(config = {}) {
                 }
             } else {
                 this.expanded = ! this.expanded;
-                window.localStorage.setItem(this.storageKey(), this.expanded ? '1' : '0');
+                this.pinnedExpanded = this.expanded;
             }
             this.sync();
             this.$nextTick(() => this.restoreScroll());
@@ -90,7 +86,7 @@ export function arkRoAdaptiveHeader(config = {}) {
                 this.lastFocus = document.activeElement;
             } else {
                 this.expanded = true;
-                window.localStorage.setItem(this.storageKey(), '1');
+                this.pinnedExpanded = true;
             }
             this.sync();
             this.$nextTick(() => {
@@ -121,6 +117,8 @@ export function arkRoAdaptiveHeader(config = {}) {
             this.$el.dataset.roHeaderSection = this.section;
             this.$el.dataset.roHeaderCompact = this.compact ? 'true' : 'false';
             document.body.classList.toggle('ark-ro-header-sheet-open', this.sheetOpen);
+            const height = Math.round(this.$el.getBoundingClientRect().height);
+            document.documentElement.style.setProperty('--ark-ro-header-height', `${height}px`);
         },
     };
 }

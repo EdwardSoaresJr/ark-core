@@ -37,7 +37,12 @@ test('the repair order workspace keeps customer, vehicle, due time, and assignme
         ->toContain('data-ark-ro-workspace')
         ->toContain('data-ro-workspace-header')
         ->toContain('data-ro-adaptive-header')
+        ->toContain('data-ro-header-expanded="false"')
         ->toContain('Expand details')
+        ->toContain('data-ro-header-sheet-section="customer"')
+        ->toContain('data-ro-header-sheet-section="vehicle"')
+        ->toContain('data-ro-header-sheet-section="visit"')
+        ->toContain('data-ro-header-sheet-section="service-history"')
         ->toContain('Repair order #'.$repairOrder->repair_order_id)
         ->toContain('RO #'.$repairOrder->repair_order_id)
         ->toContain('Rosa Garcia')
@@ -95,6 +100,10 @@ test('the repair order workspace keeps the first viewport compact enough for aut
     $shell = (string) file_get_contents(resource_path('css/tabler.css'));
 
     expect($theme)
+        ->toContain('top: calc(var(--ark-topbar-height, 3.5rem) + var(--ops-workspace-tabs-height, 0px));')
+        ->toContain('var(--ark-ro-header-height, 0px)')
+        ->toContain('.ark-ro-adaptive-header[data-ro-header-compact="true"] .ark-ro-adaptive-header__signal-secondary')
+        ->toContain('.ark-ro-adaptive-header[data-ro-header-sheet="false"] .ark-ro-adaptive-header__workflow-secondary')
         ->toContain('[data-ark-ro-workspace]:not([data-ro-builder]) [data-approval-forecast] {')
         ->toContain('[data-ark-ro-workspace]:not([data-ro-builder]) #estimate-balance-region dt .d-block {')
         ->toContain('[data-ark-ro-workspace]:not([data-ro-builder]) #estimate-totals-region > dl.card-body {')

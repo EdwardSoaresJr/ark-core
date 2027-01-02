@@ -6198,12 +6198,17 @@ body:has([data-settings-hub]) .ark-page-context__heading {
 @media (min-width: 768px) {
     .ark-ro-adaptive-header {
         position: sticky;
-        top: 0;
+        top: calc(var(--ark-topbar-height, 3.5rem) + var(--ops-workspace-tabs-height, 0px));
         z-index: 20;
     }
 
-    .ark-ro-adaptive-header[data-ro-header-compact="true"] .ark-ro-adaptive-header__signals,
-    .ark-ro-adaptive-header[data-ro-header-compact="true"] .ark-ro-adaptive-header__people {
+    .ark-ro-adaptive-header[data-ro-header-compact="true"] .ark-ro-adaptive-header__people,
+    .ark-ro-adaptive-header[data-ro-header-compact="true"] .ark-ro-adaptive-header__vin,
+    .ark-ro-adaptive-header[data-ro-header-compact="true"] .ark-ro-adaptive-header__signal-secondary {
+        display: none;
+    }
+
+    .ark-ro-adaptive-header[data-ro-header-compact="true"][data-ro-header-expanded="false"] [data-ro-header-details] {
         display: none;
     }
 }
@@ -6349,7 +6354,7 @@ body:has([data-settings-hub]) .ark-page-context__heading {
 [data-ark-ro-workspace] .ark-ro-workspace-tabs > .card-header,
 .ark-ro-workspace-tabs > .card-header {
     position: sticky;
-    top: calc(var(--ark-topbar-height, 3.5rem) + var(--ops-workspace-tabs-height, 0px));
+    top: calc(var(--ark-topbar-height, 3.5rem) + var(--ops-workspace-tabs-height, 0px) + var(--ark-ro-header-height, 0px));
     z-index: 6;
     min-height: 2.75rem;
     align-items: center;
@@ -6457,8 +6462,15 @@ body:has([data-ro-header-surface="inspection"]) .ark-page-context {
 
 @media (max-width: 767.98px), (max-width: 1099.98px) and (orientation: portrait) {
     .ark-ro-adaptive-header {
-        min-height: 10rem;
+        min-height: 0;
         padding: 0.55rem 0.65rem;
+    }
+
+    .ark-ro-adaptive-header[data-ro-header-sheet="false"] .ark-ro-adaptive-header__people,
+    .ark-ro-adaptive-header[data-ro-header-sheet="false"] .ark-ro-adaptive-header__vin,
+    .ark-ro-adaptive-header[data-ro-header-sheet="false"] .ark-ro-adaptive-header__signal-secondary,
+    .ark-ro-adaptive-header[data-ro-header-sheet="false"] .ark-ro-adaptive-header__workflow-secondary {
+        display: none;
     }
 
     .ark-ro-adaptive-header__title-desktop,

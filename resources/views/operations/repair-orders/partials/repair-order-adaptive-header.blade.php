@@ -69,10 +69,10 @@
         </h1>
         <span class="badge bg-teal-lt" data-ro-workspace-status @if ($surface === 'builder') data-ro-builder-status @endif>{{ $repairOrder->statusDisplayLabel() }}</span>
         <div class="ark-ro-adaptive-header__workflow">
-            <a href="{{ $previewUrl }}" class="btn btn-sm" data-ro-builder-preview>Preview</a>
-            <a href="{{ $authorizationUrl }}" class="btn btn-sm" data-ro-builder-authorization>Authorization review</a>
+            <a href="{{ $previewUrl }}" class="btn btn-sm ark-ro-adaptive-header__workflow-secondary" data-ro-builder-preview>Preview</a>
+            <a href="{{ $authorizationUrl }}" class="btn btn-sm ark-ro-adaptive-header__workflow-secondary" data-ro-builder-authorization>Authorization review</a>
             <a href="{{ $sendUrl }}" class="btn btn-sm btn-primary" data-ro-builder-send>Send estimate</a>
-            <a href="{{ route('operations.repair-orders.release.show', $repairOrder) }}" class="btn btn-sm" data-ro-open-release>Vehicle release</a>
+            <a href="{{ route('operations.repair-orders.release.show', $repairOrder) }}" class="btn btn-sm ark-ro-adaptive-header__workflow-secondary" data-ro-open-release>Vehicle release</a>
         </div>
         <button
             type="button"
@@ -141,10 +141,10 @@
     </div>
 
     <div class="ark-ro-adaptive-header__signals">
-        <button type="button" class="btn btn-sm" data-ro-header-section="service-history" @click="openSection('service-history')">
+        <button type="button" class="btn btn-sm ark-ro-adaptive-header__signal-secondary" data-ro-header-section="service-history" @click="openSection('service-history')">
             History {{ (int) ($historyCounts['repairs'] ?? 0) }}
         </button>
-        <button type="button" class="btn btn-sm" data-ro-header-section="service-history" @click="openSection('service-history')">
+        <button type="button" class="btn btn-sm ark-ro-adaptive-header__signal-secondary" data-ro-header-section="service-history" @click="openSection('service-history')">
             Deferred {{ (int) ($historyCounts['deferred'] ?? 0) }}
         </button>
         @if ($hasAlert)
@@ -166,10 +166,10 @@
     <div class="ark-ro-adaptive-header__details" data-ro-header-details>
         <div class="ark-ro-adaptive-header__sheet-bar" x-show="sheetOpen" x-cloak>
             <strong>Repair order details</strong>
-            <button type="button" class="btn btn-sm" data-ro-header-section="customer" @click="openSection('customer')">Customer</button>
-            <button type="button" class="btn btn-sm" data-ro-header-section="vehicle" @click="openSection('vehicle')">Vehicle</button>
-            <button type="button" class="btn btn-sm" data-ro-header-section="visit" @click="openSection('visit')">Visit and assignment</button>
-            <button type="button" class="btn btn-sm" data-ro-header-section="service-history" @click="openSection('service-history')">Service history</button>
+            <button type="button" class="btn btn-sm" data-ro-header-sheet-section="customer" data-ro-header-section="customer" @click="openSection('customer')" x-bind:aria-pressed="section === 'customer' ? 'true' : 'false'">Customer</button>
+            <button type="button" class="btn btn-sm" data-ro-header-sheet-section="vehicle" data-ro-header-section="vehicle" @click="openSection('vehicle')" x-bind:aria-pressed="section === 'vehicle' ? 'true' : 'false'">Vehicle</button>
+            <button type="button" class="btn btn-sm" data-ro-header-sheet-section="visit" data-ro-header-section="visit" @click="openSection('visit')" x-bind:aria-pressed="section === 'visit' ? 'true' : 'false'">Visit and assignment</button>
+            <button type="button" class="btn btn-sm" data-ro-header-sheet-section="service-history" data-ro-header-section="service-history" @click="openSection('service-history')" x-bind:aria-pressed="section === 'service-history' ? 'true' : 'false'">Service history</button>
             <button type="button" class="btn-close" aria-label="Close repair order details" data-ro-header-close @click="closeSheet()"></button>
         </div>
         @include('operations.repair-orders.partials.operational-identity-band', [
