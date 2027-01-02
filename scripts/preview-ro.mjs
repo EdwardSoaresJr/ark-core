@@ -26,7 +26,7 @@ try {
     const page = await browser.newPage();
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
-    await page.setViewport({width: 1600, height: 1100});
+    await page.setViewport({width: 1600, height: 1250});
     await page.goto(pathToFileURL(file).href);
     const first = '.ark-job-ui';
     const section = key => first + ' [data-job-section="' + key + '"]';
@@ -35,8 +35,11 @@ try {
     assert.deepEqual(initial, Array(4).fill([false, true, false]).flat());
     assert.ok(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--ark-primary').trim()));
     await page.screenshot({path: resolve(output, 'estimate.png')});
+    assert.ok((await page.$eval(".ro-ledger", el => el.innerText)).includes("$53.56"));
+    assert.ok((await page.$eval(".ro-summary", el => el.innerText)).includes("$127.70"));
     await page.click('#expand');
     await page.click(section('details') + ' summary');
+    await page.screenshot({path: resolve(output, 'expanded.png')});
     await page.type(first + ' textarea', ' draft');
     await page.click(section('lines') + ' summary');
     await page.click(first + ' [data-add="Part"]');
