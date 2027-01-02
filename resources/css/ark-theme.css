@@ -6602,7 +6602,7 @@ body:has([data-ro-header-surface="inspection"]) .ark-page-context {
     white-space: nowrap;
 }
 
-@media (min-width: 1024px) and (max-width: 1279.98px) {
+@media (min-width: 1024px) and (max-width: 1439.98px) {
     [data-ark-ro-workspace] .ops-estimate-layout {
         grid-template-columns: minmax(0, 1fr);
     }
