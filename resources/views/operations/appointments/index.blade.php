@@ -14,7 +14,7 @@
             .((($w['lens'] ?? 'agenda') !== 'agenda' && ($w['agenda_count'] ?? 0) !== ($w['total_count'] ?? 0)) ? ' · '.$w['agenda_count'].' on this day' : '');
     @endphp
 
-    <x-tabler.page layout="fluid" :title="$w['focus_label']" pretitle="Schedule" :subtitle="$countLabel" actions-label="Schedule Navigation">
+    <x-tabler.page layout="fluid" :title="$w['focus_label']" pretitle="Schedule" actions-label="Schedule Navigation">
         <x-slot:actions>
             <form method="POST" action="{{ route('operations.appointments.board-view') }}" class="btn-group" role="group" aria-label="Schedule View" data-schedule-view-switch>
                 @csrf

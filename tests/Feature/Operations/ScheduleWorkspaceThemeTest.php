@@ -59,6 +59,7 @@ test('schedule keeps the day board, month rail, and unassigned waiting list toge
         ->toContain('data-schedule-header')
         ->toContain('data-schedule-count')
         ->toContain('1 appointment')
+        ->not->toContain('ark-page-context__subtitle')
         ->toContain('Schedule')
         ->toContain('data-schedule-board="day"')
         ->toContain('data-schedule-view-switch')
