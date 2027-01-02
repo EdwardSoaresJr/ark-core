@@ -894,6 +894,7 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
 .ark-shop-dashboard__block--1 { background: #0f766e; }
 .ark-shop-dashboard__block--2 { background: #b45309; }
 .ark-shop-dashboard__block--3 { background: #6d28d9; }
+.ark-shop-dashboard__block--blocked { background: #64748b; }
 
 @container (max-width: 8.75rem) {
     .ark-shop-dashboard__block-in {
