@@ -301,3 +301,12 @@ test('the estimate builder keeps Edit labor compact enough for the desktop first
         ->toContain('@media (min-width: 992px) and (max-height: 850px)')
         ->toContain('[data-ro-builder-labor-drawer] [data-ro-builder-labor-technician-form] .btn {');
 });
+
+test('the estimate builder keeps Pricing and discounts compact enough for the desktop first viewport', function (): void {
+    $theme = (string) file_get_contents(resource_path('css/ark-theme.css'));
+
+    expect($theme)
+        ->toContain('[data-ro-builder-pricing-drawer] .ark-ro-builder-drawer__footer {')
+        ->toContain('[data-ro-builder-pricing-drawer] .table-sm > :not(caption) > * > * {')
+        ->toContain('[data-ro-builder-pricing-drawer] .btn-sm {');
+});

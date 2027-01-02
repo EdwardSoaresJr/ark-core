@@ -4451,40 +4451,49 @@ body:has([data-ro-adaptive-header]) [data-release-identity] {
     }
 
     [data-ro-builder-pricing-drawer] .ark-ro-builder-drawer__panel {
-        padding: 0.7rem 0.85rem 0.8rem;
+        padding: 0.45rem 0.75rem 0.5rem;
     }
 
     [data-ro-builder-pricing-drawer] .ark-ro-builder-drawer__header,
     [data-ro-builder-pricing-drawer] .ark-ro-builder-drawer__footer {
-        margin-bottom: 0.45rem;
-        gap: 0.45rem;
+        margin-bottom: 0.25rem;
+        gap: 0.3rem;
+    }
+
+    [data-ro-builder-pricing-drawer] .ark-ro-builder-drawer__footer {
+        margin-top: 0.25rem;
     }
 
     [data-ro-builder-pricing-drawer] .ark-ro-builder-drawer__header .h2 {
-        font-size: 1.25rem;
+        font-size: 1.2rem;
     }
 
     [data-ro-builder-pricing-drawer] p,
     [data-ro-builder-pricing-drawer] .mb-3,
     [data-ro-builder-pricing-drawer] .mb-2 {
-        margin-bottom: 0.4rem !important;
+        margin-bottom: 0.2rem !important;
     }
 
     [data-ro-builder-pricing-drawer] .form-label {
-        margin-bottom: 0.15rem;
+        margin-bottom: 0.08rem;
     }
 
     [data-ro-builder-pricing-drawer] .form-control,
     [data-ro-builder-pricing-drawer] .form-select {
         min-height: 2rem;
-        padding-top: 0.25rem;
-        padding-bottom: 0.25rem;
+        padding-top: 0.2rem;
+        padding-bottom: 0.2rem;
     }
 
     [data-ro-builder-pricing-drawer] .table-responsive {
         flex: 0 0 auto;
         overflow: visible;
         min-height: min-content;
+    }
+
+    [data-ro-builder-pricing-drawer] .table-sm > :not(caption) > * > * {
+        padding-top: 0.2rem;
+        padding-bottom: 0.2rem;
     }
 
     [data-ro-builder-payers-drawer] .ark-ro-builder-drawer__panel {
@@ -4585,6 +4594,55 @@ body:has([data-ro-adaptive-header]) [data-release-identity] {
 
     [data-ro-builder-labor-drawer] [data-ro-builder-labor-add] .mb-2 {
         margin-bottom: 0.1rem !important;
+    }
+
+    [data-ro-builder-pricing-drawer] .ark-ro-builder-drawer__panel {
+        padding: 0.28rem 0.7rem 0.32rem;
+    }
+
+    [data-ro-builder-pricing-drawer] .ark-ro-builder-drawer__header {
+        margin-bottom: 0.12rem;
+    }
+
+    [data-ro-builder-pricing-drawer] .ark-ro-builder-drawer__header .h2 {
+        font-size: 1.1rem;
+        line-height: 1.2;
+    }
+
+    [data-ro-builder-pricing-drawer] p,
+    [data-ro-builder-pricing-drawer] .mb-3,
+    [data-ro-builder-pricing-drawer] .mb-2 {
+        margin-bottom: 0.1rem !important;
+    }
+
+    [data-ro-builder-pricing-drawer] .form-label {
+        margin-bottom: 0.02rem;
+        font-size: 0.8rem;
+        line-height: 1.15;
+    }
+
+    [data-ro-builder-pricing-drawer] .form-control,
+    [data-ro-builder-pricing-drawer] .form-select {
+        min-height: 1.75rem;
+        height: 1.75rem;
+        padding-top: 0.12rem;
+        padding-bottom: 0.12rem;
+    }
+
+    [data-ro-builder-pricing-drawer] .btn-sm {
+        min-height: 1.75rem;
+        padding-top: 0.12rem;
+        padding-bottom: 0.12rem;
+    }
+
+    [data-ro-builder-pricing-drawer] .table-sm > :not(caption) > * > * {
+        padding-top: 0.12rem;
+        padding-bottom: 0.12rem;
+    }
+
+    [data-ro-builder-pricing-drawer] .ark-ro-builder-drawer__footer {
+        margin-top: 0.15rem;
+        margin-bottom: 0.1rem;
     }
 }
 
