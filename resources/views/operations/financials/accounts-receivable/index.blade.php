@@ -3,8 +3,8 @@
         layout="fluid"
         title="Accounts Receivable"
         pretitle="Financials"
-        subtitle="Outstanding finalized invoices after on-account close. Balances come from the ledger and invoice snapshot."
     >
+        <p class="text-secondary mb-3" data-ar-guidance>Outstanding finalized invoices after on-account close. Balances come from the ledger and invoice snapshot.</p>
         <form method="GET" action="{{ route('operations.financials.accounts-receivable.index') }}" class="row g-2 align-items-end mb-3">
             <div class="col-md-6 col-lg-4">
                 <label class="form-label" for="ar-search">Search</label>

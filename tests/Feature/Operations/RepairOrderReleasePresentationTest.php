@@ -51,5 +51,23 @@ test('a paid invoice labels the issued document as a receipt and allows paid rel
         ->assertOk()
         ->assertSee('View receipt')
         ->assertDontSee('Collect the full balance due before closing paid')
-        ->assertSee('Confirm vehicle release');
+        ->assertSee('Confirm vehicle release')
+        ->assertSee('Open payment workspace')
+        ->assertSee('Send estimate');
+});
+
+test('a technician can open vehicle release without advisor send or payment actions', function () {
+    $repairOrder = financialCloseoutRepairOrder();
+    issueFinalInvoiceFor($repairOrder);
+    $technician = User::factory()->create()->assignRole(ArkRole::Technician->value);
+
+    $this->actingAs($technician)
+        ->get(route('operations.repair-orders.release.show', $repairOrder->fresh()))
+        ->assertOk()
+        ->assertSee('View invoice')
+        ->assertDontSee('data-ro-builder-send', false)
+        ->assertDontSee('data-ro-builder-authorization', false)
+        ->assertDontSee('data-ro-builder-preview', false)
+        ->assertDontSee('Open payment workspace')
+        ->assertDontSee('Confirm vehicle release');
 });

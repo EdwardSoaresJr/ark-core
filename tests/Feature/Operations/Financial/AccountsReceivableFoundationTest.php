@@ -63,6 +63,8 @@ test('on-account close posts the unpaid invoice to receivables and keeps it coll
     $this->get(route('operations.financials.accounts-receivable.index'))
         ->assertOk()
         ->assertSee('Accounts Receivable')
+        ->assertSee('data-ar-guidance', false)
+        ->assertSee('Outstanding finalized invoices after on-account close. Balances come from the ledger and invoice snapshot.')
         ->assertSee('RO #'.$closed->repair_order_id.' · Invoice')
         ->assertDontSee('INV #');
 

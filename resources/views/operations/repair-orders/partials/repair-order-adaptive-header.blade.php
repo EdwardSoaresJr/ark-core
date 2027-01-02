@@ -38,6 +38,7 @@
     $previewUrl = route('operations.repair-orders.portal-preview', $repairOrder);
     $sendUrl = $workspaceUrl.'?view=builder&panel=send';
     $authorizationUrl = $workspaceUrl.'?view=builder&panel=authorization';
+    $canManageRepairOrder = (bool) auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::RepairOrdersManage->value);
     $backHref = $surface === 'builder'
         ? $workspaceUrl
         : \App\Ark\Operations\Workboard\ShopBoardReturn::url();
@@ -74,9 +75,11 @@
         </h1>
         <span class="badge bg-teal-lt" data-ro-workspace-status @if ($surface === 'builder') data-ro-builder-status @endif>{{ $repairOrder->statusDisplayLabel() }}</span>
         <div class="ark-ro-adaptive-header__workflow">
-            <a href="{{ $previewUrl }}" class="btn btn-sm ark-ro-adaptive-header__workflow-secondary" data-ro-builder-preview>Preview</a>
-            <a href="{{ $authorizationUrl }}" class="btn btn-sm ark-ro-adaptive-header__workflow-secondary" data-ro-builder-authorization>Authorization review</a>
-            <a href="{{ $sendUrl }}" class="btn btn-sm btn-primary" data-ro-builder-send>Send estimate</a>
+            @if ($canManageRepairOrder)
+                <a href="{{ $previewUrl }}" class="btn btn-sm ark-ro-adaptive-header__workflow-secondary" data-ro-builder-preview>Preview</a>
+                <a href="{{ $authorizationUrl }}" class="btn btn-sm ark-ro-adaptive-header__workflow-secondary" data-ro-builder-authorization>Authorization review</a>
+                <a href="{{ $sendUrl }}" class="btn btn-sm btn-primary" data-ro-builder-send>Send estimate</a>
+            @endif
             <a href="{{ route('operations.repair-orders.release.show', $repairOrder) }}" class="btn btn-sm ark-ro-adaptive-header__workflow-secondary" data-ro-open-release>Vehicle release</a>
         </div>
         <button
