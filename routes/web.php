@@ -1558,7 +1558,7 @@ SurfaceRouting::appRoutes(function (): void {
             ->name('operations.repair-orders.visit.approved');
 
         Route::get('/app/repair-orders/{repairOrder}/visit/payment', [\App\Ark\Operations\RepairOrders\RepairOrderVisitFlowController::class, 'payment'])
-            ->middleware('permission:'.ArkCapability::RepairOrdersView->value)
+            ->middleware('permission:'.ArkCapability::RepairOrdersCloseout->value)
             ->name('operations.repair-orders.visit.payment');
 
         Route::get('/app/repair-orders/{repairOrder}/visit/complete', [\App\Ark\Operations\RepairOrders\RepairOrderVisitFlowController::class, 'complete'])
