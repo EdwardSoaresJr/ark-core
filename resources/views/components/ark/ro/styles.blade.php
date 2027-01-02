@@ -46,6 +46,12 @@
     .ark-job-ui__warning {
         margin: .75rem 1rem 0;
     }
+    .ark-job-ui .card-body,
+    .ark-job-ui [data-ro-job-policies],
+    .ark-job-ui [data-concern-status-controls] {
+        max-width: 100%;
+        min-width: 0;
+    }
     .ark-job-ui [data-ro-job-policies] .btn-ghost-secondary {
         color: var(--ark-secondary);
         font-weight: 500;

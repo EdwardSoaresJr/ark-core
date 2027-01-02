@@ -1,8 +1,8 @@
 @php
     $scopePositionLoop = $loop;
 @endphp
-<div class="d-flex flex-wrap flex-lg-nowrap flex-fill align-items-center justify-content-between gap-2" data-scope-settings data-ro-job-policies>
-    <div class="d-flex flex-wrap flex-lg-nowrap align-items-center gap-1 gap-lg-2" data-concern-status-controls>
+<div class="d-flex flex-wrap flex-fill align-items-center justify-content-between gap-2" data-scope-settings data-ro-job-policies>
+    <div class="d-flex flex-wrap align-items-center gap-1 gap-lg-2" data-concern-status-controls>
         @if ($concern->shouldSurfaceRecommendationStatus())
             @include('operations.repair-orders.partials.repair-order-concern-recommendation-intent-control', [
                 'repairOrder' => $repairOrder,

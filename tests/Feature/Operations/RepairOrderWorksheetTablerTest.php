@@ -264,6 +264,7 @@ test('each concern renders as one job card with independent sections and live li
         ->and($xpath->query('.//*[@data-ro-job-actions]//button[@aria-label="Add Sublet"]', $card)->length)->toBe(1)
         ->and($xpath->query('.//*[@data-ro-job-actions]//button[@aria-label="Add Note"]', $card)->length)->toBe(1)
         ->and($xpath->query('.//*[@data-ro-job-policies]', $card)->length)->toBe(1)
+        ->and($xpath->query('.//*[@data-ro-job-policies][contains(@class, "flex-lg-nowrap")]', $card)->length)->toBe(0)
         ->and($xpath->query('.//*[@data-concern-billing-choices]//button[@data-billing-source="customer"]', $card)->length)->toBe(1)
         ->and($xpath->query('.//*[@data-concern-financial-controls]//button[@data-tax-override="0"]', $card)->length)->toBe(1)
         ->and($xpath->query('.//*[@data-concern-warranty-choices]//button[@data-warranty-inherits="1"]', $card)->length)->toBe(1);
