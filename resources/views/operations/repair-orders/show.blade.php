@@ -611,7 +611,7 @@
                 </x-slot:meta>
             @endunless
             <x-slot:actions>
-                <x-tabler.page-action :href="\App\Ark\Operations\Workboard\ShopBoardReturn::url()" icon="arrow-left" label="Shop Board" />
+                <x-tabler.page-action :href="\App\Ark\Operations\Workboard\ShopBoardReturn::url()" icon="arrow-left" label="Shop Board" data-ro-topbar-back />
                 @include('operations.repair-orders.partials.repair-order-visit-actions', $visitCommands)
             </x-slot:actions>
             <div x-show="partstechCatalogOpening || partstechPullLoading" x-cloak role="status" aria-live="polite">
@@ -760,7 +760,11 @@
                 ])
 
                 <div id="estimate-lines" class="scroll-mt-6" :class="worksheetBusyPending ? 'opacity-75 pe-none' : ''">
+                    @php
+                        $jobSectionDefaults = \App\Ark\Runtime\Preferences\RepairOrderJobSectionPreference::defaults(auth()->user());
+                    @endphp
                     @include('operations.repair-orders.partials.repair-order-estimate-workspace-header', [
+                        'jobSectionDefaults' => $jobSectionDefaults,
                         'repairOrder' => $repairOrder,
                         'totals' => $totals,
                         'partsBlockingCount' => $partsBlockingCount ?? 0,
@@ -986,7 +990,7 @@
                                     </div>
                                     <div class="text-end">
                                         <div class="fw-semibold">{{ $phoneApprovedTotals->format($phoneApprovedTotals->subtotalBeforeTaxCents()) }}</div>
-                                        <a href="#estimate-total-panel">View totals</a>
+                                        <a href="#estimate-total-panel" class="ark-ro-summary-link" data-ro-summary-toggle aria-controls="estimate-builder-rail" aria-expanded="false">View totals</a>
                                     </div>
                                 </div>
                             </section>
@@ -1006,12 +1010,6 @@
                                 @endif
                             </div>
                         </div>
-                        @php
-                            $jobSectionDefaults = \App\Ark\Runtime\Preferences\RepairOrderJobSectionPreference::defaults(auth()->user());
-                        @endphp
-                        @include('operations.repair-orders.partials.repair-order-job-section-defaults', [
-                            'jobSectionDefaults' => $jobSectionDefaults,
-                        ])
                         {{-- Worksheet continuity places new concern sections by this parent's id, so they stay its direct children. --}}
                         <div id="worksheet-concerns" class="d-flex flex-column gap-3">
                         @forelse ($worksheetConcerns as $concern)
@@ -1073,6 +1071,7 @@
                                 :lines-open="$jobLinesOpen"
                                 :activity-open="$jobActivityOpen"
                                 :warning="$jobWarning"
+                                :warning-quiet="$jobExceptions->isEmpty()"
                                 data-concern-priority="{{ $concern->presentation()->key() }}"
                                 data-concern-disposition="{{ $concern->disposition->value }}"
                                 data-concern-ordinal="{{ $loop->iteration }}"
@@ -1208,6 +1207,12 @@
             </div>
 
             <aside id="estimate-builder-rail" class="ops-review-rail ops-review-rail--pinned gap-3">
+                @unless ($roBuilderView)
+                    <div class="ark-ro-summary-bar" data-ro-summary-bar>
+                        <strong>Totals and closeout</strong>
+                        <button type="button" class="btn-close" aria-label="Close totals" data-ro-summary-close></button>
+                    </div>
+                @endunless
                 @php
                     $taxJurisdictionInteractive = App\Ark\Operations\Settings\ShopSettings::current()->tax_enabled
                         && collect(App\Ark\Operations\EstimatePricing\ShopTaxCatalog::profilesFromShopSettings(App\Ark\Operations\Settings\ShopSettings::current()))
@@ -1287,6 +1292,9 @@
                     </div>
                 @endif
             </aside>
+            @unless ($roBuilderView)
+                <div class="ark-ro-summary-backdrop" data-ro-summary-close aria-hidden="true"></div>
+            @endunless
         </div>
 
         @include('operations.repair-orders.partials.repair-order-partstech-cart-manager', [
@@ -1313,6 +1321,8 @@
             'deferredConcerns' => $deferredConcerns ?? null,
             'recommendedConcerns' => $recommendedConcerns ?? null,
             'lastApprovalEvent' => $lastApprovalEvent ?? null,
+            // The sidebar also holds assignment and follow-ups, so tablets always get a way in.
+            'footerSummaryToggle' => $roBuilderView ? false : (($phoneCanSeeFinancials || $phoneCanViewEstimates || $phoneCanCloseout) ? 'always' : 'tablet'),
         ])
 
 

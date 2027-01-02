@@ -115,6 +115,18 @@
             @endforeach
         </div>
 
+        @if ($footerSummaryToggle ?? false)
+            <button
+                type="button"
+                class="btn btn-sm ark-ro-summary-toggle ms-auto{{ $footerSummaryToggle === 'tablet' ? ' ark-ro-summary-toggle--tablet' : '' }}"
+                data-ro-summary-toggle
+                aria-controls="estimate-builder-rail"
+                aria-expanded="false"
+                aria-label="Totals and closeout"
+                title="Totals and closeout"
+            >Totals</button>
+        @endif
+
         <div
             class="dropup ms-auto"
             data-ro-footer-print

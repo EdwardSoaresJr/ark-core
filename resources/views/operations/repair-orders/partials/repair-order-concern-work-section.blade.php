@@ -162,6 +162,7 @@
                         class="btn btn-sm"
                         aria-label="{{ $composeButton['ariaLabel'] }}"
                         title="{{ $composeButton['ariaLabel'] }}"
+                        data-compose-type="{{ $composeButton['value'] }}"
                         @click="window.dispatchEvent(new CustomEvent('ark-workspace-modal-open', { detail: { task: '{{ $composeButton['value'] }}', context: { lineType: '{{ $composeButton['value'] }}', workGroupId: {{ $workGroup->id }}, concernId: {{ $concern->id }} }, invokeEl: $event.currentTarget } }))"
                     >
                         <span class="text-{{ $composeButton['color'] }} d-inline-flex">@include('operations.repair-orders.partials.workspace-modal.compose-icon', ['icon' => $composeButton['icon']])</span>
@@ -173,6 +174,7 @@
                     class="btn btn-sm"
                     aria-label="Add Photo"
                     title="Add Photo"
+                    data-compose-type="evidence"
                     @click="window.dispatchEvent(new CustomEvent('ark-workspace-modal-open', { detail: { task: 'evidence', context: { concernId: {{ $concern->id }} }, invokeEl: $event.currentTarget } }))"
                 >
                     @include('operations.repair-orders.partials.workspace-modal.compose-icon', ['icon' => 'evidence'])
@@ -198,13 +200,14 @@
 </div>
 
 @unless ($isTerminal)
-    @if ($concernUsesRepairActions)
-        <div class="card-body py-2 btn-list">
+    @if ($concernUsesRepairActions && $concernWorkGroups->isNotEmpty())
+        <div class="card-body py-2 btn-list" data-ro-compose-extra>
             <button
                 type="button"
                 class="btn btn-sm"
                 aria-label="Add Canned Job"
                 title="Add Canned Job to This Concern"
+                data-compose-type="saved-work"
                 @click="window.dispatchEvent(new CustomEvent('ark-workspace-modal-open', { detail: { task: 'saved-work', context: { concernId: {{ $concern->id }} }, invokeEl: $event.currentTarget } }))"
             >
                 + Canned Job
@@ -222,6 +225,7 @@
                 class="btn btn-sm"
                 aria-label="Add Canned Job"
                 title="Add Canned Job to This Concern"
+                data-compose-type="saved-work"
                 @click="window.dispatchEvent(new CustomEvent('ark-workspace-modal-open', { detail: { task: 'saved-work', context: { concernId: {{ $concern->id }} }, invokeEl: $event.currentTarget } }))"
             >
                 + Canned Job
@@ -231,6 +235,7 @@
                 class="btn btn-sm"
                 aria-label="Add Note"
                 title="Add Note"
+                data-compose-type="note"
                 @click="window.dispatchEvent(new CustomEvent('ark-workspace-modal-open', { detail: { task: 'note', context: { lineType: 'note', concernId: {{ $concern->id }} }, invokeEl: $event.currentTarget } }))"
             >
                 + Note
@@ -279,6 +284,7 @@
                 class="btn btn-sm"
                 aria-label="Add Canned Job"
                 title="Add Canned Job to This Concern"
+                data-compose-type="saved-work"
                 @click="window.dispatchEvent(new CustomEvent('ark-workspace-modal-open', { detail: { task: 'saved-work', context: { concernId: {{ $concern->id }} }, invokeEl: $event.currentTarget } }))"
             >
                 @include('operations.repair-orders.partials.workspace-modal.compose-icon', ['icon' => 'saved-work'])
@@ -290,6 +296,7 @@
                     class="btn btn-sm"
                     aria-label="{{ $composeButton['ariaLabel'] }}"
                     title="{{ $composeButton['ariaLabel'] }}"
+                    data-compose-type="{{ $composeButton['value'] }}"
                     @click="window.dispatchEvent(new CustomEvent('ark-workspace-modal-open', { detail: { task: '{{ $composeButton['value'] }}', context: { lineType: '{{ $composeButton['value'] }}', concernId: {{ $concern->id }} }, invokeEl: $event.currentTarget } }))"
                 >
                     <span class="text-{{ $composeButton['color'] }} d-inline-flex">@include('operations.repair-orders.partials.workspace-modal.compose-icon', ['icon' => $composeButton['icon']])</span>
@@ -301,6 +308,7 @@
                 class="btn btn-sm"
                 aria-label="Add Photo"
                 title="Add Photo"
+                data-compose-type="evidence"
                 @click="window.dispatchEvent(new CustomEvent('ark-workspace-modal-open', { detail: { task: 'evidence', context: { concernId: {{ $concern->id }} }, invokeEl: $event.currentTarget } }))"
             >
                 @include('operations.repair-orders.partials.workspace-modal.compose-icon', ['icon' => 'evidence'])

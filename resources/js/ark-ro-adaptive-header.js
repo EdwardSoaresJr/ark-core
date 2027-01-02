@@ -26,6 +26,10 @@ export function arkRoAdaptiveHeader(config = {}) {
             };
             window.addEventListener('scroll', this.onScroll, { passive: true });
             this.sync();
+            if (typeof ResizeObserver !== 'undefined') {
+                this.sizes = new ResizeObserver(() => this.measure());
+                this.sizes.observe(this.root());
+            }
             this.onResize = () => {
                 const nextMobile = this.isMobileLayout();
                 if (nextMobile !== this.mobile) {
@@ -52,6 +56,7 @@ export function arkRoAdaptiveHeader(config = {}) {
             window.removeEventListener('resize', this.onResize);
             window.removeEventListener('keydown', this.onKey);
             window.removeEventListener('scroll', this.onScroll);
+            this.sizes?.disconnect();
         },
         isMobileLayout() {
             const portrait = window.matchMedia('(orientation: portrait)').matches;
@@ -121,8 +126,17 @@ export function arkRoAdaptiveHeader(config = {}) {
             root.dataset.roHeaderSection = this.section;
             root.dataset.roHeaderCompact = this.compact ? 'true' : 'false';
             document.body.classList.toggle('ark-ro-header-sheet-open', this.sheetOpen);
-            const height = Math.round(root.getBoundingClientRect().height);
+            this.measure();
+        },
+        measure() {
+            const height = Math.round(this.root().getBoundingClientRect().height);
             document.documentElement.style.setProperty('--ark-ro-header-height', `${height}px`);
+            // The financial sidebar sticks below the collapsed header, so it refits when that height changes.
+            if (! this.expanded && height !== this.stickyHeight && this.root().hasAttribute('data-ro-header-condensed')) {
+                this.stickyHeight = height;
+                document.documentElement.style.setProperty('--ark-ro-header-sticky', `${height}px`);
+                window.dispatchEvent(new Event('resize'));
+            }
         },
     };
 }

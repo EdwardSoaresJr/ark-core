@@ -62,6 +62,7 @@
                     'estimatingTools' => $estimatingTools ?? null,
                     'docked' => true,
                     'footerWorkspaceFallback' => $footerWorkspaceFallback ?? null,
+                    'footerSummaryToggle' => $footerSummaryToggle ?? false,
                 ])
             @endisset
         </div>

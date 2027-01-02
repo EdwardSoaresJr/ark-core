@@ -1,4 +1,4 @@
-<div class="mb-2">
+<div class="mb-2" data-ro-work-heading>
     <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-1">
         <h2 class="subheader mb-0">Recommended Work</h2>
         <div class="d-flex align-items-center gap-2">
@@ -11,6 +11,11 @@
                 aria-expanded="false"
                 aria-controls="ro-estimate-instruments"
             >Show estimate totals</button>
+            @if (isset($jobSectionDefaults))
+                @include('operations.repair-orders.partials.repair-order-job-section-defaults', [
+                    'jobSectionDefaults' => $jobSectionDefaults,
+                ])
+            @endif
         </div>
     </div>
 

@@ -1,5 +1,6 @@
 @import '@tabler/core/dist/css/tabler.css';
 @import './ark-theme.css';
+@import './ark-ro-workspace.css';
 
 /*
  * Loaded only by authenticated staff Tabler pages, after staff-behavior.css.

@@ -1,5 +1,13 @@
-{{-- Always-visible job actions. These open the existing workspace modal editors. --}}
+{{-- Job shortcuts. CSS hides each one while the open Parts & labor section offers the same action. --}}
 @unless ($isTerminal ?? false)
+    <button
+        type="button"
+        class="btn btn-sm"
+        aria-label="Add Canned Job"
+        title="Add Canned Job"
+        data-ro-job-add="saved-work"
+        @click="window.dispatchEvent(new CustomEvent('ark-workspace-modal-open', { detail: { task: 'saved-work', context: { concernId: {{ $concern->id }} }, invokeEl: $event.currentTarget } }))"
+    >+ Canned Job</button>
     <button
         type="button"
         class="btn btn-sm"
@@ -32,4 +40,12 @@
         data-ro-job-add="note"
         @click="window.dispatchEvent(new CustomEvent('ark-workspace-modal-open', { detail: { task: 'note', context: { lineType: 'note', concernId: {{ $concern->id }} }, invokeEl: $event.currentTarget } }))"
     >+ Note</button>
+    <button
+        type="button"
+        class="btn btn-sm"
+        aria-label="Add Photo"
+        title="Add Photo"
+        data-ro-job-add="evidence"
+        @click="window.dispatchEvent(new CustomEvent('ark-workspace-modal-open', { detail: { task: 'evidence', context: { concernId: {{ $concern->id }} }, invokeEl: $event.currentTarget } }))"
+    >+ Photo</button>
 @endunless

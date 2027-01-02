@@ -147,7 +147,7 @@
                             </button>
                         @endif
                     </div>
-                    <div class="fw-medium text-truncate">{{ $lineTitle }}</div>
+                    <div class="fw-medium text-truncate" data-line-title>{{ $lineTitle }}</div>
                 </div>
                 @if ($canEditLine)
                     <a
@@ -255,12 +255,16 @@
                 </div>
             @endif
 
-            <div class="small text-secondary mt-1">
-                <span>Qty {{ $line->quantity }}</span>
-                <span class="mx-1" aria-hidden="true">•</span>
-                <span>{{ $factPriceLabel }} {{ $factPriceValue }}</span>
+            @php
+                // The ledger beside this repeats quantity and price. Cost stays here when no Unit cost column shows it.
+                $factsInLedger = $factPriceLabel === 'Price' || $canSeeLineFinancials;
+            @endphp
+            <div class="small text-secondary mt-1" @if ($factsInLedger) data-line-facts="{{ $isPartLine && $profitability ? 'meter' : 'repeated' }}" @endif>
+                <span data-line-fact>Qty {{ $line->quantity }}</span>
+                <span class="mx-1" aria-hidden="true" data-line-fact>•</span>
+                <span data-line-fact>{{ $factPriceLabel }} {{ $factPriceValue }}</span>
                 @if ($isPartLine && $profitability)
-                    <span class="mx-1" aria-hidden="true">•</span>
+                    <span class="mx-1" aria-hidden="true" data-line-fact>•</span>
                     <x-operations.inspect-popover
                         :title="$profitabilityInspect['title'] ?? null"
                         :items="$profitabilityInspect['items'] ?? []"

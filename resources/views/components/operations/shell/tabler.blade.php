@@ -116,7 +116,8 @@
                             title="Search (⌘K)"
                         >
                             <x-tabler.icon name="search" />
-                            <span>Search customers, vehicles or ROs...</span>
+                            <span class="ark-topbar-search__full">Search customers, vehicles or ROs...</span>
+                            <span class="ark-topbar-search__short" aria-hidden="true">Search</span>
                         </button>
                         <button
                             type="button"

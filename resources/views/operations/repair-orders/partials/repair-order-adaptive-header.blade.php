@@ -44,6 +44,7 @@
         : \App\Ark\Operations\Workboard\ShopBoardReturn::url();
     $backLabel = $surface === 'builder' ? 'Repair order workspace' : 'Shop Board';
     $title = 'Repair order #'.$repairOrder->repair_order_id;
+    $condensedHeader = in_array($surface, ['workspace', 'builder'], true);
 @endphp
 <header
     class="ark-ro-adaptive-header"
@@ -51,6 +52,7 @@
     data-ro-workspace-header
     @if ($surface === 'builder') data-ro-builder-header @endif
     data-ro-header-surface="{{ $surface }}"
+    @if ($condensedHeader) data-ro-header-condensed @endif
     data-ro-header-expanded="false"
     data-ro-header-sheet="false"
     data-ro-header-section="customer"
@@ -61,19 +63,22 @@
     x-bind:data-ro-header-compact="compact ? 'true' : 'false'"
 >
     <div class="ark-ro-adaptive-header__nav">
-        <a href="{{ $backHref }}" class="ark-ro-adaptive-header__back">
+        <a href="{{ $backHref }}" class="ark-ro-adaptive-header__back" title="{{ $backLabel }}">
             <x-tabler.icon name="arrow-left" />
-            {{ $backLabel }}
+            <span class="ark-ro-adaptive-header__back-label">{{ $backLabel }}</span>
         </a>
         <p class="ark-ro-adaptive-header__shop">{{ $shopName }}</p>
     </div>
 
     <div class="ark-ro-adaptive-header__title-row">
-        <h1 class="ark-ro-adaptive-header__title">
+        <h1 class="ark-ro-adaptive-header__title" aria-label="{{ $title }}">
             <span class="ark-ro-adaptive-header__title-desktop">{{ $title }}</span>
             <span class="ark-ro-adaptive-header__title-phone">RO #{{ $repairOrder->repair_order_id }}</span>
         </h1>
         <span class="badge bg-teal-lt" data-ro-workspace-status @if ($surface === 'builder') data-ro-builder-status @endif>{{ $repairOrder->statusDisplayLabel() }}</span>
+        @if ($condensedHeader)
+            @include('operations.repair-orders.partials.repair-order-adaptive-header-signals')
+        @endif
         <div class="ark-ro-adaptive-header__workflow">
             @if ($canManageRepairOrder)
                 <a href="{{ $previewUrl }}" class="btn btn-sm ark-ro-adaptive-header__workflow-secondary" data-ro-builder-preview>Preview</a>
@@ -88,7 +93,11 @@
             data-ro-header-expand
             @click="toggle()"
             x-bind:aria-expanded="(mobile ? sheetOpen : expanded) ? 'true' : 'false'"
+            x-bind:aria-label="mobile ? 'View details' : (expanded ? 'Hide details' : 'Expand details')"
         >
+            @if ($condensedHeader)
+                <span class="ark-ro-adaptive-header__expand-short" aria-hidden="true">Details</span>
+            @endif
             <span class="ark-ro-adaptive-header__expand-desktop" x-text="expanded ? 'Hide details' : 'Expand details'">Expand details</span>
             <span class="ark-ro-adaptive-header__expand-phone">View details</span>
         </button>
@@ -125,6 +134,9 @@
             </span>
         </button>
         <div class="ark-ro-adaptive-header__vin" data-ro-header-vin>
+            @if ($condensedHeader)
+                <span class="ark-ro-adaptive-header__label" aria-hidden="true">VIN</span>
+            @endif
             @if (filled($vin))
                 <x-tabler.vin-copy-chip :vin="$vin" :phonetic="false" :legacy="false" />
             @else
@@ -135,41 +147,22 @@
         <dl class="ark-ro-adaptive-header__people">
             <div>
                 <dt>Due</dt>
-                <dd data-ro-workspace-due>{{ $dueLabel }}</dd>
+                <dd data-ro-workspace-due title="{{ $dueLabel }}">{{ $dueLabel }}</dd>
             </div>
             <div>
                 <dt>Advisor</dt>
-                <dd data-ro-workspace-advisor>{{ filled($advisor) ? $advisor : 'Unassigned' }}</dd>
+                <dd data-ro-workspace-advisor title="{{ filled($advisor) ? $advisor : 'Unassigned' }}">{{ filled($advisor) ? $advisor : 'Unassigned' }}</dd>
             </div>
             <div>
                 <dt>Technician</dt>
-                <dd data-ro-workspace-technician>{{ $technician }}</dd>
+                <dd data-ro-workspace-technician title="{{ $technician }}">{{ $technician }}</dd>
             </div>
         </dl>
     </div>
 
-    <div class="ark-ro-adaptive-header__signals">
-        <button type="button" class="btn btn-sm ark-ro-adaptive-header__signal-secondary" data-ro-header-section="service-history" @click="openSection('service-history')">
-            History {{ (int) ($historyCounts['repairs'] ?? 0) }}
-        </button>
-        <button type="button" class="btn btn-sm ark-ro-adaptive-header__signal-secondary" data-ro-header-section="service-history" @click="openSection('service-history')">
-            Deferred {{ (int) ($historyCounts['deferred'] ?? 0) }}
-        </button>
-        @if ($hasAlert)
-            <button type="button" class="badge bg-orange-lt" data-ro-header-alert @click="openSection('customer')">
-                Alert
-            </button>
-        @endif
-        @if ($surface === 'builder')
-            <span class="small text-secondary" data-ro-builder-billing>{{ $repairOrder->customer?->customer_type ?: 'Retail' }}</span>
-            <span class="visually-hidden" data-ro-builder-identity>
-                <span data-ro-builder-customer>{{ $lane['customer']['name'] }}</span>
-                <span data-ro-builder-vehicle>{{ $lane['vehicle']['title'] }}</span>
-                <span data-ro-builder-mileage>{{ filled($mileage) ? $mileage : 'Mileage not recorded' }}</span>
-                <span data-ro-builder-advisor>{{ filled($advisor) ? $advisor : 'Unassigned' }}</span>
-            </span>
-        @endif
-    </div>
+    @unless ($condensedHeader)
+        @include('operations.repair-orders.partials.repair-order-adaptive-header-signals')
+    @endunless
 
     <div class="ark-ro-adaptive-header__details" data-ro-header-details>
         <div class="ark-ro-adaptive-header__sheet-bar" x-show="sheetOpen" x-cloak>

@@ -137,7 +137,7 @@
 
         <template x-if="allowCreate">
             <button type="button" class="list-group-item list-group-item-action text-primary bg-body" @mousedown.prevent="startCreate()">
-                <span x-text="q.trim() !== '' ? ('Create \"' + q.trim() + '\"') : newActionLabel"></span>
+                <span x-text="q.trim() !== '' ? ('Create “' + q.trim() + '”') : newActionLabel"></span>
             </button>
         </template>
     </div>

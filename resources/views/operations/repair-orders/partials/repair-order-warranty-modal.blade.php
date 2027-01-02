@@ -81,11 +81,11 @@
                             <div class="d-flex flex-wrap align-items-start justify-content-between gap-2">
                                 <div class="min-w-0">
                                     <div class="text-secondary small">Warranty Company</div>
-                                    <div class="fw-medium text-truncate" data-ro-warranty-name x-text="org.name"></div>
-                                    <div class="small text-secondary mt-1" x-show="org.phone || org.email">
-                                        <span x-show="org.phone" x-text="org.phone"></span>
-                                        <span x-show="org.phone && org.email" class="mx-1">·</span>
-                                        <span x-show="org.email" x-text="org.email"></span>
+                                    <div class="fw-medium text-truncate" data-ro-warranty-name x-text="org?.name"></div>
+                                    <div class="small text-secondary mt-1" x-show="org?.phone || org?.email">
+                                        <span x-show="org?.phone" x-text="org?.phone"></span>
+                                        <span x-show="org?.phone && org?.email" class="mx-1">·</span>
+                                        <span x-show="org?.email" x-text="org?.email"></span>
                                     </div>
                                 </div>
                                 <button type="button" class="btn btn-sm" data-ro-warranty-change @click="startChangeCompany()">Change Company</button>

@@ -7,6 +7,7 @@
     'linesOpen' => true,
     'activityOpen' => false,
     'warning' => null,
+    'warningQuiet' => false,
 ])
 
 @once
@@ -17,7 +18,7 @@
     {{ $header }}
 
     @if (filled($warning))
-        <div class="alert alert-warning ark-job-ui__warning" role="status" data-ro-job-warning="{{ $concernId }}">
+        <div @class(['alert', 'alert-warning', 'ark-job-ui__warning', 'ark-job-ui__warning--quiet' => $warningQuiet]) role="status" data-ro-job-warning="{{ $concernId }}">
             {{ $warning }}
         </div>
     @endif

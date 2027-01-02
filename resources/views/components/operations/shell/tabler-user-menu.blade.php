@@ -17,7 +17,7 @@
             title="{{ $menuUser->name }}{{ $roleLabel ? ' · '.$roleLabel : '' }}{{ ($devRolePretendActive ?? false) ? ' · testing as technician' : '' }}"
         >
             <span class="avatar avatar-sm text-white flex-shrink-0" style="background-color: {{ $avatarUser?->presenceAvatarColor() }}">{{ $avatarUser?->presenceAvatarInitials() }}</span>
-            <span class="d-none d-xl-block ps-2 text-start" style="max-width: 12rem">
+            <span class="d-none d-xl-block ps-2 text-start" style="max-width: 12rem" data-ark-user-name>
                 <span class="d-block text-truncate">{{ $menuUser->name }}</span>
             </span>
         </a>
